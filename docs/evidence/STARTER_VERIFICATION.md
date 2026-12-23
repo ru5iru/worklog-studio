@@ -47,3 +47,14 @@ No remote was configured, hosted protection provisioned, signing certificate use
 ## Baseline delivery verification
 
 The final delivery steps verify Git whitespace, explicit staged files, a dedicated-identity local main baseline, no remote, clean working tree and ZIP entry/integrity/dotfile exclusions. Delivery-specific command results are appended after execution; this section alone is not a claim those steps already ran.
+
+
+## Observed delivery checks
+
+- Repeated frozen installation, all 42 Python tests, all seven IPC tests, TypeScript/Vite production build and baseline checker in the final requested repository folder: PASS.
+- Initialized local main and created dedicated-identity baseline commit 63d4249. Reviewed 82 explicitly staged files and Git whitespace checks: PASS. No remote configured; clean main after commit: PASS.
+- `git fsck --no-dangling`: PASS.
+- Generated a source ZIP from that initial baseline and verified ZIP CRC/integrity, exact Git tree membership and every file's blob hash: PASS, 82 tracked files. Confirmed dotfiles/task skill are present; .git/dependencies/build outputs/caches are absent; all 57 task states are TODO; skill copies are identical.
+- The original jira-time-tracker repository remains clean at bc99b2b13779082dd39c276c3737d266677c5f9d: PASS.
+
+This delivery-evidence update is documentation only. The final source ZIP is regenerated from the resulting commit and independently checked using the same full blob/integrity checks. Its final commit/checksum and observed results are written to the adjacent delivery verification JSON and SHA-256 file, outside the source archive, to avoid a self-referential archive checksum.
