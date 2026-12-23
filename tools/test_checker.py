@@ -1,0 +1,261 @@
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from check_repository import REQUIRED, BROWNFIELD_REQUIRED, HEADINGS, SURFACE_HEADINGS, check_plan, check_record, check_repository, check_revision
+
+
+def fixture():
+    # Self-contained so tests can be copied into any generated repository.
+    def task(n, deps, reqs):
+        return dict(id=f'APP-{n:03}', phase='0', title='Example', release='MVP', kind='setup',
+                    dependsOn=deps, requirements=reqs, deliverable='Artifact',
+                    acceptance=['Artifact exists'], verification=['Inspect artifact'], gate=None, status='TODO')
+    return dict(project='Example', taskPrefix='APP', requirements=[dict(id='FR-001', description='A requirement', release='MVP')],
+                tasks=[task(1, [], []), task(2, ['APP-001'], ['FR-001'])])
+
+
+class CheckerTests(unittest.TestCase):
+    def test_valid_baseline(self):
+        self.assertEqual(check_plan(fixture(), True), [])
+
+    def test_duplicate(self):
+        plan = fixture(); plan['tasks'].append(copy.deepcopy(plan['tasks'][0]))
+        self.assertTrue(any('Duplicate' in x for x in check_plan(plan)))
+
+    def test_cycle_and_forward(self):
+        plan = fixture(); plan['tasks'][0]['dependsOn'] = ['APP-002']
+        self.assertTrue(any('prerequisite' in x for x in check_plan(plan)))
+
+    def test_release_dependency(self):
+        plan = fixture(); plan['tasks'][0]['release'] = 'LATER'
+        self.assertTrue(any('MVP depends' in x for x in check_plan(plan)))
+
+    def test_uncovered(self):
+        plan = fixture(); plan['tasks'][1]['requirements'] = []
+        self.assertTrue(any('Uncovered' in x for x in check_plan(plan)))
+
+    def test_active(self):
+        plan = fixture()
+        for task in plan['tasks']: task['status'] = 'IN_PROGRESS'
+        errors = check_plan(plan, True)
+        self.assertTrue(any('More than one' in x for x in errors))
+        self.assertTrue(any('baseline' in x for x in errors))
+        self.assertTrue(any('not DONE' in x for x in errors))
+
+    def test_record(self):
+        record = 'Local acceptance: PASS\nIntegration gate: PENDING\n' + ''.join(f'\n## {h}\nActual evidence.\n' for h in HEADINGS)
+        self.assertEqual(check_record(record, 'DONE'), [])
+        self.assertTrue(check_record(record + '{{placeholder}}', 'DONE'))
+        self.assertTrue(check_record(record.replace('Actual evidence.', ''), 'DONE'))
+        self.assertTrue(check_record(record, 'BLOCKED'))
+
+    def test_repo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in REQUIRED:
+                path = root / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_text('Example', encoding='utf-8')
+            skill = '---\nname: example-task\ndescription: Example skill.\n---\nInstructions.\n'
+            (root / 'SKILL.md').write_text(skill, encoding='utf-8')
+            path = root / '.agents/skills/example-task/SKILL.md'; path.parent.mkdir(parents=True); path.write_text(skill, encoding='utf-8')
+            plan = fixture()
+            (root / 'docs/TASKS.json').write_text(json.dumps(plan), encoding='utf-8')
+            (root / 'docs/IMPLEMENTATION_ROADMAP.md').write_text('APP-001\nAPP-002', encoding='utf-8')
+            self.assertEqual(check_repository(root, True), [])
+            path.write_text('Wrong', encoding='utf-8')
+            self.assertTrue(any('differs' in e for e in check_repository(root)))
+            plan['tasks'][0]['status'] = 'DONE'
+            (root / 'docs/TASKS.json').write_text(json.dumps(plan), encoding='utf-8')
+            self.assertTrue(any('Missing record' in e for e in check_repository(root)))
+
+
+class BrownfieldTests(unittest.TestCase):
+    def test_new_high_id_prerequisite(self):
+        old = fixture(); plan = copy.deepcopy(old)
+        task = copy.deepcopy(plan['tasks'][0]); task['id'] = 'APP-003'
+        plan['tasks'].insert(1, task)
+        plan['tasks'][2]['dependsOn'].append('APP-003')
+        self.assertEqual(check_plan(plan, brownfield=True), [])
+        self.assertEqual(check_revision(old, plan), [])
+        self.assertTrue(check_plan(plan))
+
+    def test_brownfield_cycle(self):
+        plan = fixture(); plan['tasks'][0]['dependsOn'] = ['APP-002']
+        self.assertTrue(any('prerequisite' in e for e in check_plan(plan, brownfield=True)))
+
+    def test_duplicate_numeric_ids(self):
+        plan = fixture(); task = copy.deepcopy(plan['tasks'][0]); task['id'] = 'APP-0001'
+        plan['tasks'].append(task)
+        self.assertTrue(any('duplicate numeric' in e for e in check_plan(plan, brownfield=True)))
+
+    def test_history_unchanged(self):
+        old = fixture(); old['tasks'][0]['status'] = 'DONE'; plan = copy.deepcopy(old)
+        self.assertEqual(check_revision(old, plan), [])
+        plan['tasks'][0]['title'] = 'Changed'
+        self.assertTrue(any('non-TODO' in e for e in check_revision(old, plan)))
+        plan = copy.deepcopy(old); plan['tasks'][0]['status'] = 'TODO'
+        self.assertTrue(check_revision(old, plan))
+
+    def test_active_preserved(self):
+        old = fixture(); old['tasks'][0]['status'] = 'BLOCKED'; plan = copy.deepcopy(old)
+        plan['tasks'][0]['status'] = 'TODO'
+        self.assertTrue(any('non-TODO' in e for e in check_revision(old, plan)))
+
+    def test_removed_id_and_reuse(self):
+        old = fixture(); plan = copy.deepcopy(old)
+        plan['tasks'][0]['id'] = 'APP-000'; plan['tasks'][1]['dependsOn'] = ['APP-000']
+        errors = check_revision(old, plan)
+        self.assertTrue(any('removed' in e for e in errors))
+        self.assertTrue(any('previous maximum' in e for e in errors))
+
+    def test_planning_cannot_finish_tasks(self):
+        old = fixture(); plan = copy.deepcopy(old); plan['tasks'][0]['status'] = 'DONE'
+        self.assertTrue(any('advance task status' in e for e in check_revision(old, plan)))
+        plan = copy.deepcopy(old); task = copy.deepcopy(plan['tasks'][0]); task.update(id='APP-003', status='DONE')
+        plan['tasks'].append(task)
+        self.assertTrue(any('new task must start TODO' in e for e in check_revision(old, plan)))
+
+    def test_supersede_and_replace(self):
+        old = fixture(); plan = copy.deepcopy(old)
+        replacement = copy.deepcopy(plan['tasks'][1]); replacement['id'] = 'APP-003'
+        plan['tasks'][1].update(status='SUPERSEDED', supersededReason='Owner approved replacement')
+        plan['tasks'].append(replacement)
+        self.assertEqual(check_revision(old, plan), [])
+        self.assertTrue(check_plan(plan))
+        plan['tasks'][2]['dependsOn'] = ['APP-002']
+        self.assertTrue(any('is SUPERSEDED' in e for e in check_plan(plan, brownfield=True)))
+
+    def test_superseded_does_not_cover_mvp(self):
+        plan = fixture(); plan['tasks'][1]['status'] = 'SUPERSEDED'
+        errors = check_plan(plan, brownfield=True)
+        self.assertTrue(any('supersession reason' in e for e in errors))
+        self.assertTrue(any('Uncovered' in e for e in errors))
+
+    def test_retire_requirement(self):
+        old = fixture(); plan = copy.deepcopy(old)
+        plan['requirements'][0]['retiredReason'] = 'Owner approved scope removal'
+        self.assertTrue(any('live task maps' in e for e in check_plan(plan, brownfield=True)))
+        plan['tasks'][1].update(status='SUPERSEDED', supersededReason='Requirement retired')
+        self.assertEqual(check_revision(old, plan), [])
+        self.assertTrue(check_plan(plan))
+
+    def test_requirement_history(self):
+        old = fixture(); plan = copy.deepcopy(old)
+        plan['requirements'][0]['description'] = 'Different behavior'
+        self.assertTrue(any('historical requirement changed' in e for e in check_revision(old, plan)))
+
+    def test_adoption_document_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in REQUIRED:
+                path = root / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_text('Example', encoding='utf-8')
+            skill = '---\nname: example-task\ndescription: Example skill.\n---\nInstructions.\n'
+            (root / 'SKILL.md').write_text(skill, encoding='utf-8')
+            path = root / '.agents/skills/example-task/SKILL.md'; path.parent.mkdir(parents=True); path.write_text(skill, encoding='utf-8')
+            (root / 'docs/TASKS.json').write_text(json.dumps(fixture()), encoding='utf-8')
+            (root / 'docs/IMPLEMENTATION_ROADMAP.md').write_text('APP-001\nAPP-002', encoding='utf-8')
+            self.assertEqual(check_repository(root, baseline=True), [])
+            errors = check_repository(root, brownfield=True)
+            self.assertEqual(len(errors), len(BROWNFIELD_REQUIRED))
+            for name in BROWNFIELD_REQUIRED:
+                (root / name).write_text('Observed baseline', encoding='utf-8')
+            self.assertEqual(check_repository(root, brownfield=True, previous=fixture()), [])
+
+
+class SkillDirTests(unittest.TestCase):
+    def build(self, root, skill_dir):
+        for name in REQUIRED:
+            path = root / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_text('Example', encoding='utf-8')
+        skill = '---\nname: example-task\ndescription: Example skill.\n---\nInstructions.\n'
+        (root / 'SKILL.md').write_text(skill, encoding='utf-8')
+        copy = root / skill_dir / 'example-task' / 'SKILL.md'; copy.parent.mkdir(parents=True); copy.write_text(skill, encoding='utf-8')
+        (root / 'docs/TASKS.json').write_text(json.dumps(fixture()), encoding='utf-8')
+        (root / 'docs/IMPLEMENTATION_ROADMAP.md').write_text('APP-001\nAPP-002', encoding='utf-8')
+
+    def test_custom_skill_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); self.build(root, '.claude/skills')
+            self.assertEqual(check_repository(root, True, skill_dir='.claude/skills'), [])
+            self.assertTrue(any('missing or differs' in e for e in check_repository(root, True)))
+
+    def test_skill_dir_must_stay_inside_repository(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); self.build(root, '.agents/skills')
+            for bad in ('../outside', '/etc', '.'):
+                self.assertTrue(any('--skill-dir' in e for e in check_repository(root, True, skill_dir=bad)), bad)
+
+
+def sliced():
+    """A plan in the vertical-slice schema: an internal module wired by a user-facing task."""
+    plan = fixture()
+    plan['tasks'][1].update(kind='feature', surface='internal', wiredBy='APP-003', requirements=['FR-001'])
+    plan['tasks'].append(dict(id='APP-003', phase='1', title='Expose it', release='MVP', kind='feature',
+                              dependsOn=['APP-002'], requirements=['FR-001'], deliverable='Command',
+                              acceptance=['Command prints the result'], verification=['Run the command'],
+                              gate=None, status='TODO', surface='CLI: app FILE'))
+    return plan
+
+
+class VerticalSliceTests(unittest.TestCase):
+    def test_valid_slice_plan(self):
+        self.assertEqual(check_plan(sliced(), True), [])
+
+    def test_baseline_feature_needs_surface(self):
+        plan = sliced(); del plan['tasks'][2]['surface']
+        self.assertTrue(any('needs a surface' in e for e in check_plan(plan, True)))
+        self.assertFalse(any('needs a surface' in e for e in check_plan(plan)))  # required for new projects only
+
+    def test_requirement_covered_only_by_internal_tasks(self):
+        plan = sliced(); plan['tasks'][2]['requirements'] = []
+        self.assertTrue(any('no task reachable' in e for e in check_plan(plan, True)))
+
+    def test_internal_feature_needs_wired_by(self):
+        plan = sliced(); del plan['tasks'][1]['wiredBy']
+        self.assertTrue(any('needs wiredBy' in e for e in check_plan(plan, True)))
+
+    def test_wired_by_must_name_a_user_facing_task(self):
+        for target in ('APP-999', 'APP-002', 'APP-001'):
+            plan = sliced(); plan['tasks'][1]['wiredBy'] = target
+            self.assertTrue(any('wiredBy' in e for e in check_plan(plan, True)), target)
+
+    def test_wired_by_only_on_internal_tasks(self):
+        plan = sliced(); plan['tasks'][2]['wiredBy'] = 'APP-002'
+        self.assertTrue(any('wiredBy applies only' in e for e in check_plan(plan, True)))
+
+    def test_blank_surface_rejected(self):
+        plan = sliced(); plan['tasks'][2]['surface'] = ' '
+        self.assertTrue(any('surface must be' in e for e in check_plan(plan, True)))
+
+    def test_legacy_plans_without_surface_still_pass(self):
+        self.assertEqual(check_plan(fixture(), True), [])
+
+    def test_array_plan_gets_a_specific_message(self):
+        errors = check_plan([dict(id='X-001')])
+        self.assertEqual(len(errors), 1)
+        self.assertIn('legacy tracker', errors[0])
+
+
+class RecordSectionTests(unittest.TestCase):
+    def record(self, headings, gate='Integration gate: PENDING\n'):
+        return 'Local acceptance: PASS\n' + gate + ''.join(f'\n## {h}\nActual evidence.\n' for h in headings)
+
+    def test_surface_task_needs_new_sections(self):
+        task = dict(surface='CLI: app FILE')
+        self.assertTrue(any('Exercised through' in e for e in check_record(self.record(HEADINGS), 'DONE', task)))
+        self.assertEqual(check_record(self.record(HEADINGS + SURFACE_HEADINGS), 'DONE', task), [])
+
+    def test_old_records_still_pass_without_surface(self):
+        self.assertEqual(check_record(self.record(HEADINGS), 'DONE', dict(kind='feature')), [])
+
+    def test_empty_exercised_section_fails(self):
+        text = self.record(HEADINGS + SURFACE_HEADINGS).replace('## Exercised through\nActual evidence.', '## Exercised through\n')
+        self.assertTrue(any('Empty heading: Exercised through' in e for e in check_record(text, 'DONE', dict(surface='internal'))))
+
+    def test_integration_gate_is_optional_but_validated(self):
+        self.assertEqual(check_record(self.record(HEADINGS, gate=''), 'DONE'), [])
+        self.assertTrue(check_record(self.record(HEADINGS, gate='Integration gate: MAYBE\n'), 'DONE'))
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

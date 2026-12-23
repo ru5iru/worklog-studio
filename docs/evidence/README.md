@@ -1,0 +1,7 @@
+# Evidence and learning records
+
+- STARTER_VERIFICATION.md records actual generation-time checks and limitations; it does not complete roadmap tasks.
+- Each started task gets JWD-NNN.md from ../templates/TASK_RECORD.md. Include exact environment/commands/results, real entry-point input/output and the engineering learning sections.
+- Store redacted screenshots/log excerpts as needed. Never store tokens, Authorization headers, private issue descriptions, real account exports or credential-store dumps.
+- Native acceptance requires a real Windows artifact. Browser screenshots are renderer evidence only.
+- A candidate record cannot approve its own integration. Owner review/accepted main history and required checks are separate evidence.

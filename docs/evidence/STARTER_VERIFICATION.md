@@ -1,0 +1,49 @@
+# Starter verification
+
+Date: 2026-12-23, using the owner's Asia/Colombo date context. Scope: pre-development baseline only. All 57 roadmap tasks remain TODO; 51 MVP and six LATER across eight phases. No product feature or phase gate is marked accepted.
+
+## Environment and reference
+
+Windows x64, reported build 10.0.26300; PowerShell; Bun 1.4.4; Node v22.22.1; Python 3.13.14; Git 2.52.0.windows.1. Installed Tauri CLI 2.13.1. Tauri detects WebView2 159.0.4402.78. Rust/rustup/Cargo are absent and no suitable MSVC/Windows SDK installation was detected. Machine-wide installations were not performed.
+
+Reference source: jira-time-tracker commit bc99b2b13779082dd39c276c3737d266677c5f9d. Only behavior was characterized. Its code/history/private data are not copied into this starter. Prior reference-app web/proxy checks are not counted as native starter evidence.
+
+## Executed checks
+
+| Command / activity | Actual result | Meaning / limitation |
+| --- | --- | --- |
+| Official npm, crates.io and Rust stable-channel metadata queries | PASS | Pinned versions exist; registry lookup alone is not native compatibility proof |
+| bun install --ignore-scripts | PASS | Generated real bun.lock; 23 installed packages; package lifecycle scripts disabled |
+| bun install --frozen-lockfile --ignore-scripts | PASS | Existing lock installs/checks without changes |
+| python tools/check_repository.py . --baseline | PASS | Required structure, all-TODO plan, valid ordered dependencies/coverage, matching task-skill copies |
+| python tools/check_project.py | PASS | Canonical roadmap equality, requirement presence, local Markdown links and basic frontend/core boundaries |
+| python -m unittest discover -s tools -p "test_*.py" | PASS: 42 tests | Structural checker regressions, project graph/roadmap checks and cross-platform path escape validation |
+| bun run ui:test | PASS: 7 tests | IPC response trust-boundary tests; no native process or Jira call |
+| bun run ui:build | PASS | TypeScript strict checking and Vite 8.4.5 production assets; locally bundled fonts/notices |
+| bun run check | PASS | Complete configured docs/frontend baseline gate; not a native gate |
+| bun run tauri --version | PASS | Installed developer CLI executes and reports 2.13.1 |
+| bun run tauri icon frontend/public/app-icon.svg --output src-tauri/icons | PASS | Locally authored provisional desktop icons generated; only four required desktop outputs retained |
+| bun run tauri info | Report completed | Recognizes the app/config/CLI/API and WebView2; explicitly reports Rust/Cargo/MSVC unavailable |
+| python tools/check_environment.py --native | BLOCKED, expected | Missing rustup/rustc/cargo, real Cargo.lock and verified MSVC tools; no native PASS claimed |
+| Frontend design static lint | 0 FAIL, 1 justified WARN | Monospace warning applies only to the JWD-001 identifier; allowed by app-screen rules |
+| Real renderer inspection at 1440x900, 768x1024, 390x844 | PASS: 0 FAIL, 0 WARN | Local IBM Plex fonts loaded; no horizontal overflow; screenshots visually inspected |
+| Real renderer keyboard/fallback exercise | PASS | Tab focuses runtime check; Enter reports Native runtime not verified, button recovers, no console errors or external resources |
+
+The render and interaction checks used the design skill's headless Edge/CDP inspector from the isolated authoring workspace. Their helper scripts are not product dependencies. See [measurement summary](renderer-inspection.json), [keyboard observations](renderer-keyboard-check.json) and screenshots: [desktop](renderer/desktop-fold.jpg), [tablet](renderer/tablet-fold.jpg), [narrow](renderer/mobile-fold.jpg).
+
+## Issues found and corrected during baseline verification
+
+- Bun's shell expands an unquoted test_*.py glob before Python sees it. Quoted the test discovery pattern in package.json and reran the complete gate.
+- The copied path checker treated POSIX rooted /etc as non-absolute on Windows. Added host-independent POSIX/Windows rooted/drive/traversal rejection and a regression test; all checker tests pass. The source skill distribution was not modified.
+- Initial sandboxed Python temporary-directory tests hit filesystem restrictions. The unchanged tests passed outside the sandbox; those environmental errors are not presented as product regressions.
+- The first automation Enter event lacked native character data. Repeated with complete key data; observed actual activation and honest browser fallback. No UI code was changed to simulate native success.
+
+## Native and product checks not run
+
+Cargo.lock generation, cargo fmt/test/clippy, Rust native compilation, actual Tauri IPC, Windows credential operations, SQLite product persistence, Jira calls/writes, native multi-window timer/lifecycle tests, installer, product scenarios and hosted CI are NOT RUN. The supplied Rust/config source is uncompiled. The first eligible task is JWD-001; its acceptance requires genuine native locks/builds and activation of automatic native CI. WebView2 detection is not a substitute for native application launch.
+
+No remote was configured, hosted protection provisioned, signing certificate used, provider account created, real token requested, product license granted or artifact published. The baseline source ZIP is not an installer.
+
+## Baseline delivery verification
+
+The final delivery steps verify Git whitespace, explicit staged files, a dedicated-identity local main baseline, no remote, clean working tree and ZIP entry/integrity/dotfile exclusions. Delivery-specific command results are appended after execution; this section alone is not a claim those steps already ran.

@@ -1,0 +1,28 @@
+{
+  "scope": "Actual headless Edge renderer measurements only. No native Tauri or product acceptance.",
+  "observedAtUtc": "2026-12-23T12:30:39.435Z",
+  "style": "framed-sheet",
+  "seed": 827296153,
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "horizontalOverflow": 0,
+      "consoleErrors": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "horizontalOverflow": 0,
+      "consoleErrors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": 0,
+      "consoleErrors": []
+    }
+  ],
+  "findings": [],
+  "visualReview": "All three fold screenshots were opened and inspected. Runtime action is visible and honest; no fabricated Jira data. Narrow preview scrolls for the final next-step note."
+}

@@ -1,0 +1,35 @@
+{
+  "name": "jira-worklog-desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "node": ">=22.12.0",
+    "bun": ">=1.4.4"
+  },
+  "scripts": {
+    "ui:dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "ui:build": "tsc --noEmit && vite build",
+    "ui:preview": "vite preview --host 127.0.0.1 --port 1421 --strictPort",
+    "ui:test": "bun test frontend/tests",
+    "typecheck": "tsc --noEmit",
+    "check:repo": "python tools/check_project.py",
+    "test:tools": "python -m unittest discover -s tools -p \"test_*.py\"",
+    "check": "bun run check:repo && bun run test:tools && bun run ui:test && bun run ui:build",
+    "check:native": "python tools/check_environment.py --native",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build --no-bundle",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "scope": "Real Edge renderer and keyboard fallback only; not native IPC or Jira acceptance.",
+  "before": "Browser preview",
+  "focused": "runtime-check",
+  "after": {
+    "status": "Native runtime not verified",
+    "detail": "Open the Windows desktop build to check the native runtime.",
+    "disabled": false,
+    "externalResources": []
+  },
+  "consoleErrors": []
+}

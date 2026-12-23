@@ -1,0 +1,37 @@
+name: Manual native readiness - blocked until JWD-001
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-native-readiness:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require a real reviewed native lockfile
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath Cargo.lock)) {
+            throw 'BLOCKED: JWD-001 must generate and review Cargo.lock with real Cargo before native CI can pass.'
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.1'
+          components: rustfmt, clippy
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: cargo fmt --all -- --check
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: bun run desktop:build
+
+# Supplied configuration, not evidence of a hosted run. JWD-001 moves these
+# native checks into an automatic required Windows gate once they are verified.

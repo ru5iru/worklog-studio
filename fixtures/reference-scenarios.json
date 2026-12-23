@@ -1,0 +1,58 @@
+{
+  "classification": "Synthetic acceptance inputs and expected results; no Jira connectivity or product implementation.",
+  "durationCases": [
+    {
+      "input": "30",
+      "seconds": 1800
+    },
+    {
+      "input": "1.5h",
+      "seconds": 5400
+    },
+    {
+      "input": "1h 30m",
+      "seconds": 5400
+    },
+    {
+      "input": "0",
+      "error": "INVALID_DURATION"
+    },
+    {
+      "input": "1d",
+      "error": "INVALID_DURATION"
+    }
+  ],
+  "timerCase": {
+    "startUtc": "2026-10-30T00:00:00Z",
+    "activeSecondsBeforePause": 10,
+    "pauseSeconds": 30,
+    "activeSecondsAfterResume": 5,
+    "expectedElapsedSeconds": 15
+  },
+  "timezoneCase": {
+    "zone": "Asia/Colombo",
+    "localDate": "2026-10-01",
+    "startUtcInclusive": "2026-09-30T18:30:00Z",
+    "endUtcExclusive": "2026-10-01T18:30:00Z"
+  },
+  "estimateEditCase": {
+    "originalSeconds": 28800,
+    "currentSpentSeconds": 7200,
+    "oldSeconds": 1800,
+    "newSeconds": 3600,
+    "expectedRemainingSeconds": 19800
+  },
+  "splitCase": {
+    "originalId": "synthetic-worklog-1",
+    "originalSeconds": 5400,
+    "firstSeconds": 3600,
+    "secondSeconds": 1800,
+    "ambiguousUpdate": "Preserve both known entries and require explicit reconciliation."
+  },
+  "issueCase": {
+    "key": "DEMO-101",
+    "summary": "Synthetic example for contract tests",
+    "tenant": "example.atlassian.net",
+    "accountId": "synthetic-account-1"
+  }
+}

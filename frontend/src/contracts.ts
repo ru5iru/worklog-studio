@@ -1,0 +1,22 @@
+/** Bootstrap transport contract only. Product rules are implemented in Rust. */
+export interface BootstrapInfo {
+  schemaVersion: 1;
+  kind: "starter";
+  appVersion: string;
+  businessLogicRuntime: "rust";
+}
+
+export function parseBootstrapInfo(value: unknown): BootstrapInfo {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid native bootstrap response.");
+  }
+  const item = value as Record<string, unknown>;
+  const expected = ["schemaVersion", "kind", "appVersion", "businessLogicRuntime"];
+  if (Object.keys(item).length !== expected.length || expected.some((key) => !(key in item))
+      || item.schemaVersion !== 1 || item.kind !== "starter"
+      || item.businessLogicRuntime !== "rust"
+      || typeof item.appVersion !== "string" || !/^\d+\.\d+\.\d+$/.test(item.appVersion)) {
+    throw new Error("Unsupported native bootstrap contract.");
+  }
+  return item as unknown as BootstrapInfo;
+}

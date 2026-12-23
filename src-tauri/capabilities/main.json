@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-bootstrap",
+  "description": "The main window may read starter metadata only. No OS, secret, file or HTTP plugins are exposed.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-bootstrap-info"
+  ]
+}

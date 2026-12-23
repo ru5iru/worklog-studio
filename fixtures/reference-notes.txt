@@ -1,0 +1,4 @@
+=== DEMO-101 ===
+Last updated: 2026-12-23T09:00:00Z
+
+Synthetic note for native import/export acceptance. No customer data.
