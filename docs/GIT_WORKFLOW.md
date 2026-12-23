@@ -18,6 +18,6 @@ Push, PR creation, merge, branch deletion, protection changes and publication ea
 
 ## Identity and rollback
 
-Never invent the owner's Git identity or change global settings. The generated baseline uses an honest dedicated `Project Architect <project-architect@example.invalid>` identity supplied only to that local commit.
+Use the owner's existing configured Git identity for author and committer. Do not supply an agent, role or placeholder identity through command flags, environment variables, co-author trailers or repository/global configuration. Do not change the configured identity unless the owner explicitly asks. If identity is missing, ask the owner for the intended identity instead of inventing one. The owner explicitly requested correction of the initial local baseline commits to their existing configured identity on 2026-12-23.
 
 Rollback accepted work with a reviewed revert/corrective task. Consider database version/backups and compatible binaries; reverting code does not undo committed Jira mutations or guarantee database downgrade. Re-test the real entry point and record the recovery. No destructive history reset.

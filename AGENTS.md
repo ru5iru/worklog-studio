@@ -33,3 +33,7 @@ bun run check; python tools/check_repository.py .; cargo fmt --all -- --check; c
 - Use prepared Rust Summary DTOs: selected-period metrics/grid/CSV share ranges; heatmap keeps its independent window; report labels Jira-wide totals.
 - Keep diagnostics honest and clearly development-only. The starter bootstrap response is metadata, not working Jira connectivity.
 - The old repository is read-only reference material and is not part of this repository, build, ZIP or history.
+
+## Git identity
+
+Use the owner's existing configured Git author/committer identity; never override it with an agent or placeholder identity. If missing, ask instead of inventing one.

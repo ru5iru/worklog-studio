@@ -58,3 +58,12 @@ The final delivery steps verify Git whitespace, explicit staged files, a dedicat
 - The original jira-time-tracker repository remains clean at bc99b2b13779082dd39c276c3737d266677c5f9d: PASS.
 
 This delivery-evidence update is documentation only. The final source ZIP is regenerated from the resulting commit and independently checked using the same full blob/integrity checks. Its final commit/checksum and observed results are written to the adjacent delivery verification JSON and SHA-256 file, outside the source archive, to avoid a self-referential archive checksum.
+
+## Owner-requested Git identity correction — 2026-12-23
+
+The owner requested using the existing configured Git identity instead of the agent role identity. Both original local baseline commits were recreated with the configured author and committer, preserving their exact trees, messages and dates; main was updated atomically without deleting starter files or changing Git configuration. Original commit IDs above remain historical observations, not current main references.
+
+- Historical `63d4249` is replaced by `cacd21a` on the corrected local history.
+- Historical `382d049` is replaced by `00120f7` on the corrected local history.
+
+The Git workflow and identical task-skill copies now require the existing configured identity for future work. A separate documentation commit records this policy correction under that same identity. No product behavior, requirements, architecture, name or roadmap was changed; those await the requested requirements session. Delivery artifacts are regenerated from corrected main and independently verified.

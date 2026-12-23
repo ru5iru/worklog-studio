@@ -22,3 +22,7 @@ Use the agreed existing integration branch, tracker and documented checker comma
 ## Jira Worklog Desktop boundaries
 
 All authoritative validation, Jira networking, mutation decisions, timer state, date ranges, aggregation, persistence and export content run in Rust. The webview may format already prepared presentation values, collect input and invoke narrow commands. Never add direct frontend HTTP, localStorage credentials, raw SQL, arbitrary filesystem or shell commands. Use the reference specification, not the old repository as a runtime dependency. Product work is gated by JWD-001 through JWD-005. Rust dependency checks cannot be substituted with a passing browser preview. The first task is JWD-001.
+
+## Git identity
+
+Use the owner's existing configured Git author/committer identity; never override it with an agent or placeholder identity. If missing, ask instead of inventing one.
