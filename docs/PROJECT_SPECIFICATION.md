@@ -1,46 +1,50 @@
 # Worklog Studio specification
 
-Status: owner-confirmed product requirements from the interactive session on 2026-12-23; implementation defaults remain labelled. This is a plan, not an implemented product. Start with [the concise brief](REQUIREMENTS_BRIEF.md).
+Status: agreed requirements amended by the 2026-12-23 critique decisions and authorized documentation update. This is a plan, not implemented product behavior. Begin with the [concise brief](REQUIREMENTS_BRIEF.md).
 
 ## Outcome and users
 
-Give individual users a local personal worklog workspace that works without any provider, preserves the canonical reference app's functional workflows and optionally publishes to multiple connected accounts. Anyone may download the released app; each installation has its own data. First release is Windows 11 x64. Android and iOS are later releases sharing the Rust core.
+An independently distributed Windows 11 x64 personal worklog tool with a useful offline local workspace and optional multiple Jira connections. It is not planned as a Jira Marketplace app or hosted service collecting credentials. Android/iOS remain later. Public download, full canonical functional parity and native Rust authority remain agreed.
 
-## Authoritative behavior
+## Current behavior contract
 
-- One local profile; optional OS-backed app lock; no hosted application signup. Create local projects, optional tasks and unassigned entries with zero connections.
-- Local SQLite owns local drafts and pending desired changes. Provider snapshots retain external authority for externally published state; do not overwrite dirty local content on refresh.
-- Multiple accounts/sites per provider. A local entry has zero or one external target in MVP. Connect Jira through email/API token first; browser sign-in is later.
-- Save locally, review, then explicitly Publish selected new entries/edits/splits/deletions. Timer Save means successful local draft persistence, which resolves that session. Publishing is separate.
-- Remote conflicts compare the captured baseline, local desired state and latest available provider representation. A detected conflict pauses the affected mutation until user resolution. No atomic compare-and-write guarantee is implied when the API provides none.
-- Import existing provider records and match publication receipts so reports count each worklog once. Expose local/pending/imported, stale and incomplete scopes. Jira-wide estimates remain explicitly Jira-wide.
-- Automatic local backups and portable exports are encrypted. Portable exports use a separate user-chosen password and exclude tokens/device keys. Restore reconnects accounts and does not replay operations.
-- Main-window close hides to Windows tray; Quit is separate. On wake, users choose whether to include a detected sleep interval. One timer exists per local device/profile, not across unsynchronized devices.
+- React + TypeScript is selected for product UI, implemented later by JWD-087. The actual starter remains vanilla diagnostics; no React packages were added by planning.
+- First usable internal milestone: offline entry -> saved list/daily total -> restart. JWD-090 is accepted before Jira integration work. This changes delivery order, not the full public release scope.
+- Local-only/unpublished work and active unresolved changes stay in SQLite. After confirmed publication, an atomic local transaction saves a minimal receipt/associations and removes completed worklog, pending and operation payloads.
+- Read existing Jira history on demand into bounded session memory. Trigger on report opening, explicit refresh and affected confirmed publication; show last refresh time. No permanent history import or periodic/tray history polling.
+- Reports combine local work and temporary verified-user Jira history once. Requested Jira coverage must succeed for complete combined totals. Otherwise show Local entries only; Jira history unavailable and permit a clearly labelled local-only CSV.
+- Every entry and retry requires its own final confirmation before send, even in bulk. Approval binds exact revision/changes/connection/destination. For a split approve both affected entries separately before either step. Cancelled or stale approval sends nothing.
+- Save/stage, read, reconciliation, backup and restore never silently mutate Jira. Explicit status transitions use a separate per-issue confirmation. No automatic write retries, including a new attempt after known rate limiting.
+- Possibly applied but unconfirmed sends retain full necessary payload as Needs checking. Guided comparison can link a supported matching remote record; similarity alone cannot identify it. Unresolved cases never auto-resend and their time stays visibly uncertain.
+- Editing a fetched record deliberately stages only that active base/desired payload. Fresh preflight and explicit resolution protect detected conflicts; no atomic remote compare/write guarantee is implied without provider support.
+- One Windows instance starts storage/publishers. Duplicate launch focuses it; main close hides to tray. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel. Failed local save retains the timer.
+- Backups use established authenticated encryption, default Daily and three successful automatic copies, and configurable frequency/retention including Never. Manual encrypted export remains available; transient history and secrets are excluded.
+- Restore reconnects accounts and holds provider-bound drafts for reconciliation, including old drafts published since the snapshot. It never resumes the timer or publishes automatically. Prior encrypted backups may retain former drafts until rotation.
 
-## First-release acceptance scenarios
+## Acceptance scenarios
 
-| ID | Real entry-point scenario | Observation |
+| ID | Real entry-point scenario | Required observation |
 | --- | --- | --- |
-| S0 | Launch diagnostic Windows artifact | Genuine Rust metadata response; browser preview cannot claim native verification |
-| S1 | Local workspace -> Connections -> add/test two Jira accounts -> restart | Independent verified identities/OS token references; failed verification does not replace working accounts |
-| S2 | Find issue -> Save locally -> Pending changes -> Publish selected | No mutation on local save; exactly the selected intent is attempted; confirmed receipt matches the original local entry |
-| S3 | Timer -> pause/resume -> stop review -> cancel/fail/save/switch | Cancel/local save failure retains timer; successful local draft save resolves it; no implicit provider write |
-| S4 | Floating timer -> close main to tray -> sleep/wake -> Quit/restart | One state owner; persisted sleep-gap decision, pause accounting and truthful recovery |
-| S5 | Edit/delete/undo/duplicate/split/bulk -> review -> publish; explicit issue transition | Worklog staging is local; per-step outcomes/IDs and Jira estimates are preserved; transitions are separate explicit online actions |
-| S6 | Select period -> list/week/projects/heatmap/report -> CSV | Local/imported time counted once, scope filters and incomplete data visible; range rules and provider-wide estimate labels explicit |
-| S7 | Notes/templates/recents/palette/preferences | Durable local tools and connection-scoped references; shared draft review; keyboard operation |
-| S8 | Disconnect one account; erase selected local data with in-flight work | Other connections/local work survive as documented; generation-safe cancellation; no remote deletion |
-| S9 | Network/credential/storage/permission failure; crash during publication | Distinct rejection/unknown states, no lost local edit, token exposure or blind replay |
-| S10 | First launch offline -> local project/task/unassigned entries -> restart -> optional lock | Useful local app without Jira, durable drafts and enforced lock boundaries |
-| S11 | Automatic backup -> encrypted export -> wrong password/corrupt restore -> clean-device restore | Last good data preserved; password required, tokens excluded, connections disconnected, no automatic publication |
+| S0 | Launch native diagnostics | Real Rust metadata; browser preview cannot prove IPC/native readiness |
+| S1 | Local workspace -> add/test two Jira connections -> restart | Independent verified identities and OS token references; failed verification preserves existing connection |
+| S2 | Save locally -> per-entry confirmation -> Publish -> temporary refresh | Zero Save writes; exact approved attempt; durable receipt/content cleanup; one counted remote result and no historical SQL row |
+| S3 | Timer pause/resume -> review -> cancel/fail/save/switch | Session survives cancel/failure; successful local draft save resolves once without publication |
+| S4 | Floating timer -> close to tray -> second launch -> sleep -> Quit/restart | One owner; safe focus/locking; once-only sleep decision; three active-session Quit choices |
+| S5 | Edit/delete/undo/duplicate/split/bulk -> per-entry approvals | Correct estimate/ID rules; no blanket batch approval; known partial/unknown steps recover without destructive retry |
+| S6 | Period -> list/week/projects/heatmap/report -> CSV, then offline | Native ranges, transient complete coverage, no duplicate totals; explicit local-only offline totals/export; no background polling |
+| S7 | Notes/templates/recents/palette/preferences | Durable local tools, shared entry review and keyboard operation |
+| S8 | Disconnect/erase with in-flight work | Generation-safe memory clearing; preserve other connections; explain unresolved data; no remote deletion |
+| S9 | Timeout/drop/crash/cancel after send -> restart -> Check publication | Retained Needs checking payload, evidence-backed linking, no automatic retry or guessed matching |
+| S10 | First launch offline -> local projects/unassigned entry -> list/daily total -> restart/lock | Useful local milestone before Jira; accurate persisted values and measured native baseline |
+| S11 | Daily/Never/configurable three-copy backup -> export/restore | Correct settings, last-good retention, no secrets/transient history, old-draft hold and zero automatic sends |
 
-Every phase walk-through uses its real declared surface and records observations. Synthetic adapter tests and renderer mocks are not native acceptance. [Reference parity](REFERENCE_PARITY.md) is mandatory for the initial Windows release.
+Every phase ends with a real native walkthrough, not merely module tests or renderer mocks. Full [reference parity](REFERENCE_PARITY.md) is required before public Windows release.
 
-## Stable requirements
+## Stable requirement history
 
-Original requirement descriptions/IDs are preserved for history. New behavior uses new IDs; context above and new FR-021 onward define the owner-approved local-first adaptation. MVP is the complete initial Windows release, delivered through phases rather than a reduced-feature public release.
+Original descriptions/releases remain byte-for-byte in the tracker. FR-036 is retired because its imported/published local-ledger model was replaced by FR-037 through FR-039. New requirements record the later owner decisions. Historical snapshots are under docs/history; retirement does not erase history.
 
-## MVP requirements
+## Active MVP requirements
 
 | ID | Requirement |
 | --- | --- |
@@ -87,14 +91,24 @@ Original requirement descriptions/IDs are preserved for history. New behavior us
 | FR-033 | Validate and restore encrypted backups without cloud recovery, reconnect provider accounts separately, and never automatically replay restored operations. |
 | FR-034 | Hide the Windows main window to the system tray on close, keep its timer running, and provide a separate explicit Quit action. |
 | FR-035 | On Windows wake, present a detected sleep interval for an explicit include/exclude decision and persist that decision without double-counting. |
-| FR-036 | Report local and imported/published worklogs without counting a published local entry again when it is fetched from a provider; expose draft, pending, stale and incomplete scopes. |
 | NFR-009 | Keep the shared Rust business core and provider contracts portable to later Android and iOS builds through replaceable platform adapters. |
 | NFR-010 | Keep application data on the user device; only selected provider communication and user-directed file export are allowed, with no application cloud sync or hosted authentication helper in MVP. |
 | NFR-011 | Prepare a publicly downloadable individual-user Windows app; provider authentication compatibility, licensing, signing and publication require explicit release evidence. |
 | NFR-012 | Use an established authenticated backup format and maintained library, prove password/key handling and failed-restore safety, and never implement custom cryptographic primitives. |
 | NFR-013 | Derive authorization from the unlocked local profile and validated connection binding; isolate worker generations, credentials and publication IDs per connection. |
+| FR-037 | Retain full worklog content locally only for local-only or unpublished work and unresolved changes; after confirmed publication atomically save a minimal receipt and remove completed worklog, pending and journal payloads. |
+| FR-038 | Fetch existing published Jira worklogs on demand into bounded session memory for reporting, inspection and verification, with last-refresh time and no automatic background polling or persistent history import. |
+| FR-039 | Combine durable unpublished work with temporarily fetched Jira history without double-counting; when Jira coverage is unavailable show explicitly labelled local-only totals and allow an explicitly labelled local-only CSV export. |
+| FR-040 | Retain drafts and affected operation payloads as Needs checking whenever a sent mutation may have applied without confirmation; provide guided reconciliation and never automatically resend an uncertain operation. |
+| FR-041 | Require a separate explicit confirmation for every worklog entry and every user-requested retry before Jira publication, including bulk entries and all affected entries of a split; bind approval to the exact revision, changes and destination. |
+| FR-042 | Enforce one Windows application instance and one durable publication owner per entry revision before the first Jira publication; a second launch brings the existing app forward. |
+| FR-043 | Default automatic encrypted backups to daily with the latest three successful backups, let users change frequency and retention including Never, and keep manual encrypted export available. |
+| FR-044 | On explicit Quit with an active timer offer Save locally and quit, Pause and quit, or Cancel; saving never publishes and main-window close still hides to tray. |
+| FR-045 | Deliver the first usable internal milestone offline with local entry, a saved-entry list and daily total, and restart/reopen recovery before Jira publishing; retain the full agreed public Windows release scope. |
+| NFR-014 | Build product presentation with React and TypeScript on Vite while Rust retains authoritative rules and data; add and lock frontend dependencies only in the dedicated implementation task. |
+| NFR-015 | Measure production Windows startup, idle resource use, local-save response and bounded-history rendering with representative synthetic workloads before accepting performance budgets; never present unmeasured size, memory or latency claims as verified. |
 
-## Later requirements
+## Active later requirements
 
 | ID | Requirement |
 | --- | --- |
@@ -112,11 +126,14 @@ Original requirement descriptions/IDs are preserved for history. New behavior us
 | --- | --- | --- |
 | LFR-001 | Consider an offline write queue only after an approved idempotency and reconciliation design. | Owner selected local drafts and explicit publication for MVP (FR-024 through FR-026). Automatic publication/replay remains unapproved; see LFR-008. |
 | LFR-005 | Add opt-in tray behavior, global shortcuts and launch-at-login controls. | Owner promoted tray close/quit behavior to MVP in FR-034; global shortcuts and launch-at-login remain LATER in LFR-009. |
+| FR-036 | Report local and imported/published worklogs without counting a published local entry again when it is fetched from a provider; expose draft, pending, stale and incomplete scopes. | Owner replaced the permanently imported/published local ledger with durable unpublished work, minimal receipts and on-demand memory-only Jira history during the 2026-12-23 critique decisions; see FR-037 through FR-039. |
 
-## Non-goals and gates
+## Gates and non-goals
 
-No team administration/approvals, application cloud sync, hosted auth helper, automatic worklog publication, runtime connector plugins, no-code arbitrary API mapper or mobile release in MVP. OAuth, other provider adapters, browser-export import and optional global shortcuts/auto-start are later work. No provider password collection, browser-profile extraction or exactly-once external mutation claim.
+JWD-001 owns real Windows prerequisites, Cargo.lock and automatic locked native checks. JWD-005 owns native/credential/window/backup feasibility. JWD-073 has no native prerequisite and is a public-release authentication applicability check: retain token mode, distinguish Marketplace requirements from broader REST guidance, and do not infer either vendor approval or a proven desktop prohibition. If release applicability remains unresolved or unsupported, return to the owner before public distribution. No silent OAuth/hosted-helper substitution.
 
-JWD-001 owns actual native readiness and Cargo.lock; JWD-069 owns encrypted format/library/key feasibility; JWD-073 owns the public Jira API-token compatibility decision. Public token support is not yet approved by research. If that gate cannot pass, return to the owner rather than quietly changing authentication or weakening the local-only boundary. Licensing, final identity/signing and publication remain owner gates.
+Product license, final identity/signing and publication remain owner release decisions. No cloud sync, hosted signup/helper, telemetry upload, runtime connector plugins, generic no-code mapper, automatic Jira publication/retry scheduling or mobile release is added.
 
-Preserve timezone/range/estimate/retry/concurrency semantics in REFERENCE_BUSINESS_RULES.md unless this specification explicitly changes their workflow context. Four concurrent reads/bulk writes is a provisional global ceiling, not four per connected account; serialize conflicting same-issue mutations. Exact performance budgets remain hypotheses until measured.
+Preserve reference range/date/estimate/query behavior except the explicit storage/workflow/retry adaptations in [reference rules](REFERENCE_BUSINESS_RULES.md). Four global reads/writes and one month at a time remain provisional ceilings, not per-account multipliers. Performance thresholds require actual native measurements with recorded hardware, build mode and datasets; do not invent them.
+
+See [architecture](ARCHITECTURE.md), [data lifecycle](DATA_MODEL.md), [provider API](PROVIDER_API.md), [IPC](INTERFACE_CONTRACTS.md), [backup](BACKUP_RECOVERY.md) and [decisions](DECISIONS.md).

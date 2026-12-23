@@ -7,3 +7,5 @@
 - A candidate record cannot approve its own integration. Owner review/accepted main history and required checks are separate evidence.
 
 Requirements-revision evidence: [REQUIREMENTS_REVISION_VERIFICATION.md](REQUIREMENTS_REVISION_VERIFICATION.md). No roadmap task is completed by that planning record.
+
+Current critique-decision revision: [CRITIQUE_REVISION_VERIFICATION.md](CRITIQUE_REVISION_VERIFICATION.md). Earlier evidence remains unchanged and describes its own historical branch/remote state. No planning record completes a roadmap task.

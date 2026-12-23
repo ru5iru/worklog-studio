@@ -13,3 +13,7 @@ A Jira-shaped core would force new services to mimic Jira. A universal no-code A
 
 ## Consequences and verification
 Local use needs no provider or hosted account. No multi-device app sync is added. A synthetic non-Jira contract adapter must prove model independence without appearing as a real integration. JWD-058/JWD-059/JWD-015 own native wiring and local-first walkthrough; later target gates own Android/iOS evidence.
+
+## 2026-12-23 critique amendment
+
+Core IDs/ports remain provider neutral. JWD-090 proves the local milestone before Jira. Provider worklog reads are transient; active staged changes and minimal associations are durable. See ADR-0007/ADR-0008.

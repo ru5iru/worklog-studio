@@ -12,3 +12,7 @@ Timer Save now means successful local draft persistence; it resolves the timer i
 
 ## Verification
 Record zero external writes for save/stage/import/restore; selected-only sends, conflict resolution, lost acknowledgements, partial splits, and receipt deduplication through real native surfaces. JWD-013/JWD-065/JWD-067/JWD-068 and maintenance tasks own acceptance.
+
+## 2026-12-23 critique amendment
+
+Every entry and retry requires its own final confirmation, including bulk entries. Both split result entries are separately approved before either step. No automatic write retries. Guided Needs checking recovery retains uncertain payloads; confirmed publication atomically leaves only a minimal receipt/associations. Persistent import/receipt wording above is superseded by ADR-0007. Post-delete Undo content is transient and cannot be promised after restart.

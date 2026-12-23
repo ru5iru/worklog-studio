@@ -1,31 +1,35 @@
-# Worklog Studio — agreed requirements
+# Worklog Studio - agreed requirements
 
-Owner-confirmed during the interactive requirements session on 2026-12-23. The owner selected **No additions; use the gathered requirements** after reviewing the consolidated baseline. This is the concise product agreement; the specification and contracts supply implementation detail. Features remain planned.
+Owner-confirmed requirements, amended by the one-question-at-a-time critique decisions on 2026-12-23. The owner authorized updating the plan/documents after the consolidated recap. This describes intended behavior; product features remain unimplemented.
 
 | Topic | Agreed requirement |
 | --- | --- |
-| Audience | Anyone may download the released app; each person uses an independent personal workspace. No team management or approvals in the initial release. |
-| Platforms | Windows first; Android and iOS in later releases. Keep the shared Rust core portable now. |
-| Identity | One local profile per device installation, with an optional app lock. No hosted application account is required. |
-| Data | Application data stays on the user's device. No app cloud sync or hosted authentication helper in MVP. Providers supply external records and receive explicitly published changes. |
-| Local work | Local projects, optional tasks, and quick entries without a project/task or connection. |
-| Initial functionality | All functional workflows in the canonical React reference app, including timer/manual entry, floating timer, worklog maintenance, issue tools, Summary/report/export and personal tools. |
-| Connections | Multiple accounts/sites for the same provider and multiple provider types within one local profile. Jira is the first adapter; other services follow later. |
-| Jira authentication | Email/API-token connection only initially. Browser-based Sign in with Jira is LATER. |
-| Extensibility | Documented capability-aware Rust provider interface. Developers ship new adapters in application updates; no downloaded runtime plugins or generic no-code API mapper in MVP. |
-| Publishing | Save locally, review, then explicitly publish selected new entries, edits, splits or deletions. A local save is never an external mutation. |
-| Destination | Zero or one external connection/work-item destination per worklog initially. |
-| Conflicts | Show local and latest external versions when a conflict is detected; require resolution before applying the affected change. |
-| Backup | Automatic encrypted local backups plus encrypted portable export/restore. Portable exports use a separate user-chosen backup password and exclude connection tokens. No cloud password recovery. |
-| Windows lifecycle | Main-window close hides to the tray and keeps timing. Quit is separate. On wake, ask whether to include or exclude a detected sleep interval. |
-| Name | Worklog Studio; repository folder worklog-studio. |
+| Audience | Independently distributed desktop worklog tool for individuals managing their own work. No Jira Marketplace listing, hosted application account, teams or approval workflow is planned. |
+| Platforms | Windows 11 x64 first; Android/iOS later, using the portable Rust core and replaceable OS adapters. |
+| Local workspace | One local profile, optional OS-backed app lock, local projects/optional tasks and unassigned entries usable with zero providers. |
+| First internal milestone | Offline entry -> saved list and daily total -> restart/reopen. Jira publishing follows. All agreed reference workflows still belong to the public Windows release. |
+| Frontend | React + TypeScript on Vite. Rust owns business rules, credentials, HTTP, timer accounting, storage, reporting and export content. React implementation is JWD-087; the actual starter is still vanilla TypeScript diagnostics. |
+| Connections | Multiple accounts/sites, connection-scoped IDs and one destination per worklog. Jira email/API-token mode first; OAuth is later. Bundled capability-aware adapters ship in app updates. |
+| Saving and publishing | Save/stage is local. Each entry needs its own final confirmation before publication, including bulk entries and retries. Approval identifies exact changes/revision/account; a batch approval is insufficient. |
+| Published content | After confirmed publication and an atomic durable receipt, delete completed local worklog/pending/journal content. Keep only minimal receipt IDs/outcomes and required local associations. Local-only work remains local. |
+| Existing Jira history | Fetch on demand into bounded session memory when opening reports, refreshing manually or after affected publication. Show last refresh time. No persistent history import, automatic backup of fetched history, or periodic/tray Jira polling. |
+| Reports and CSV | Combine local unpublished work and temporary verified-user Jira history once. If requested Jira coverage is unavailable, show Local entries only; Jira history unavailable and offer a clearly labelled local-only export. User-directed CSV may intentionally contain fetched history. |
+| Uncertainty | A sent write that may have applied without confirmation retains its draft and necessary payload as Needs checking: dropped connection, timeout, crash or cancellation after send. Guided recovery compares temporary Jira candidates; no automatic resend or guessed identity match. |
+| Conflicts | An explicitly staged remote edit keeps the necessary base/desired payload while unresolved. Compare with fresh remote state and require resolution of detected conflicts before a new confirmed write. |
+| Backups | Encrypted automatic backups default to Daily; frequency is configurable including Never. Keep the latest three successful automatic backups by default with configurable retention. Manual encrypted export remains available and is not automatically deleted. |
+| Portable recovery | Separate user-chosen backup password; no tokens/device keys/unlock material. Restore reconnects accounts, holds provider-bound drafts for reconciliation and never publishes automatically. |
+| Windows lifecycle | One app instance; a second launch shows the existing app. Main close hides to tray. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel. Sleep-gap inclusion/exclusion is an explicit once-only decision. |
+| Initial release | Reference timer/manual entry, floating timer, maintenance, issue tools, Summary/report/export and personal tools, adapted to the storage/publication rules above. |
 
-## Boundaries and open release matters
+## Limits and open matters
 
-- Published worklogs can be read from a connected service on another device. Local drafts, notes and timers do not synchronize between devices. Backup/restore is manual transfer, not multi-device merge.
-- Functional parity refers to the canonical React application. Frozen standalone-only drag rescheduling and inline grid duration editing are historical extras, not newly agreed requirements. Known bugs and browser-specific mechanisms are not requirements.
-- API-token connectivity is technically direct from Rust to Jira. Public distribution compatibility with current Atlassian requirements remains **unresolved**, owned by JWD-073. Do not silently replace the chosen token mode with OAuth, collect provider passwords, or add a hosted service.
-- Product license, final release identifier/icon, signing and publication authorization remain release gates. Public download does not itself select an open-source license.
-- Exact backup library/key implementation, app-lock availability, automatic-backup schedule/retention and active-timer Quit details are documented implementation defaults/gates, not additional owner confirmations.
+- Published history needs successful Jira connectivity; offline reports contain durable local-only/unpublished work, not a saved published history.
+- Explicit staging/duplication may turn selected remote content into a durable unpublished draft. Passive report/history reads never do.
+- Losing a publication response remains uncertain even though confirmed content is deleted. Never remove the only recovery data before receipt/cleanup commits.
+- Earlier backups may contain work that was still unpublished when captured. Active-database cleanup does not rewrite prior encrypted backups or user exports; restore must check for publication since the snapshot.
+- App data has no application cloud sync or hosted authentication helper. Local drafts/notes/timers remain device-local; backup transfer is replacement, not automatic merge.
+- Functional parity uses canonical React reference behavior; frozen standalone-only features and accidental bugs are excluded.
+- Standalone distribution does not require assuming Marketplace approval. Broader Atlassian authentication guidance still has an applicability question. JWD-073 is a public-release check with no native/offline development dependency; do not claim vendor approval or silently add OAuth/hosting.
+- Product license, final identity/signing and publication authorization remain release gates. Backup library/keys, OS verification and measured performance budgets still need technical evidence.
 
-See [specification](PROJECT_SPECIFICATION.md), [decisions](DECISIONS.md), [parity checklist](REFERENCE_PARITY.md) and [revision changes](REPLANNING_CHANGES.md).
+See [specification](PROJECT_SPECIFICATION.md), [decisions](DECISIONS.md), [architecture](ARCHITECTURE.md), [data lifecycle](DATA_MODEL.md) and [revision changes](REPLANNING_CHANGES.md).

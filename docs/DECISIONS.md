@@ -1,6 +1,6 @@
 # Decision ledger
 
-Date: 2026-12-23. The owner confirmed the concise requirements recap with **No additions; use the gathered requirements**. This file distinguishes confirmed product choices from implementation defaults and unresolved gates. The initial ledger is preserved in [history](history/INITIAL_DECISIONS.md).
+Date: 2026-12-23. The original recap was followed by the critique decision interview and explicit authorization to update plan/documents. Current amendments below take precedence where specified. Original ledgers remain in [initial history](history/INITIAL_DECISIONS.md) and [pre-critique history](history/2026-12-23-pre-critique-DECISIONS.md).
 
 ## Current product decisions
 
@@ -22,12 +22,12 @@ Date: 2026-12-23. The owner confirmed the concise requirements recap with **No a
 | D-036 | Windows first; Android and iOS later; shared native rules and replaceable platform adapters | Confirmed, owner |
 | D-037 | Worklog Studio; folder worklog-studio | Confirmed, owner; supersedes D-007 |
 | D-038 | All canonical React reference functional workflows are required in initial Windows release | Confirmed, owner |
-| D-039 | Timer Save resolves on local persistence; Publish is separate; dirty refresh/receipt matching preserves one counted entry | Derived contract from D-026; review real surfaces in JWD-015/JWD-017/JWD-031 |
-| D-040 | Automatic snapshots use OS-protected device/profile keys; proposed daily/7-copy retention | Proposed implementation default; JWD-069/JWD-070 gate |
-| D-041 | Explicit Quit offers active-session local-save/pause/cancel; lock/sleep/idle are distinct events | Proposed lifecycle detail; JWD-074/JWD-019 review |
+| D-039 | Timer Save resolves on local persistence; Publish stays separate. The former permanently counted published ledger is superseded by D-050/D-052 | Timer rule retained; storage/reporting amended explicitly |
+| D-040 | OS-protected automatic-backup key remains the proposed implementation direction; daily/7-copy proposal superseded by D-056/D-057 | Key feasibility remains JWD-069; owner selected daily/configurable frequency and three-copy default |
+| D-041 | Active-session Quit proposal accepted in D-058; lock/sleep/idle remain distinct events | Confirmed during critique interview; native implementation pending |
 | D-042 | Provisional identifier cc.rusiru.worklogstudio and existing ledger glyph | Reversible local metadata default; owner finalizes before distribution |
 | D-043 | Established authenticated backup format/library; age ecosystem is a candidate only | Open JWD-069 dependency/key/recovery proof; no custom primitives |
-| D-044 | Supported publicly distributed API-token Jira path | Unresolved JWD-073; owner-selected scope is not provider approval |
+| D-044 | Authentication guidance applicability to the standalone local desktop tool | Unresolved public-release check, refined by D-060; neither Marketplace listing nor a proven desktop prohibition is assumed |
 | D-045 | Native application IPC and provider API are separate contracts; no local HTTP server | Derived architecture; explicit typed use cases |
 | D-046 | Use existing configured Git author/committer identity, without agent overrides | Confirmed, owner correction request |
 | D-047 | Profile-wide reporting timezone/target/weekend rule; preserve verified-user filtering and separately labelled all-author inspector/provider totals | Derived reference-preservation default for unified reporting; JWD-030/JWD-043 |
@@ -45,7 +45,7 @@ The following retain their original IDs. Original wording/status is archived; cu
 | D-005 | SQLite/rusqlite and Tokio/reqwest direction, OS-backed credentials — retained; exact product dependency gates remain |
 | D-006 | Pre-development starter only; all product tasks TODO — retained |
 | D-007 | Initial jira-worklog-desktop name/path — superseded by D-037 |
-| D-008 | Vanilla TypeScript/Vite diagnostics starter — retained provisional frontend default; framework choice may be revisited with evidence/ADR |
+| D-008 | Actual starter remains vanilla TypeScript/Vite diagnostics; product frontend choice superseded by React + TypeScript in D-049 |
 | D-009 | Existing exact pins — retained; no new latest-version claim; real native compatibility still pending |
 | D-010 | Codex .agents/skills discoverability and identical root skill — retained with worklog-studio-task name |
 | D-011 | Accepted main, short task branches, owner integration — retained; current revision is a planning branch |
@@ -58,13 +58,38 @@ The following retain their original IDs. Original wording/status is archived; cu
 | D-018 | NSIS first, bundling disabled in starter — retained proposed release default |
 | D-019 | Initial provisional Jira-specific identifier — superseded by D-042 |
 | D-020 | Product license unselected — open owner release gate |
-| D-021 | Supplied GitHub Actions config, no remote/hosted run — retained |
+| D-021 | Actions configuration retained; the inspected checkout has an origin remote. Hosted CI state was not verified here; earlier no-remote evidence is historical |
 | D-022 | No native toolchain installation performed — retained environment limitation, JWD-001 |
+
+## Critique decisions and derived contracts
+
+| ID | Decision | Status / source |
+| --- | --- | --- |
+| D-048 | First internal milestone is offline entry, saved list/daily total and restart; Jira follows, while full public Windows parity remains | Confirmed, owner; JWD-088/JWD-090 |
+| D-049 | React + TypeScript product UI, with Rust authority and Vite/Bun retained | Confirmed, owner; replaces provisional product choice D-008; implementation JWD-087 |
+| D-050 | After confirmed publication and durable receipt, remove full local published content/completed pending payloads; retain minimal IDs/outcomes/local associations | Confirmed, owner; replaces the earlier suggestion to retain a full published local row |
+| D-051 | Existing Jira history is read temporarily, not imported into the database or automatic backups | Confirmed, owner; no historical-import product feature |
+| D-052 | Combined reports/CSV use local work plus fetched history once; unavailable coverage gives explicitly labelled local-only results/export | Confirmed, owner; local scope contains unpublished/local-only work after D-050 |
+| D-053 | Possibly applied unconfirmed sends retain the draft as Needs checking across timeout/drop/crash/cancellation; guided reconciliation, no automatic resend | Confirmed, owner |
+| D-054 | Separate final confirmation for every entry, including bulk entries and retries | Confirmed, owner; supersedes any blanket batch-approval interpretation |
+| D-055 | One app instance; second launch brings the existing app forward | Confirmed, owner; startup enforcement precedes storage/publication |
+| D-056 | Automatic backup default Daily; user chooses frequency including Never; manual encrypted export remains available | Confirmed, owner |
+| D-057 | Latest three successful automatic backups by default, configurable retention; manual exports not automatically removed | Confirmed, owner; supersedes seven-copy proposal |
+| D-058 | Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel; saving never publishes | Confirmed, owner |
+| D-059 | Fetch history on report opening, explicit refresh and affected publication; display last-refresh time; no periodic/tray polling | Confirmed, owner |
+| D-060 | Standalone personal tool, no Marketplace distribution planned; API-token mode retained and JWD-073 is a public-release applicability check, not a product-development prerequisite | Owner clarified deployment and authorized the consolidated plan update; guidance applicability remains unverified |
+| D-061 | Obtain separate approvals for both affected split entries before either ordered request; each later write retry needs new entry approval | Derived implementation contract from D-054 and original split safety; no unapproved half-split |
+| D-062 | Atomically claim entry/revision before send; persist receipt and remove completed payloads in one transaction. Active unresolved edits keep only necessary base/desired content | Derived safety contract from D-050/D-053/D-055; JWD-007/JWD-013/JWD-091 |
+| D-063 | Never must not be silently overridden. A risky restore/migration offers an explicitly approved one-off recovery copy or cancels safely if no approved recovery point exists | Safety implementation default for JWD-072/JWD-048, not a new owner-confirmed schedule |
+| D-064 | Set performance budgets from recorded native hardware/build/workload measurements; no invented memory/size/latency guarantees | Engineering acceptance default; JWD-090/JWD-037/JWD-050 |
+| D-065 | Restore holds provider-bound drafts for reconciliation because an older snapshot can predate later successful publication; previous backups may retain former draft content until rotation | Derived consequence of D-050/D-053 and existing no-replay restore requirement |
 
 ## Replanning and review
 
-Retain JWD task IDs and original requirement descriptions/releases. LFR-001 and LFR-005 retain explicit retirement reasons; new IDs record changed behavior. All tasks remain TODO. [Replanning changes](REPLANNING_CHANGES.md) records the old/new scope and [historical TASKS](history/2026-12-23-initial-TASKS.json) permits comparison with an explicit approved-name exception only.
+Retain JWD task IDs and original requirement descriptions/releases. FR-036, LFR-001 and LFR-005 retain explicit retirement reasons; new IDs record changed behavior. All tasks remain TODO. [Replanning changes](REPLANNING_CHANGES.md) records the old/new scope and [historical TASKS](history/2026-12-23-initial-TASKS.json) permits comparison with an explicit approved-name exception only.
 
-ADRs: [native core](adr/0001-native-rust-core.md), [initial local/journal assumptions](adr/0002-local-data-and-unknown-writes.md), [Windows/readiness](adr/0003-windows-first-and-verification.md), [neutral providers](adr/0004-neutral-workspace-and-providers.md), [explicit publication](adr/0005-explicit-publication-and-conflicts.md), [encrypted backups](adr/0006-encrypted-local-and-portable-backups.md).
+The critique revision has 92 TODO tasks (74 MVP, 18 later) across 11 phases. New task IDs JWD-087 through JWD-092 are React foundation, local list/daily total, single-instance ownership, offline walkthrough and guided unknown-outcome service/UI. FR-036 is retired; FR-037 through FR-045 and NFR-014/NFR-015 carry new contracts. Compare with both historical tracker snapshots; no historical requirement text or product task completion was rewritten.
 
-JWD-005 is the readiness/feasibility stop-go. Real surface acceptance and owner integration precede dependent work. Provider registration/communications, global installs, signing, remote Git and publication require separate authorization. Routine reversible choices inside an accepted task do not require repeated approval.
+ADRs: [native core](adr/0001-native-rust-core.md), [initial local/journal assumptions](adr/0002-local-data-and-unknown-writes.md), [Windows/readiness](adr/0003-windows-first-and-verification.md), [neutral providers](adr/0004-neutral-workspace-and-providers.md), [explicit publication](adr/0005-explicit-publication-and-conflicts.md), [encrypted backups](adr/0006-encrypted-local-and-portable-backups.md), [lean storage](adr/0007-drafts-receipts-and-transient-history.md), [React and offline milestone](adr/0008-react-and-offline-first-milestone.md).
+
+JWD-005 is the native/backup readiness stop-go; JWD-090 is the first offline milestone. JWD-073 is a public-release applicability check and is not a prerequisite of product work. Real surface acceptance and owner integration precede dependent work. Provider registration/communications, global installs, signing, remote Git and publication require separate authorization. Routine reversible choices inside an accepted task do not require repeated approval.

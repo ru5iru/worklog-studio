@@ -28,3 +28,7 @@ Only registry/docs research and baseline checks are available at generation time
 ## 2026-12-23 requirements amendment
 
 Read ADR-0004 through ADR-0006 and the current REQUIREMENTS_BRIEF/DECISIONS under docs. The owner confirmed a local provider-independent workspace, explicit pending publication, encrypted backups, tray/sleep decisions and later Android/iOS. Earlier Jira-only/immediate-save/sleep assumptions are superseded explicitly; native Rust, SQLite, unknown-outcome safety and actual per-platform verification remain.
+
+## 2026-12-23 critique amendment
+
+Product frontend choice is now React + TypeScript, implemented later by JWD-087. See ADR-0008. This docs revision leaves the actual vanilla diagnostic and all dependency pins unchanged.

@@ -45,10 +45,18 @@ The canonical reference is React under `src/`. `public/worklog.html` and extract
 | Disconnect clears credentials/account fields while retaining local tools; erase removes owned local application data, never Jira records or downloaded files | `configStore.ts`, `SetupForm.tsx` | JWD-044 |
 | Modal/drawer stack assigns Escape to the topmost overlay and restores focus; destructive confirmations are app-managed; failures remain visible | `src/hooks/useOverlayFocus.ts`, `src/context/ToastContext.tsx` | JWD-045 |
 
+## Current critique adaptations take precedence
+
+The historical table below records browser behavior, not permission to override the current owner decisions. Product UI is planned React + TypeScript. Local Save resolves timer review without publication. Every entry and retry needs its own confirmation; both split results are separately approved before either step. The historical 429 write-retry rule is superseded: reads may retry within budget, but mutations never automatically retry.
+
+Confirmed publication atomically saves minimal receipts/associations and removes completed full content. Existing Jira worklogs are read on demand into bounded session memory, not imported into SQL/backups. Reports merge local unpublished overlays and remote data once; unavailable coverage gives labelled local-only totals/CSV. No periodic/tray polling. Guided Needs checking retains uncertain payloads without automatic fuzzy matching or replay.
+
+The first usable local list/daily-total/restart milestone precedes Jira. Single-instance startup is enforced before storage/publishing. Quit offers local save/pause/cancel; backup settings default Daily/three and are configurable including Never. These explicit workflow/storage adaptations preserve the canonical functional entry points rather than the browser mechanisms.
+
 ## Native refinements, not claimed reference behavior
 
 - Durable mutation journal and separate unknown outcomes for bulk/delete/transition are a safety refinement. The reference only has partial durable recovery. Review task-specific contracts and never promise exactly-once semantics.
-- Local notes/templates/recents become explicitly account-scoped in SQLite. Reference conveniences use browser-origin storage and have weaker account separation.
+- Local notes/templates/recents use explicit profile/local-item or connection-scoped references in SQLite; there is no ambient account. Passive Jira worklog history is not persisted.
 - Reject zero/overflow/invalid dates at native boundaries even where the old parser returns an unusable value that a form later rejects.
 - Ask for DST ambiguity resolution and report linked-file failures explicitly. Do not copy silent normalization/file-write failure.
 - Keep ADF/plain-text limitations visible. Full rich-text preservation is not implied by flattening reference comments.

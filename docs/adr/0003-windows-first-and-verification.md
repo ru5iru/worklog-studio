@@ -28,3 +28,7 @@ STARTER_VERIFICATION.md records exact actual results. JWD-005 is owner stop/go o
 ## 2026-12-23 requirements amendment
 
 Read ADR-0004 through ADR-0006 and the current REQUIREMENTS_BRIEF/DECISIONS under docs. The owner confirmed a local provider-independent workspace, explicit pending publication, encrypted backups, tray/sleep decisions and later Android/iOS. Earlier Jira-only/immediate-save/sleep assumptions are superseded explicitly; native Rust, SQLite, unknown-outcome safety and actual per-platform verification remain.
+
+## 2026-12-23 critique amendment
+
+Single-instance ownership is enforced by JWD-089 before storage/publication. Main close hides to tray. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel. JWD-073 is a public-release applicability check, not a native/offline readiness dependency.

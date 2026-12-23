@@ -15,8 +15,24 @@ Access date: 2026-12-23. These are primary-source documentation observations, no
 | [Jira OAuth](https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/) | Documented token exchange and refresh require a client secret. A supported fully on-device browser-sign-in flow was not confirmed. Owner explicitly deferred browser sign-in; no helper is assumed. |
 | [Rust age library](https://docs.rs/age/latest/age/) | Provides an existing file-encryption implementation including human-passphrase mode. Candidate only; release suitability, exact version/provenance/license and target compatibility require JWD-069. No custom format or primitives are planned. |
 
-## Highest-risk open question
+## Critique clarification: deployment and evidence limits
 
-The owner requires public download, direct/local data and Jira API tokens initially. Current vendor guidance raises a compatibility question for distributed integrations. Do not claim that a token technically needing no server resolves this policy question. JWD-073 must obtain an authoritative supported path or return a blocked/no-go result to the owner. Do not contact vendor support or send messages without separate owner instruction.
+Rechecked primary documentation on 2026-12-23. The owner clarified that Worklog Studio is an independent local desktop tool, not a planned Marketplace listing. The Marketplace security page explicitly addresses Marketplace cloud apps. The general REST authentication page also contains broader token-collection guidance without resolving this exact device-local desktop scenario. Together these establish an applicability question, not a verified approval or proven desktop prohibition.
 
-Backup format/library and OS verification are additional feasibility gates. Cross-platform source organization is not proof of Android/iOS compilation. All real credentials, provider setup, native toolchain installation and remote publication remain outside this planning exercise.
+Sources: [Marketplace security requirements](https://developer.atlassian.com/platform/marketplace/security-requirements/), [REST authentication guidance](https://developer.atlassian.com/cloud/jira/platform/basic-auth-for-rest-apis/), [third-party integration guidance](https://www.atlassian.com/blog/developers/building-secure-and-scalable-integrations-our-guidance-for-third-party-apps).
+
+JWD-073 has no native prerequisite and records the standalone desktop assessment before public release. It is not an ancestor of native/offline product work. Keep the selected API-token approach; do not infer Marketplace registration, mandate OAuth/hosting, claim approval or contact a provider without authorization. If applicability is unresolved or unsupported, owner disposition is required before public distribution.
+
+## Frontend choice and resource verification
+
+[Tauri's process model](https://v2.tauri.app/concept/process-model/) separates native core/global state from the platform WebView. [Frontend guidance](https://v2.tauri.app/start/frontend/) supports framework choice. The owner selected React + TypeScript for interface maintainability while Rust remains authoritative.
+
+[React's performance guidance](https://react.dev/learn/react-compiler/introduction) describes rerender optimization and profiling. This is not an application benchmark or a decision to add a compiler/plugin now. Vanilla has less minimum framework code; actual installed size, idle memory and interaction cost depend on the production application and assets. JWD-087 selects/locks actual versions; JWD-090/JWD-037/JWD-050 establish measured evidence and budgets.
+
+The owner rejected permanent historical worklog import to limit storage, then selected on-demand memory history for broader reports and confirmed removal of full published local content. These are product choices from the interview, not claims that SQLite capacity or a measured dataset forced them.
+
+Backup format/key and optional OS verification remain technical feasibility gates. Portable core organization is not evidence of Android/iOS compilation. No native installation, real credentials, provider contact, external app registration or publication was performed by this research/docs revision.
+
+## SQLite cleanup and storage expectations
+
+The [official SQLite VACUUM documentation](https://sqlite.org/lang_vacuum.html), checked on 2026-12-23, explains that deletion commonly leaves reusable free pages and that compaction can reduce file size with I/O/free-space trade-offs. Removing completed rows therefore does not promise an immediate file-size reduction or forensic erasure. JWD-013 measures repeated cleanup/database/WAL behavior and records an evidence-based reuse/checkpoint/compaction policy. Backup payloads serialize allowed logical records from a consistent snapshot, excluding unreachable remnants; no unencrypted backup artifact or custom cryptography is introduced.

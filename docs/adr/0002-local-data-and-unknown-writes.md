@@ -28,3 +28,7 @@ JWD-007/JWD-013/JWD-024/JWD-030/JWD-044/JWD-048 exercise temporary databases, lo
 ## 2026-12-23 requirements amendment
 
 Read ADR-0004 through ADR-0006 and the current REQUIREMENTS_BRIEF/DECISIONS under docs. The owner confirmed a local provider-independent workspace, explicit pending publication, encrypted backups, tray/sleep decisions and later Android/iOS. Earlier Jira-only/immediate-save/sleep assumptions are superseded explicitly; native Rust, SQLite, unknown-outcome safety and actual per-platform verification remain.
+
+## 2026-12-23 critique amendment
+
+The durable imported/published worklog ledger is superseded by ADR-0007. Keep unpublished/active unresolved payloads and minimal receipts; read clean published history on demand in memory.

@@ -6,13 +6,13 @@ Canonical state: docs/TASKS.json. Stable IDs are never renumbered; human roadmap
 
 One task per invocation. Inspect main, branch/history, working tree, active task, predecessors and evidence before selecting. Resume an IN_PROGRESS/BLOCKED task first. Otherwise choose the first eligible MVP TODO in file order. All dependencies must be DONE on accepted main with owner review plus required CI, or an explicitly approved local-only gate. A candidate branch's DONE does not authorize a dependent task.
 
-State: `TODO -> IN_PROGRESS -> DONE` or `IN_PROGRESS -> BLOCKED`; a blocked task resumes IN_PROGRESS after its cause is resolved. Do not mark unavailable native checks PASS. Stop default progression at a blocker/gate; owner-approved replanning can change scope without erasing history. Phases 7-9 are later/owner-selected and are not eligible by default.
+State: `TODO -> IN_PROGRESS -> DONE` or `IN_PROGRESS -> BLOCKED`; a blocked task resumes IN_PROGRESS after its cause is resolved. Do not mark unavailable native checks PASS. Stop default progression at a blocker/gate; owner-approved replanning can change scope without erasing history. Phases 8-10 are later/owner-selected and are not eligible by default.
 
 ## Task steps
 
 1. State objective, inputs/outputs, dependencies, exclusions, risks and exact acceptance checks.
 2. Create a short-lived task branch from accepted main; create the engineering record and mark IN_PROGRESS.
-3. Implement one coherent outcome, its necessary tests and affected documentation. Runtime behavior belongs in Rust; IPC/UI stays narrow.
+3. Implement one coherent outcome, its necessary tests and affected documentation. Authoritative runtime behavior belongs in Rust; planned React presentation/IPC stays narrow.
 4. Run task checks and global gates. Exercise the declared surface with real input and observed output. An internal task names its wiredBy task and does not pretend a UI path exists.
 5. Complete learning record: implementation references, best practices, alternatives, patterns/absence, failure modes, exact tests, transferable lesson, stand-ins and documents affected.
 6. Mark local DONE only when acceptance passes; otherwise record BLOCKED/IN_PROGRESS and unblock action. Run the plan/evidence validators.
@@ -29,12 +29,20 @@ Every phase ends with its specified scenario walk-through. Stubs/fixtures/consta
 An owner may authorize a consecutive same-phase batch. Each task still gets its own branch/commit/record/checks and the batch stops at the first failure or gate; no unrelated parallel agent implementation.
 
 
-## Requirements revision
+## Critique revision and milestone order
 
-This plan is a history-preserving revision. Use dependency/file order rather than numeric JWD order and run the checker with --brownfield. Initial files are retained under docs/history. To verify the approved name change and historical invariants, run:
+The current plan preserves all 86 prior task IDs/TODO states and adds JWD-087 through JWD-092. There are 92 TODO tasks: 74 MVP in phases 0-7 and 18 later in phases 8-10. FR-036 is retired explicitly; original requirement text/releases remain.
 
-```powershell
-python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-23-initial-TASKS.json --allow-project-rename
-```
+JWD-001/005 own real native/backup readiness. Phase 1 implements React (JWD-087), single-instance startup before storage (JWD-089), durable local work and saved list/daily total; JWD-090 accepts that offline milestone. Jira contract/transport/publication follow. JWD-066 supplies transient worklog reads before JWD-065; JWD-091/092 guided recovery precedes JWD-015.
 
-The allow flag changes only display-name comparison; it cannot permit a task-prefix change, removal of historical tasks/requirements, or advancing TODO statuses during planning. Do not execute product tasks until the owner integrates this revision onto accepted main.
+JWD-073 has no native prerequisite and assesses standalone desktop authentication applicability before public release. It is not an ancestor of offline/product tasks; do not silently invent approval or substitute OAuth/hosting. Native technical acceptance remains mandatory.
+
+History comparison for this revision:
+
+~~~powershell
+python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-23-pre-critique-TASKS.json
+~~~
+
+The older initial-name snapshot still uses --allow-project-rename. Neither allowance permits changing historical descriptions, removing IDs, advancing TODO status during planning, or bypassing owner integration.
+
+Read the active storage/publication contracts: drafts/active unresolved content plus minimal receipts, temporary history and per-entry confirmations. The docs revision does not implement React, install new dependencies or complete a product task. Owner acceptance of this planning branch precedes task implementation.

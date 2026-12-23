@@ -1,7 +1,7 @@
 # Worklog Studio — Coding agent instructions
 
 ## Mission
-Build Worklog Studio: a provider-independent personal worklog manager, Windows first with Android/iOS later. Follow the owner-confirmed docs/REQUIREMENTS_BRIEF.md; public download, local-only application data, one local profile and optional app lock, multiple provider connections. The browser application is a behavioral reference only. Rust owns business rules, networking, credentials, timer state, aggregation, persistence and exports; the new TypeScript webview handles presentation/input only. Preserve cross-platform core boundaries. This is a pre-development baseline; all roadmap tasks begin TODO.
+Build Worklog Studio: a provider-independent personal worklog manager, Windows first with Android/iOS later. Follow the owner-confirmed docs/REQUIREMENTS_BRIEF.md; public download, local-only application data, one local profile and optional app lock, multiple provider connections. The browser application is a behavioral reference only. Rust owns business rules, networking, credentials, timer state, aggregation, persistence and exports; the planned React + TypeScript webview handles presentation/input only (the actual starter remains vanilla diagnostics until JWD-087). Preserve cross-platform core boundaries. This is a pre-development baseline; all roadmap tasks begin TODO.
 
 ## Sources of truth
 Read README.md, docs/PROJECT_SPECIFICATION.md, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/TASKS.json, the matching roadmap entry and relevant ADRs/contracts. Follow SKILL.md, DEVELOPMENT_WORKFLOW.md, ENGINEERING_STANDARDS.md, GIT_WORKFLOW.md, TASK_DOCUMENTATION.md, SECURITY_PRIVACY.md and TEST_STRATEGY.md under docs/ where applicable. Read predecessor evidence and actual code/tests before editing. Resolve contradictions before implementation.
@@ -26,11 +26,11 @@ bun run check; python tools/check_repository.py . --brownfield; cargo fmt --all 
 
 - Keep `crates/worklog-core` independent of Tauri and OS APIs. `src-tauri` adapts narrow commands to Rust services. Add concrete modules only when a task needs them.
 - Keep dependency state in `bun.lock` and, after JWD-001, a real Cargo-generated `Cargo.lock`. Never hand-author a resolved lockfile or run a non-locked install in CI.
-- Keep Jira REST collections complete, retries/concurrency bounded, account scope explicit and month completeness all-success. A generation boundary prevents late writes after erase/account change.
+- Keep Jira REST collections complete, retries/concurrency bounded, connection scope explicit and requested-range completeness all-success in session memory. A generation boundary prevents late writes after erase/account change.
 - Journal mutation outcomes. A timeout or disconnect after send is unknown, not a confirmed failure. No blind mutation retry, compensating split deletion or exactly-once claim.
 - The floating timer uses the same Rust-owned persistent session and revisioned events. UI intervals only request/render readings.
 - Never add webview HTTP/SQL/filesystem access, frontend credential persistence, remote executable code or generic IPC relays. Tauri capabilities are window-specific.
-- Use prepared Rust Summary DTOs: selected-period metrics/grid/CSV share ranges; heatmap keeps its independent window; report labels Jira-wide totals.
+- Use bounded Rust Summary DTOs: selected-period metrics/grid/CSV share ranges; heatmap keeps its independent window; report labels Jira-wide totals. On-demand Jira history stays in memory; unavailable coverage gives labelled local-only totals/export.
 - Keep diagnostics honest and clearly development-only. The starter bootstrap response is metadata, not working Jira connectivity.
 - The old repository is read-only reference material and is not part of this repository, build, ZIP or history.
 
@@ -41,12 +41,20 @@ Use the owner's existing configured Git author/committer identity; never overrid
 
 ## Owner-confirmed Worklog Studio invariants
 
-- Read REQUIREMENTS_BRIEF.md and REFERENCE_PARITY.md under docs before product tasks. All canonical reference workflows belong to the initial Windows release.
-- A local Save/stage/import/restore must make zero external mutations. Only explicit reviewed Publish sends selected worklog changes. Timer Save resolves on successful local draft persistence.
-- Use provider-neutral IDs/entities and the capability-aware contract in docs/PROVIDER_API.md. New adapters ship in app updates. Never assume a global current Jira account or use bare remote IDs across connections.
-- One external destination per worklog. Match provider receipts on import so published time is counted once; preserve pending local state during refresh.
-- Resolve detected conflicts explicitly; persist unknown remote outcomes without automatic replay. Status transitions are distinct explicit online actions.
-- Encrypt automatic and portable backups through an established format/library. Portable exports use a separate user password and exclude API tokens, OS keys and unlock material; restoration never sends queued work.
-- Windows main close hides to tray; Quit is separate. Sleep-gap inclusion is a user decision. Keep OS-specific lifecycle/credentials/files behind adapters for later mobile targets.
-- API-token Jira connection is MVP; browser OAuth is LATER. JWD-073 must establish supported public distribution. Do not add OAuth/hosted helpers or claim vendor approval to bypass this gate.
-- This is a replanned starter: use brownfield validation and dependency/file order. Retain JWD IDs, original requirement descriptions and archived evidence. New task IDs exceed JWD-086 after this revision.
+- Read REQUIREMENTS_BRIEF.md, DATA_MODEL.md and REFERENCE_PARITY.md before product work. All canonical workflows remain in the public Windows release.
+- First deliver the offline local entry/list/daily-total/restart milestone JWD-090. React conversion JWD-087 and single-instance startup JWD-089 precede product UI/storage/publication; do not implement them during a docs revision.
+- Save/stage/read/reconcile/restore makes zero provider mutations. Successful local timer Save resolves the session independently of publication.
+- Every entry and retry requires its own final confirmation bound to exact revision/change/account/target, including bulk actions. Both affected split entries are separately approved before either ordered request. No automatic mutation retries, including rate-limit rejections.
+- Atomically claim an entry/revision before send. Confirmed publication atomically saves minimal receipt/associations and removes completed worklog/pending/base/conflict/journal payloads. No hidden full published history in another table.
+- Keep local-only/unpublished work and active unresolved payloads. Possible remote commit without confirmation is Needs checking; timeout/drop/crash/cancellation after send never discards the draft or permits automatic resend.
+- Guided recovery reads candidates temporarily. Use supported identity evidence and explicit linking/resolution; never automatically match by description/time/duration or claim exactly-once provider writes.
+- Fetch existing Jira history only on demand into bounded memory; show last refresh. Passive reads never import history into SQL/automatic backups or poll periodically in the tray. Explicit staging may persist the selected active base/desired payload.
+- Combined reports count trusted identities/active overlays once. Unknown creates remain visibly uncertain. Unavailable Jira coverage gives Local entries only; Jira history unavailable and a labelled local-only CSV. User-directed CSV may intentionally include fetched history.
+- Provider-neutral IDs, one destination and connection generations remain mandatory. New bundled adapters ship with app updates; no global current Jira account or generic relay.
+- Resolve detected conflicts before fresh per-entry confirmation. Status transitions are separate explicit per-issue-confirmed online actions.
+- Encrypt backups with an established format/library. Default automatic frequency Daily and retention three successful copies; users can change both, including Never. Manual export remains available and user exports are never automatically pruned. Never is not silently overridden.
+- Backups exclude transient Jira history, tokens, OS keys and unlock material. Earlier snapshots may contain now-published drafts; restore reconnects identities and holds provider-bound drafts for reconciliation without automatic sends.
+- One Windows instance; second launch shows it. Main close hides to tray. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel. Failed save retains the app/session; sleep-gap inclusion stays explicit.
+- API-token Jira mode remains MVP, OAuth later. Standalone distribution is not Marketplace registration. JWD-073 assesses broader guidance applicability before public release; it is not an ancestor of native/offline product tasks. No invented vendor approval or silent OAuth/hosting.
+- Preserve historical JWD IDs, requirement descriptions and evidence. FR-036 is retired explicitly; use brownfield dependency/file order. This revision has JWD-001 through JWD-092, all TODO. Future IDs exceed JWD-092.
+- Record native hardware/build/workload measurements before setting performance budgets; no guaranteed latency/RAM/size claims from framework choice.

@@ -1,49 +1,68 @@
 # Native application interface contracts
 
-## Implemented starter command
+## Implemented starter
 
-`bootstrap_info()` is the only registered command, allowed for the main window by generated allow-bootstrap-info permission. It returns non-secret metadata:
+bootstrap_info is the only registered command, permitted only for main by generated allow-bootstrap-info permission. It returns non-secret metadata with schemaVersion 1, kind starter, appVersion 0.0.0 and businessLogicRuntime rust. Browser preview cannot verify native IPC. No product commands below are implemented.
 
-```json
-{"schemaVersion":1,"kind":"starter","appVersion":"0.0.0","businessLogicRuntime":"rust"}
-```
+## Planned commands
 
-This says nothing about provider connectivity, profiles, data, timers or encryption. Browser preview cannot invoke a native Rust process. Native execution remains unverified until JWD-001/JWD-002.
+Finalize bounded DTOs in JWD-006/JWD-059; these are use cases, never generic HTTP/SQL/path/shell authority.
 
-## Planned command groups
-
-These names are contracts to finalize in JWD-006/JWD-059, not callable starter commands. A command expresses a use case, never generic HTTP, SQL, path access or shell execution.
-
-| Group | Rust-owned behavior |
+| Group | Native behavior |
 | --- | --- |
-| profile_create/open/lock/unlock | One device-local identity; optional OS verification; native authorization of all sensitive commands |
-| project/task management | Provider-independent local entities and historical archival |
-| connections_list/verify/add/test/disconnect | Multiple profile-owned connections; safe identity/status and native OS token reference; no stored token readback |
-| work_items_load/find/inspect | Connection-bound complete collections/snapshots and available capabilities |
-| worklog_validate/save_draft/stage_update/stage_delete/stage_split/duplicate/bulk_draft | Persist local desired revisions and preview; **zero external mutations** |
-| publication_preview/publish_selected | Exact selected revisions, targets and operation groups; explicit reviewed send intent and per-step outcome |
-| conflict_compare/resolve and operation_reconcile | Base/local/latest differences, explicit decisions and fresh preflight; unknown outcomes cannot masquerade as retryable rejections |
-| issue_transition | Separate explicit online Jira action; not automatically applied by worklog Publish |
-| timer_start/pause/resume/review/save_local/discard/resolve_sleep_gap | One persistent profile session with expected revision and local draft save semantics |
-| summary_load/filter/export_csv | Native selected-period views, deduplicated ledger totals and explicit incomplete/provider-wide scope |
-| notes/templates/recents/preferences | Durable local tools with explicit local-item or connection-scoped references |
-| backup_status/configure/export/restore_preview/restore_commit | Encrypted data, native file selection, transient export password, validation and recoverable replacement |
-| erase_local_data / window_show / app_quit | Explicit consequences, generation boundaries, tray/timer lifecycle and partial-failure feedback |
+| profile create/open/lock/unlock | One local identity and optional OS verification; enforce sensitive-command authorization |
+| projects/tasks and local entries | Durable provider-independent local work; saved list/daily total works offline |
+| connections verify/add/test/disconnect | Multiple trusted identities and OS credential references, no token readback |
+| work items find/search/inspect | Complete connection-bound collections; separate assigned membership |
+| worklog validate/save/stage edit/delete/split/duplicate/bulk | Necessary durable unpublished payloads only, with zero external mutations |
+| publication preview/confirm entry/publish confirmed | One entry/revision/attempt approval; exact target and payload; durable claim and outcome |
+| operation check/link/resolve not applied | Guided Needs checking recovery using read-only temporary candidates and explicit evidence |
+| conflict compare/resolve | Active base/local/latest comparison, explicit resolution and fresh preflight |
+| issue transition | Separate explicit per-issue confirmation and online action |
+| timer start/pause/resume/review/save locally/discard/resolve sleep | Persistent revisioned session; local save resolves, no provider dependency |
+| report load range/refresh/filter/export CSV | Bounded session history, local merge, scope/completeness and last-refresh metadata |
+| notes/templates/recents/preferences | Durable local user tools and safe references |
+| backup status/configure/export/restore preview/commit | Daily/three defaults, configurable Never, native file selection and validated encrypted replacement |
+| window show / app quit / erase | Single-instance routing, explicit active-timer Quit choices and generation-safe removal |
 
-Use bounded typed DTOs, expected local revision and trusted profile/connection resolution. Do not use a renderer-supplied account to select another account's token. Do not return secrets, raw upstream bodies or backup passwords. Export/import dialogs return purpose-bound native handles rather than arbitrary write authority.
+UI may retain presentation state, not credentials or a durable history mirror. Use trusted native profile/connection lookup, expected revisions, bounds/enums and purpose-bound native file handles. Do not accept arbitrary URLs, credential lookup keys, SQL, paths or request bodies.
 
-## Publication inputs and outcomes
+## Confirmation and publication
 
-A reviewed operation binds operation ID, local entry/revision, connection ID, external item and optional base snapshot/version. Repeated submission of the same in-progress/confirmed intent returns its current result, not another send. A later local edit creates a separate revision and invalidates stale review.
+A confirmation binds profile/connection, local entry/revision, operation/attempt, destination, kind and exact change summary. Each bulk entry gets its own confirmation; skipped/cancelled approvals cannot send. Changed data invalidates approval. A retry requires a new explicit approval after safe resolution/preflight; rate limiting does not authorize silent resend.
 
-Outcomes are `confirmed` (known remote ID/state), `rejected` (known not applied), `conflict` (detected preflight mismatch) or `unknown` (may have applied after send). Persist each independently. A partial split records every step and known ID. Before a user's explicit retry, revalidate/preflight; an unknown operation requires reconciliation first. A follow-up refresh failure does not turn a confirmed mutation into failure.
+Split review obtains separate approvals for both affected result entries before the first ordered step. Each step records known IDs/outcome; unresolved group data survives a partial split. A repeated submission returns the existing intent status rather than sending again. Native transaction/uniqueness checks enforce ownership even with competing callers.
 
-Suggested safe errors: INVALID_INPUT, PROFILE_LOCKED, NOT_CONNECTED, UNSUPPORTED_CAPABILITY, AUTH_REJECTED, FORBIDDEN, RATE_LIMITED, INCOMPLETE_COLLECTION, NETWORK_UNAVAILABLE, CONFLICT, OUTCOME_UNKNOWN, STALE_REVISION, STORAGE_UNAVAILABLE, CREDENTIAL_STORE_UNAVAILABLE, BACKUP_INVALID, BACKUP_PASSWORD_REJECTED, CANCELLED and INTERNAL_ERROR. Include safe message, correlation/operation ID and retry/reconcile guidance.
+A durable confirmed result atomically stores minimal receipt/associations and removes completed full worklog, base, pending/conflict and operation payloads. Return safe outcome metadata and a refresh instruction, not a second permanent published ledger entry.
 
-## Provider/network and time rules
+Outcomes:
+- Confirmed: known remote outcome plus committed local receipt/cleanup.
+- Rejected: known not applied; retain draft with safe error.
+- Conflict: detected preflight mismatch; no mutation until explicit resolution and new approval.
+- Unknown / Needs checking: may have applied after send; keep necessary draft/operation data without automatic retry.
 
-The [provider API](PROVIDER_API.md) owns external representations. Jira retains validated paths, complete pagination, approximately 30-second budgets, bounded bodies, maximum three attempts, reference status-specific retries and four global concurrent reads/bulk writes. Never replay ambiguous mutation transport failures. Final tuning requires measured evidence.
+If provider confirmation arrives but the local commit fails, preserve recoverability and distinguish the storage failure; do not lose the only known ID. Crash recovery treats an unresolved sending boundary as uncertain. A failed follow-up read does not turn a durable confirmed mutation into failure.
 
-Durations: `30` means 1800 seconds, `45m` 2700, `1.5h` 5400, `1h 30m` 5400. Reject nonpositive/overflow/unsupported day units. Rust owns configured-zone conversion and explicit DST ambiguity/nonexistent-time handling. At publication, apply reference Jira estimate formulas using fresh supported totals; split retains estimates and original ID.
+## Guided recovery
 
-Events carry schema, safe profile/connection/session scope, generation and revision. Consumers ignore stale revisions. Lock/disconnect/erase suppress invalid sensitive events; secondary windows fetch a fresh authoritative snapshot on reopening. All timer surfaces share one service; they do not maintain elapsed tick counters.
+Check publication reads bounded candidates without mutation. Known IDs or provider-supported markers can establish identity; similarity alone is insufficient. A user's supported matching-record selection links the remote ID and commits receipt/cleanup. Unclear evidence stays Needs checking. An explicit not-applied resolution returns to normal review, not an immediate send.
+
+Unknown candidates and amounts remain separate from verified combined totals until identity is resolved. Restored provider-bound drafts are held for checking even if the older snapshot predates the actual publication.
+
+## Report response
+
+Return schema, source scopes/connection generations, requested range, coverage, last-success time, bounded rows/page cursor, prepared metrics and unresolved counts/amount labels. The native session owns fetched history and coverage; no report/history command writes those bodies to SQL/backups.
+
+Complete combined mode merges verified-user remote rows and local unpublished overlays once. Unavailable/incomplete Jira coverage gives local-only mode with Local entries only; Jira history unavailable. Local-only exports use explicit scope/state/source fields, labelled filename and native save feedback. CSV may intentionally include history only under the user's selected export.
+
+Opening reports, manual refresh and affected confirmed publication trigger reads. There is no periodic/tray poll. Heatmap uses its independent window and estimate reports label provider-wide totals.
+
+## Errors, time and events
+
+Safe error codes include INVALID_INPUT, PROFILE_LOCKED, NOT_CONNECTED, UNSUPPORTED_CAPABILITY, AUTH_REJECTED, FORBIDDEN, RATE_LIMITED, INCOMPLETE_COLLECTION, NETWORK_UNAVAILABLE, CONFLICT, OUTCOME_UNKNOWN, STALE_REVISION, STORAGE_UNAVAILABLE, CREDENTIAL_STORE_UNAVAILABLE, BACKUP_INVALID, BACKUP_PASSWORD_REJECTED, CANCELLED and INTERNAL_ERROR. Include safe guidance and correlation/operation ID; never raw bodies, secrets or passwords.
+
+Read timeouts/bodies/pages/retries remain bounded; provisional limits are approximately 30-second budgets, up to three read attempts, four global reads/writes and one month at a time. No automatic write attempts. Final tuning needs measured evidence.
+
+Duration examples: 30 means 1800 seconds; 45m means 2700; 1.5h and 1h 30m mean 5400. Reject nonpositive/overflow/day units. Rust owns configured-zone conversion, explicit DST ambiguity handling and fresh supported Jira estimate formulas.
+
+Events carry schema, safe scope, generation and revision. Ignore stale revisions, suppress locked sensitive events and purge transient history on lock/disconnect/erase/quit. Main/floating/tray share one timer service. Quit offers Save locally and quit, Pause and quit, or Cancel; failed local save keeps the session and app open.

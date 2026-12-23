@@ -1,40 +1,45 @@
 # Encrypted backup and recovery contract
 
-Owner-confirmed: automatic encrypted local backups and encrypted portable export/restore. Portable exports use a separate user-chosen backup password and exclude connection tokens. No cloud storage, password reset or key escrow is planned. This document specifies planned behavior; encryption is not implemented.
+Confirmed settings: Daily automatic backups by default, configurable frequency including Never, latest three successful automatic copies by default and configurable retention. Manual password-protected encrypted export remains available. No implementation exists yet.
 
 ## Formats and keys
 
-JWD-069 must select and lock an established authenticated file-encryption format and maintained Rust library, record provenance/license/target compatibility and prove the integration with synthetic data. The age format/Rust ecosystem is a candidate, not an accepted production dependency. Do not invent primitives, password derivation, nonce protocols or cryptographic formats.
+JWD-069 selects a maintained established authenticated format/library, locks versions and records provenance/license/Windows and future-target compatibility using synthetic integration evidence. The age ecosystem is a candidate only. Do not design cryptographic primitives, password derivation, nonce protocols or a custom format.
 
-- Automatic local snapshots use an application/profile encryption identity or key protected by the OS credential adapter. They run unattended after configuration. The automatic-backup key is not a connection API token.
-- Portable exports use the established format's human-password mode with a separately entered and confirmed backup password. Do not reuse/persist the app-unlock credential or send the password to a service.
-- A device-bound local backup may need that device/Windows profile's protected key to restore. Password-protected portable exports provide independent transfer/recovery. Losing both the relevant key/password and all usable copies has no app-operated recovery path.
-- Review exact library versions, supported password/recipient modes, finalization, resource limits and mobile targets at the feasibility gate. Native tests, not chosen terminology, establish functional correctness.
+Automatic snapshots use an application/profile key protected by OS credentials, separate from API tokens. Portable exports use the established format's human-password mode with a separately entered/confirmed user password. Never persist/log/send that password or reuse app-unlock credentials. Portable exports exclude device-held keys. Device-bound snapshots may need the original OS profile/key; portable password exports support independent recovery with no app-operated password reset/escrow.
 
-## Payload
+## Payload and exclusions
 
-Include a versioned manifest and consistent profile/project/task/worklog ledger, safe connection identities, pending changes, remote links/baselines, operation journal, notes/templates/recents and preferences. Treat manifests as sensitive and keep payload metadata inside encryption where possible.
+Include a consistent versioned snapshot of durable local profile/projects/tasks/local-only and unpublished work, active pending/conflict/Needs checking payloads, minimal receipts, required associations, timer state, user tools/preferences and safe connection identities.
 
-Exclude API/access/refresh tokens, Authorization headers, device encryption identities/private keys, app-lock material, raw logs and arbitrary linked files. Linked notes locations may be represented as inert metadata; never follow them or export their contents implicitly. Restored connections start disconnected. Current local database files are not claimed to be encrypted merely because backups are encrypted.
+Exclude all session-only Jira history, clean published worklog bodies, report/month caches, API/access/refresh tokens, Authorization headers, device keys, app-unlock material, raw logs and arbitrary linked file contents. Inert linked-file metadata never authorizes following a path during restore. Live database encryption is not implied by backup encryption or app lock.
 
-## Snapshot and output safety
+Serialize only the allowed logical records from a consistent snapshot. A raw SQLite file/backup copy can include free-page remnants, so it is not by itself proof that completed payloads are excluded. The selected snapshot/export path must omit unreachable free/WAL content without leaving a plaintext artifact, and prove this with synthetic marker tests.
 
-Take a consistent SQLite snapshot through its supported backup/snapshot APIs; never copy a live database file while ignoring WAL state. Stream through the established encryption API using a measured bounded-memory or protected-spooling approach. No plaintext backup artifact may be left behind. Finalize encryption, flush/close durably and atomically promote a temporary encrypted output before reporting success.
+An earlier snapshot can legitimately contain a draft published later. Active-database cleanup never silently rewrites prior snapshots or user exports. Automatic retention eventually rotates older copies; manual exports remain user controlled. Restoring such a draft cannot establish that it was never published.
 
-Keep the last good backup when a new backup, key retrieval or disk write fails. Proposed initial schedule is once daily after local changes and before risky migrations/restores; proposed retention is the seven latest successful daily snapshots plus the required pre-change recovery point. Confirm exact scheduling/size policy at JWD-070; these are defaults, not additional owner answers. Automatic backups stay in owned local app data and expose last-success/error state. User-directed exports use a native file picker and remain user-controlled.
+## Frequency, retention and output
 
-## Restore procedure
+- Default frequency Daily after local changes; expose a bounded validated frequency choice including Never and persist it locally. Exact additional intervals are implemented/reviewed in JWD-070.
+- Never disables automatic creation, including startup catch-up. It does not delete existing backups or disable manual export.
+- While the app is running and the key is available, perform due changed-data snapshots; report last success/failure/disabled status. Missed due work can be handled on a later launch when enabled. No Windows service, launch-at-login or background process is implied.
+- Default retention is the latest three successful automatic copies, with a validated user-configurable count. Never prune existing copies until the new encrypted artifact completes successfully. Failed output/key access leaves the last good copies.
+- Retention applies only to owned automatic files, never user-created backup/CSV/notes exports. User-requested removal has explicit consequences.
+- Use SQLite's supported consistent backup/snapshot mechanism, including WAL state. Encrypt through an established API with measured bounded memory or protected spooling, finalize, flush/close and atomically promote output. No plaintext backup artifact may remain.
 
-1. Select a backup through a purpose-specific native picker; obtain its password transiently if portable.
-2. Decrypt/authenticate and validate complete content before altering the active workspace. Bound file/manifest/entry sizes; reject traversal, unexpected files, invalid relations, malformed IDs and unsupported newer schema versions.
-3. Show a safe restore preview and explicit replacement consequences. Never merge two independently modified device workspaces automatically.
-4. Create a verified encrypted pre-restore recovery point, close active handles and replace/migrate through an interruption-safe strategy.
-5. Reopen with connections disconnected, old timer inactive pending review, external links preserved, and no operations scheduled for send. Reconnection must verify the same provider account/resource. Before any explicit Publish, refresh remote baselines and reconcile unknown operations.
+## Restore and risky migration
 
-Wrong password, truncated/tampered content, validation error, cancellation or failed replacement preserves/recoverably restores the current workspace. Completing a local restore cannot roll back Jira records already changed remotely.
+1. Select through a purpose-specific native picker; request portable password transiently.
+2. Authenticate/decrypt and validate all bounds, schema, relations and allowed entries before changing live data; reject traversal, malformed IDs and unsupported newer schemas.
+3. Preview replacement consequences, local timer handling and the fact that provider data is not rolled back. No automatic multi-device merge.
+4. Obtain an approved verified encrypted recovery point before risky replacement. Never must not be silently overridden: offer an explicit one-off manual recovery copy, or cancel safely if no approved recovery point is available. Apply the same principle to risky upgrades.
+5. Close handles and replace/migrate with interruption-safe recovery. Reopen connections disconnected and timer inactive pending review.
+6. Hold restored provider-bound drafts/operations as Needs checking until identity-matched reconnection and remote reconciliation, including older apparently unsent drafts. No restored queue runs; any later send requires fresh per-entry confirmation.
 
-## Data removal and evidence
+Wrong password, corruption, invalid schema/references, cancellation and interrupted replacement preserve or recover the prior workspace. Local restore cannot undo remote writes. It is safe to cancel instead of discarding a last-good recovery point.
 
-Disconnect removes a connection token and leaves local backup keys/workspace intact. Erasing local application data must explicitly state whether owned automatic snapshots and their keys are removed. User-exported backups/CSV/notes are never deleted as a side effect. Do not promise physical erasure from SSDs or OS backups.
+## Removal and evidence
 
-JWD-069 proves the format/key path; JWD-070 automatic snapshots; JWD-071 portable export; JWD-072 restore; JWD-048 interruption/upgrade rehearsal. Required cases include wrong password, corruption, truncated stream, unavailable key, disk full, cancel, crash, invalid schema/references, clean-profile restore and zero provider writes during restore. Tests use synthetic data only.
+Disconnect removes a connection token, not unrelated workspace/backup keys. Erasure states whether owned automatic files and keys are removed and reports partial failures; user exports and provider worklogs remain untouched. No forensic SSD/OS-backup erasure promise.
+
+JWD-069 proves established format/key integration; JWD-070 settings/schedule/three-copy retention; JWD-071 manual portable export; JWD-072 restore; JWD-048 upgrade/interruption rehearsal. Test Daily/Never/custom frequency and retention, unavailable key, disk full, failed pruning, cancelled manual output, wrong password, corrupt/truncated input, clean-profile restore and old-draft replay prevention. Verify transient-history/token exclusions and zero provider writes with synthetic data.

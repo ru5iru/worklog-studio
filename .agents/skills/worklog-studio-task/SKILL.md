@@ -21,7 +21,7 @@ Use the agreed existing integration branch, tracker and documented checker comma
 
 ## Worklog Studio boundaries
 
-All authoritative validation, provider networking, mutation decisions, timer state, date ranges, aggregation, persistence and export content run in Rust. The webview may format already prepared presentation values, collect input and invoke narrow commands. Never add direct frontend HTTP, localStorage credentials, raw SQL, arbitrary filesystem or shell commands. Use the reference specification, not the old repository as a runtime dependency. Product work is gated by JWD-001 through JWD-005. Rust dependency checks cannot be substituted with a passing browser preview. The first task is JWD-001.
+All authoritative validation, provider networking, mutation decisions, timer state, date ranges, aggregation, persistence and export content run in Rust. The planned React + TypeScript webview may format prepared values, collect input and invoke narrow commands; JWD-087 owns the actual conversion. Never add direct frontend HTTP, localStorage credentials, raw SQL, arbitrary filesystem or shell commands. Use the reference specification, not the old repository as a runtime dependency. Product work is gated by native readiness JWD-001/JWD-005. The offline milestone JWD-090 precedes Jira tasks. JWD-073 is a public-release applicability check, not a product-development dependency. Rust dependency checks cannot be substituted with a passing browser preview. The first task is JWD-001.
 
 ## Git identity
 
@@ -30,4 +30,17 @@ Use the owner's existing configured Git author/committer identity; never overrid
 
 ## Local workspace and publication rules
 
-Read docs/REQUIREMENTS_BRIEF.md, PROVIDER_API.md, BACKUP_RECOVERY.md and REFERENCE_PARITY.md. Keep local Save/stage/import/restore separate from explicit Publish; successful local draft save resolves the timer. Enforce one destination per worklog, connection-scoped identity, receipt deduplication and detected-conflict review. Never replay an unknown mutation. Use established encryption libraries and OS-held secrets. Preserve the public API-token feasibility gate JWD-073; no silent OAuth/cloud-helper substitution. Android/iOS implementation is LATER; keep core/ports portable now. Validate with python tools/check_repository.py . --brownfield. Historical JWD IDs are stable; choose dependency/file order, not numeric order.
+Read docs/REQUIREMENTS_BRIEF.md, DATA_MODEL.md, PROVIDER_API.md, BACKUP_RECOVERY.md and REFERENCE_PARITY.md. Use the active critique decisions, not the superseded permanent imported ledger.
+
+- Save/stage/read/reconcile/restore never publishes. Successful local timer save resolves the session.
+- Every entry and retry needs its own exact confirmation, even in bulk. Approve both split result entries before either request; no automatic write retries.
+- Atomically claim the operation and, after confirmation, save minimal receipt/associations while deleting completed full worklog/pending/journal payloads. Preserve only necessary unresolved content.
+- Keep possible unconfirmed commits as Needs checking through crash/drop/timeout/cancellation. Guided recovery uses supported identity evidence; no fuzzy automatic match or replay.
+- Read existing history on demand in bounded session memory; no durable historical import, automatic backup of fetched history or periodic polling. Reports deduplicate active overlays and label unavailable coverage/local-only exports explicitly.
+- Enforce one native instance before storage/publication. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel.
+- Default encrypted backups Daily and three successful automatic copies; expose frequency/retention including Never. Manual export stays available. Restore holds provider-bound drafts for reconciliation.
+- Keep token mode initially; JWD-073 independently assesses standalone desktop applicability before public release without invented approval/prohibition or silent OAuth/helper substitution.
+- Android/iOS remain later. Use portable core/OS adapters and real native evidence.
+- Historical IDs/text/evidence stay intact. FR-036 is retired. New task IDs exceed JWD-092; file/dependency order is authoritative.
+
+Validate with python tools/check_repository.py . --brownfield. For this revision compare against docs/history/2026-12-23-pre-critique-TASKS.json; the original-name snapshot requires the explicit --allow-project-rename flag. No roadmap task was completed by planning.

@@ -15,8 +15,20 @@ Baseline renderer screenshots/inspection are recorded in STARTER_VERIFICATION.md
 The development SVG and generated desktop icons are provisional local build assets, not an approved release identity. JWD-049 owns final branding/identifier review. The static lint warning for monospace is intentional: IBM Plex Mono appears only on the JWD-001 task identifier, matching the app-screen rule for keys. The rendered inspector reports no failures or warnings at 1440/768/390px.
 
 
-## Worklog Studio product direction after requirements gathering
+## Current planned product flows
 
-The diagnostic name now reads Worklog Studio; layout/assets remain provisional. Historical renderer screenshots predate the rename. Product screens must open a useful local workspace with zero connections, show local Save separately from Publish, label pending/conflict/unknown states and the exact destination account, and expose connection filters without confusing local versus remote totals. Avoid presenting unsupported provider actions as working controls.
+The unchanged diagnostic name/layout/assets remain provisional; historical screenshots are not product acceptance. JWD-087 introduces React presentation later.
 
-Windows includes tray and floating-timer surfaces. Later Android/iOS need deliberate touch layouts, native navigation/file selection and lifecycle controls; resizing the desktop shell alone is not mobile acceptance. Preserve keyboard accessibility on desktop and add mobile screen-reader/touch checks. Final branding and release identity remain a release review.
+The first usable screen supports zero-provider local entry, a saved-entry list and native daily total, including restart/reopen. Keep local Save distinct from every Jira Publish confirmation.
+
+Pending changes shows local-only/unpublished work, known rejections, detected conflicts and Needs checking distinctly. Each entry has its own final exact account/destination/change confirmation, including bulk entries and retries. Split review separately approves both result entries before either step. Cancelled or changed approval sends nothing.
+
+On confirmed publication, show its receipt/result and remove completed local worklog content. Published history is requested into memory for reports/inspection with source/range completeness and last-refresh time. No permanent imported-history navigation or offline published-history promise. Unavailable requested Jira coverage gives Local entries only; Jira history unavailable and an explicitly labelled local-only CSV action. Unknown amounts remain clearly uncertain rather than silently contributing twice.
+
+Check publication is a guided comparison of retained local work and temporary recent Jira candidates with known IDs/evidence. It is distinct from a detected remote-edit conflict screen. Avoid vague Retry controls on unknown outcomes; linking evidence is read-only, while any later publication needs a new confirmation.
+
+Settings -> Backups defaults to Daily and three successful automatic copies, offers frequency including Never and configurable retention, and keeps manual encrypted export available. Explain that automatic local copies are device-bound recovery and portable password exports support independent transfer. Never is not silently overridden; existing/manual files are not removed merely by disabling automatic backups.
+
+Windows has one instance, main close-to-tray and one Rust timer across main/floating/tray. Active-session Quit offers Save locally and quit, Pause and quit, or Cancel; failed save retains the session/app and successful save never publishes. Reopening a locked instance never unlocks it.
+
+Use visible focus, labelled controls, topmost nested-overlay ownership and app-managed confirmations. Preserve keyboard/high-DPI behavior; later mobile needs deliberate touch/native lifecycle design and actual target acceptance. No new product wireframe/assets or runtime behavior are implemented by this planning update.

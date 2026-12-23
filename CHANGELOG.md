@@ -16,3 +16,13 @@
 - Revise architecture, data/API/backup contracts, requirements traceability and dependency-ordered roadmap while preserving existing task/requirement history and TODO status.
 - Add explicit public Jira API-token feasibility and backup/key gates; retain OAuth as later work.
 - Add strict opt-in display-name comparison support to the plan validator. No product workflow was implemented by this revision.
+
+## 2026-12-23 - Critique decisions (planning only)
+
+- Select React + TypeScript and a useful offline list/daily-total/restart milestone before Jira.
+- Replace permanent imported/published worklog content with durable unpublished work, minimal receipts, confirmed cleanup and on-demand memory-only Jira history.
+- Require per-entry confirmation, guided Needs checking recovery and single-instance ownership before publication.
+- Confirm Daily/configurable Never backups, three-copy configurable retention, local-only offline exports and active-timer Quit choices.
+- Move standalone desktop authentication applicability to a public-release check without assuming approval/prohibition or adding OAuth/hosting.
+- Preserve prior IDs/history/statuses, retire FR-036 explicitly, add six TODO tasks and regenerate a dependency-derived 92-task roadmap.
+- Align planning checks/instructions and retain frozen evidence; no application behavior or dependencies changed.

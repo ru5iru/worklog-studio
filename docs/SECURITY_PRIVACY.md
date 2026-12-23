@@ -1,30 +1,34 @@
 # Security and privacy
 
-## Assets and boundaries
+## Assets and trust boundaries
 
-Sensitive assets are local worklogs/projects/tasks, provider records, credentials, pending changes/conflicts, notes/templates, timer state and encrypted backups/keys/passwords. Boundaries: webview to native commands; native use cases to OS secrets and SQLite; provider adapters to selected HTTPS APIs; native file selection/export/restore; main/floating/tray surfaces; packages to the installed app.
+Protect local unpublished work/projects/tasks, active pending/conflict/Needs checking payloads, minimal receipts/associations, user tools, timer state, provider credentials and backup keys/passwords. Fetched Jira history is sensitive transient data. Boundaries are React -> typed native IPC -> trusted use cases -> OS/SQLite/provider/file adapters, plus main/floating/tray and installed packages.
 
-The product has no app-operated cloud data store, account service, telemetry upload or authentication helper in MVP. Provider reads and explicit user-requested external mutations are expected network activity. No automatic cross-device synchronization exists. Tokens/passwords/raw provider bodies must never enter logs, diagnostics, backups or renderer state after submission.
+No hosted app account/cloud store, telemetry upload, cloud sync or hosted authentication helper is planned. Network activity consists of selected direct provider reads and explicitly confirmed writes.
 
-## Controls to implement
+## Required controls
 
-- Keep core/business logic native and toolkit-independent. Bundle local UI assets/fonts, use restrictive CSP, deny remote navigation and render external text safely.
-- Give each window only required commands. Validate unlocked local-profile authorization, connection ownership, revisions, lengths and enum variants in Rust. No generic network/SQL/filesystem/shell IPC.
-- Keep connection secrets in OS-backed storage and verify identity before replacing them. Optional application locking is an in-app access control, not a claim that the live SQLite files are encrypted or protected against all same-user software.
-- Scope external IDs/credentials/worker generations by connection. Prevent late writes/events after disconnect, lock or erase. Protect the timer while suppressing sensitive locked-window content.
-- Use validated provider hosts/paths/auth modes, TLS, redirect rejection, body/time/concurrency/pagination/retry limits and redacted typed errors. Never accept an arbitrary user-supplied HTTP relay destination.
-- Local save/staging performs no provider mutation. Explicit publish binds reviewed revisions and journals outcomes. Detect available conflicts; use conditional versions when supported; document residual remote races. Never replay unknown operations automatically.
-- Parameterize SQL and validate migration/restore schemas. Backups use an established authenticated format/library and OS-protected or user-password keys. No custom cryptographic primitives or recovery escrow.
-- Use purpose-specific native file selection, bounded input parsing and safe CSV/import handling. Restore validates complete authenticated content before replacing live data and cannot trigger external writes.
+- Keep authoritative rules/secrets native, assets bundled, CSP restrictive and navigation denied. Render provider text safely. No generic network/SQL/filesystem/shell IPC.
+- Validate unlocked profile, trusted connection ownership, revision/attempt and bounded DTOs in Rust. Window capabilities are narrow; a second launch focuses the existing locked app without unlocking.
+- Store verified connection tokens in OS-backed storage. No token/password/header/raw response bodies in logs, backups, safe errors or frontend state after submission. App lock is access control, not live-database encryption or protection against all same-user software.
+- Enforce one process before storage/publishers and an atomic durable claim per entry/revision. Every entry/retry needs its own final confirmation, including bulk entries and both affected split entries before send. Confirmations bind immutable changes/account/target and are invalidated by edits.
+- Use reviewed HTTPS hosts/paths/auth modes, reject redirects and bound requests/bodies/pages/memory/concurrency. Retry reads only within budget. A generic HTTP retry layer must never resend a mutation.
+- Retain possibly applied unconfirmed operations as Needs checking after timeout/drop/crash/cancellation. Preserve necessary recovery payloads and IDs; no automatic replay, guessed identity matching or compensating split deletion.
+- Confirmed publication atomically stores minimal receipt/associations and removes full completed worklog/pending/base/conflict/operation bodies. Do not relocate published content into another table or success log.
+- Passive Jira history/report/reconciliation reads stay in bounded session memory, with no persistent historical worklog, snapshot or month cache. Explicitly staged active changes are the documented durable exception. User-directed CSV can intentionally persist selected fetched content.
+- Parameterize SQL, version migrations, restrict native file handles, validate restore bounds/schema/paths and prevent CSV formula injection. Restored provider-bound work is held for reconciliation and never auto-published.
+- Use established authenticated backup libraries/formats and OS-held or transient user-password keys, never custom primitives. Never is not silently overridden; manual recovery approval or safe cancellation precedes risky replacement.
 
-## Lifecycle
+## Lifecycle and privacy limits
 
-Disconnect removes only selected connection credentials and retains clearly labelled local work/history. Reconnecting to a different remote identity cannot inherit old links. Local erasure states consequences for owned automatic backups/keys and reports partial cleanup. Provider records and user-exported backup/CSV/notes files are unaffected. Do not promise physical erasure from SSD/OS backup remnants.
+Lock/disconnect/erase/quit clear the applicable transient history and reject late-generation results/events. An already-sent operation still needs durable outcome recovery; hiding UI content cannot erase uncertainty. Disconnect removes only its token and retains labelled local work/receipts; another verified identity cannot inherit old references.
 
-Portable backup passwords are transient and unrecoverable through the app. Device-bound automatic backup keys are separate from API tokens and need explicit deletion/rotation/recovery policy. A last-good backup must survive failed replacements. Set actual local-log retention and backup limits before release; no remote error collection is planned.
+Erasure states effects on owned automatic snapshots/keys, reports partial failures and leaves provider records and manual exports untouched. Logical cleanup does not promise physical removal from SQLite free/WAL pages, SSDs or OS backups. Earlier encrypted snapshots may retain former draft content until retention rotates them; user exports remain user controlled.
 
-## Evidence and gates
+Backups default Daily with latest three successful automatic copies, configurable frequency/count including Never. Manual encrypted export remains available. Last-good copies survive failed output/key access; manual files are never silently pruned. Set bounded local diagnostic retention at release without storing worklog/remote response payloads.
 
-JWD-002 IPC/CSP; JWD-003 OS secret adapter; JWD-061 lock authorization; JWD-059 provider contract; JWD-067/JWD-068 conflict handling; JWD-069 through JWD-072 backup correctness/recovery; JWD-044 invalidation; JWD-047 production capability/dependency review. All remain TODO.
+## Verification and release applicability
 
-Public Jira API-token distribution compatibility is not established. JWD-073 must obtain evidence for this deployment model; do not treat user-selected scope as vendor approval. OAuth/hosted services remain later/unapproved. No live production calls, real credentials, signing or public distribution occur as part of planning verification. A separately authorized sandbox is required for provider runtime acceptance. No security/compliance certification is claimed.
+JWD-002/003/061 cover native IPC, secrets and lock; JWD-087 React; JWD-089 process ownership; JWD-013 per-entry claim/cleanup; JWD-091/092 unknown identity recovery; JWD-030 transient ranges; JWD-069 through JWD-072 backup correctness; JWD-044 invalidation; JWD-047 production capability/dependency review. All remain TODO.
+
+The standalone tool has no planned Marketplace listing. Broader REST token-guidance applicability remains JWD-073's public-release check, not a native/offline development prerequisite or established vendor approval/prohibition. No silent OAuth/hosted-helper addition. Live runtime tests need an owner-authorized disposable sandbox; no credentials, vendor contact, signing or publication are performed by this planning revision.

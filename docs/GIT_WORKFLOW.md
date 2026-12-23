@@ -1,6 +1,6 @@
 # Git workflow
 
-The starter creates local Git history on `main` only. No remote is configured. Branch protection and hosted CI acceptance are policies until actually provisioned, not claims about the hosting account.
+The inspected base is b29f7f9 on main tracking origin/main; an origin remote is configured. This does not prove branch protection or hosted CI results. The critique docs update is on docs/plan-critique-decisions; no commit/push/merge or remote setting change is performed by that revision.
 
 ## Branch and review
 

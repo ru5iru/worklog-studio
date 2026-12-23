@@ -1,30 +1,40 @@
 # Release and recovery plan
 
-Worklog Studio is intended for public individual-user download. No installer/product release exists yet. The starter keeps bundle.active false and desktop:build uses --no-bundle. Public-download intent does not authorize publishing, provider registration, accounts, signing or a product license.
+Independently distributed personal Windows worklog application; no Jira Marketplace listing is planned. No installer/product release exists. The diagnostic starter keeps bundling disabled and desktop:build uses --no-bundle.
 
-## Initial Windows release gates
+## Windows release gates
 
-- Complete and integrate all MVP tasks and the canonical reference parity checklist. Native unit/adapter tests and actual installed-app scenarios must pass; docs/frontend CI alone is insufficient.
-- JWD-001: real Cargo.lock, pinned Rust/MSVC/SDK/WebView2 compilation and automatic native gates.
-- JWD-069/JWD-070 through JWD-072/JWD-048: proven established encryption/key integration, consistent backups, password-protected portable recovery, interruption safety and upgrade/downgrade behavior.
-- JWD-073: supported public Jira Cloud API-token integration for this desktop deployment, documented endpoint/token modes and expiry/reconnection. Current compatibility is unresolved. If unavailable, return to the owner; OAuth and hosted helpers cannot be added silently.
-- JWD-047: actual dependency/license/audit disposition, bundled notices, reviewed capabilities/CSP, no debug/mock/WebDriver interfaces or secrets in the binary.
-- Owner selects product license, accepts final app/bundle identity, signing/distribution policy and explicitly authorizes publication. Proposed identifier cc.rusiru.worklogstudio is not an app-store registration claim.
+- Integrate all 74 MVP tasks and the adapted canonical parity checklist. Native/artifact evidence is mandatory; docs/frontend CI is insufficient.
+- JWD-001 proves prerequisites, real Cargo.lock, native compilation and automatic locked checks. JWD-090 first accepts useful offline save/list/daily-total/restart before Jira work.
+- JWD-013/015/091/092 prove per-entry confirmation, minimal receipts, confirmed payload cleanup and Needs checking recovery without automatic retry.
+- JWD-030 through JWD-037 prove bounded on-demand memory history, complete combined coverage and labelled local-only/offline exports with measured resource behavior.
+- JWD-069 through JWD-072/JWD-048 prove established encryption/key integration, Daily/Never/three-copy settings, manual export, interruption recovery and old-draft reconciliation.
+- JWD-073 assesses authentication guidance applicability for this standalone local desktop deployment, endpoint modes and expiry/reconnection. It is independent of native/product development. Unresolved/unsupported applicability needs owner disposition before public Jira release; it does not authorize silent OAuth/hosting or a false vendor approval/prohibition.
+- JWD-047 reviews actual locked dependencies/licenses/audit disposition, notices, capabilities/CSP and removal of developer/mock/WebDriver authority.
+- Owner chooses product license, final identity/icon and signing/distribution policy, then explicitly authorizes publication. Public download does not select an open-source license.
 
-## Windows acceptance
+## Artifact acceptance
 
-Install on a clean supported Windows system without Node/Bun/Rust. Launch offline, create local work, add two authorized sandbox Jira connections, Save locally and explicitly Publish. Exercise complete timer/manual/maintenance/Summary/tools workflows, tray close and Quit, sleep-gap review, optional lock, keyboard/high-DPI, disconnect isolation, upgrade, encrypted backup/restore and uninstall retention. Record exact artifact hash, platform and observed results.
+JWD-049 must deliberately enable packaging and use an installer-producing command. The starter --no-bundle command alone is not installer evidence. Install on a clean supported Windows machine without development runtimes and verify WebView2 handling, launch, upgrade/uninstall/data retention and artifact hashes.
 
-No telemetry, app cloud database, hosted auth helper, auto-publishing or updater service is included. Release downloads are manual initially; any automatic update or external data boundary needs a separate decision.
+Run S0-S11: local offline work; two sandbox connections; individual confirmation for every entry/retry; receipt/cleanup/readback; guided lost-response recovery; timer/main/floating/tray/duplicate launch; sleep and Quit choices; history requested only on demand; combined/local-only reports and CSV; local tools; lock/disconnect/erase; Never/Daily/configurable three-backup recovery. Include high-DPI/keyboard and real production performance observations.
+
+Live provider calls/writes require a separately authorized disposable sandbox. No signing, publication, remote Git or provider registration/contact is performed by planning. Hosted CI state is unverified here.
 
 ## Later releases
 
-Browser Jira sign-in is a separate authentication project with provider registration and an explicit decision about any required hosted helper. Android and iOS each have feasibility, native/local slice, lifecycle/timer, publishing, encrypted file exchange and full parity/release tasks. iOS builds require macOS/Xcode. Platform distribution/store/signing requirements are researched again at those gates. Mobile does not imply cloud sync or a shared timer across devices.
+The 18 later tasks in phases 8-10 cover separately approved automatic-publication exploration, browser sign-in, selected browser-export import, other desktop platforms and Android/iOS. Automatic publication remains unapproved and may require revisiting per-attempt confirmation; uncertain writes never auto-replay.
+
+Each mobile target needs its own real artifact, credential/file/lifecycle/touch/accessibility/recovery evidence. Shared Rust is portability, not proof of a mobile build. iOS needs macOS/Xcode. No cloud sync or shared cross-device timer is added.
+
+No telemetry, app cloud database, updater service or hosted authentication helper is included. Downloads are manual initially; future boundaries require explicit design/approval.
 
 ## Rollback and recovery
 
-Use a verified encrypted pre-change snapshot for risky migrations/restores; unsupported newer schemas fail without reset. Revert/correct application code through normal reviewed history and restore compatible local data. Rolling back a binary or backup cannot undo external writes: inspect receipts and reconcile unknown outcomes before explicit publication. Reconnect secrets separately after restore. App erasure leaves provider records and user-exported files intact.
+A compatible verified encrypted recovery point precedes risky migration/restore. Never is not silently overridden; offer an explicitly approved one-off manual copy or cancel safely. Unsupported newer schemas fail without reset.
 
-## Source archive
+Restore/reconnect does not send queued work or resume old timers. Provider-bound drafts are held for remote reconciliation because an old backup can predate successful publication. Code/database rollback cannot undo Jira writes. Preserve known IDs/minimal receipts and review uncertain outcomes before new per-entry confirmation. Logical cleanup never rewrites user exports or promises forensic erasure.
 
-A starter ZIP is source/docs/configuration, not an installer. Include .agents/.github and the exact reviewed tree; exclude .git, dependencies, build outputs, logs, credentials, databases and user backups. Verify membership, blob contents, integrity and checksum. Prior-generation archives remain historical evidence; only a matching revision receipt identifies the updated source snapshot.
+## Source snapshots
+
+Historical starter ZIP evidence is not an installer or a current revision archive. No new ZIP/bundle is requested by this docs update. If later authorized, include only reviewed intended source/docs/config, exclude Git metadata/dependencies/build outputs/credentials/databases/backups, and verify exact membership/hashes. Historical records keep their original results.

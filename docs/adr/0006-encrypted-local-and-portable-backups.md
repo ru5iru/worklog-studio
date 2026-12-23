@@ -10,3 +10,7 @@ Manual-only backup and generated recovery-key UX were not selected. Device-only 
 
 ## Verification and consequences
 JWD-069 must prove format/library/key suitability and error handling before implementation. JWD-070 through JWD-072/JWD-048 cover consistent snapshots, finalized atomic output, last-good retention, wrong password/corruption/interruption rejection, clean-profile restore and zero external writes. Live database encryption is not implied by backup encryption or an optional app lock.
+
+## 2026-12-23 critique amendment
+
+Automatic backups default to Daily and three successful copies with configurable frequency/retention including Never. Manual export remains available. Exclude transient Jira history, preserve unresolved local data/receipts, and hold restored provider-bound drafts for remote reconciliation. Never is not silently overridden by an automatic safety copy; see BACKUP_RECOVERY.md.

@@ -51,3 +51,11 @@ Full font licenses are bundled in `frontend/public/notices/` and copied into fro
 ## Requirements-revision research
 
 See [RESEARCH_NOTES.md](RESEARCH_NOTES.md) for dated primary-source mobile, authentication, Windows verification and backup-format observations. No product network/encryption/mobile crates were added or resolved in this planning revision. Exact existing dependency pins stay unchanged; the text Bun lock's workspace name follows the approved rename. Public API-token support is a release feasibility question, not established by a successful mock request.
+
+## Critique revision: selected but not installed
+
+React + TypeScript/Vite is the owner-selected product frontend (JWD-087). The actual diagnostic remains vanilla and package.json/bun.lock are unchanged. Resolve reviewed exact React/renderer/build-plugin versions, license inventory and compatible type definitions only during JWD-087; no latest-version or benchmark promise is made here.
+
+Single-instance startup JWD-089 may use the reviewed official Tauri mechanism or an equivalent narrow OS adapter. Its exact dependency/capabilities and licensing are selected/tested in that task, not silently added by planning. Likewise no networking, SQLite or encryption crate was installed/resolved during this revision.
+
+JWD-073 is now a standalone desktop release applicability check rather than an assumption that Marketplace policy applies or an upstream native-development gate. See current RESEARCH_NOTES.md and RELEASE.md; earlier source observations are not vendor approval.

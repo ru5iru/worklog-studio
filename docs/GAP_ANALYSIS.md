@@ -1,19 +1,22 @@
-# Requirements gap and traceability
+# Requirements gaps and traceability
 
-All product gaps below are planned; no implementation acceptance is claimed.
+All product gaps remain planned. No feature or roadmap acceptance is claimed by this revision.
 
-| Gap | Requirements | Tasks / user surface |
+| Gap / decision | Requirements | Owning tasks / surface |
 | --- | --- | --- |
-| Local identity/optional lock | FR-021, FR-022 | JWD-060/JWD-061 first launch/settings |
-| Local projects/tasks/unassigned drafts | FR-023, FR-024 | JWD-058/JWD-062/JWD-063 and shared entry JWD-014 |
-| Multiple connections/provider extension contract | FR-027, FR-028, NFR-013 | JWD-059/JWD-009; Connections and typed adapter tests |
-| Explicit create publication/one target | FR-025, FR-029 | JWD-064/JWD-013/JWD-065; Pending changes |
-| Stage maintenance and resolve conflicts | FR-026, FR-030 | JWD-021 through JWD-026, JWD-067/JWD-068; shared publishing review |
-| Unified imported/local reporting | FR-036 | JWD-066/JWD-030/JWD-031 through JWD-037 |
-| Encrypted local/portable backups and restore | FR-031 through FR-033, NFR-012 | JWD-069 through JWD-072, JWD-048; Settings -> Backups |
-| Tray and sleep decisions | FR-034, FR-035 | JWD-074/JWD-019; main/floating/tray surfaces |
-| Public token compatibility | NFR-011 | JWD-073 gate, JWD-049/JWD-051 release evidence |
-| Android/iOS | LFR-006, LFR-007, NFR-009 | JWD-075 through JWD-086 later target phases |
-| Complete reference behavior | FR-001 through FR-020 | REFERENCE_PARITY.md and retained owning tasks |
+| React presentation with native authority | NFR-001, NFR-014 | JWD-087 diagnostics -> product UI |
+| Offline profile/project/task/unassigned work | FR-021 through FR-024, FR-045 | JWD-058/060/061/062/063/088/090; local save/list/daily total/restart |
+| Startup and durable publication ownership | FR-042 | JWD-089 before JWD-007; JWD-013 atomic claim |
+| Multiple connections and neutral provider ports | FR-027, FR-028, NFR-013 | JWD-059/009/064; Connections and target selection |
+| Individual confirmation and confirmed cleanup | FR-025, FR-029, FR-037, FR-041 | JWD-013/065/015; each entry and retry, including bulk/split |
+| Unknown-send identity reconciliation | FR-040 | JWD-091/092/015; Needs checking -> read-only guided recovery |
+| Active edits/deletions/splits and conflicts | FR-026, FR-030 | JWD-067/068 and JWD-021 through JWD-028 |
+| Memory-only on-demand reads | FR-038 | JWD-066 before JWD-065; JWD-030 for requested report ranges |
+| Combined/local-only scopes and exports | FR-039 | JWD-031 through JWD-037; temporary history plus local unpublished overlays |
+| Configurable encrypted recovery | FR-031 through FR-033, FR-043, NFR-012 | JWD-069 through JWD-072/JWD-048; Daily/Never/three-copy defaults |
+| Tray/sleep/Quit behavior | FR-034, FR-035, FR-044 | JWD-074/019/020; main/floating/tray |
+| Measured performance budgets | NFR-015 | JWD-090 local baseline, JWD-037 reporting workloads, JWD-050 production acceptance |
+| Standalone token applicability before public release | NFR-011 | JWD-073 independent research; JWD-049 public candidate gate |
+| Mobile and other optional expansion | Active later requirements | Phases 8-10 only after owner selection and Windows release gates |
 
-Historical IDs/requirement descriptions are retained. LFR-001's earlier deferred offline queue is superseded by required local drafts/manual publishing; automatic publication is a separately gated optional topic. LFR-005's tray part moves to MVP while global shortcuts/auto-start stay later. See [revision changes](REPLANNING_CHANGES.md).
+FR-036 is retired, not silently rewritten: FR-037 through FR-039 replace the permanently imported/published local ledger. All old requirement descriptions/task IDs/statuses and earlier retirements remain. The earlier historical-importer dependency gap is replaced with a transient reader JWD-066 that precedes its first caller. JWD-073 is no longer an ancestor of product development. Full reference functionality remains required before public Windows release.

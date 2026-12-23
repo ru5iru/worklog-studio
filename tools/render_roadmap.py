@@ -12,12 +12,19 @@ def render(plan):
         phases.setdefault(key, task["phase"])
     for key, label in phases.items():
         lines.append(f'  P{key}["{label}"]')
-    for key in range(1, 7):
-        lines.append(f"  P{key-1} --> P{key}")
-    for key in (7, 8, 9):
-        if key in phases:
-            lines.append(f"  P6 --> P{key}")
-    lines += ["```", "", "Per-task prerequisites below are authoritative. Phases 0-6 comprise the complete Windows MVP. Phases 7-9 are later/owner-selected and require their own platform and release gates."]
+    task_phases = {task["id"]: int(task["phase"].split(" ", 1)[0]) for task in plan["tasks"]}
+    edges = set()
+    for task in plan["tasks"]:
+        target = task_phases[task["id"]]
+        for dependency in task["dependsOn"]:
+            source = task_phases[dependency]
+            if source != target:
+                edges.add((source, target))
+    for source, target in sorted(edges):
+        lines.append(f"  P{source} --> P{target}")
+    mvp = sorted({task_phases[t["id"]] for t in plan["tasks"] if t["release"] == "MVP"})
+    later = sorted({task_phases[t["id"]] for t in plan["tasks"] if t["release"] == "LATER"})
+    lines += ["```", "", "Per-task prerequisites below are authoritative. MVP phases: " + ", ".join(map(str, mvp)) + ". Later/owner-selected phases: " + ", ".join(map(str, later)) + ". The first offline milestone precedes Jira publication; authentication applicability is a public-release check."]
     phase = None
     for task in plan["tasks"]:
         if phase != task["phase"]:

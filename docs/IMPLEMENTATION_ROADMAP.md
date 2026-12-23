@@ -11,27 +11,45 @@ Run `python tools/render_roadmap.py --write` after an approved plan change. One 
 ```mermaid
 flowchart LR
   P0["0 - Native readiness and feasibility gates"]
-  P1["1 - Local workspace, connections and explicit publishing"]
-  P2["2 - Persistent timer and Windows lifecycle"]
-  P3["3 - Pending maintenance, conflicts and transitions"]
-  P4["4 - Unified Summary and export"]
-  P5["5 - Personal tools, encrypted backups and lifecycle"]
-  P6["6 - Public Windows release readiness"]
-  P7["7 - Optional desktop and authentication expansion"]
-  P8["8 - Android application (later)"]
-  P9["9 - iOS application (later)"]
+  P1["1 - First offline workspace milestone"]
+  P2["2 - Jira publication and guided recovery"]
+  P3["3 - Persistent timer and Windows lifecycle"]
+  P4["4 - Pending maintenance, conflicts and transitions"]
+  P5["5 - On-demand Summary and export"]
+  P6["6 - Personal tools, backups and data lifecycle"]
+  P7["7 - Public Windows release readiness"]
+  P8["8 - Optional desktop and authentication expansion"]
+  P9["9 - Android application (later)"]
+  P10["10 - iOS application (later)"]
   P0 --> P1
+  P0 --> P2
+  P0 --> P3
+  P0 --> P6
   P1 --> P2
+  P1 --> P4
+  P1 --> P5
+  P1 --> P6
   P2 --> P3
+  P2 --> P4
+  P2 --> P5
+  P2 --> P9
+  P2 --> P10
   P3 --> P4
+  P3 --> P9
+  P3 --> P10
   P4 --> P5
+  P4 --> P9
+  P4 --> P10
   P5 --> P6
   P6 --> P7
-  P6 --> P8
   P6 --> P9
+  P6 --> P10
+  P7 --> P8
+  P7 --> P9
+  P7 --> P10
 ```
 
-Per-task prerequisites below are authoritative. Phases 0-6 comprise the complete Windows MVP. Phases 7-9 are later/owner-selected and require their own platform and release gates.
+Per-task prerequisites below are authoritative. MVP phases: 0, 1, 2, 3, 4, 5, 6, 7. Later/owner-selected phases: 8, 9, 10. The first offline milestone precedes Jira publication; authentication applicability is a public-release check.
 
 ## 0 - Native readiness and feasibility gates
 
@@ -140,34 +158,14 @@ Verification:
 - Run synthetic round-trip and failure tests using the selected established library.
 - Record actual Windows behavior and mobile compatibility as verified or pending.
 
-### JWD-073 - Verify the public Jira API-token integration path
-
-- Release / kind: MVP / spike
-- Dependencies: JWD-002
-- Requirements: FR-001, NFR-010, NFR-011
-- Surface: Public Jira connector feasibility evidence
-- Deliverable: Dated authoritative evidence for a publicly distributed local desktop Jira Cloud API-token connector and its supported endpoint modes.
-- Gate: Obtain an evidenced supported public API-token path. If unavailable, return to the owner; OAuth and hosted helpers remain outside MVP.
-
-Acceptance:
-
-- Assess current Atlassian guidance for this exact desktop distribution model; do not assume public API-token collection is approved.
-- Specify token modes, identity endpoints, expiry/reconnection and tenant/gateway allowlists without requesting real user credentials.
-- Record supported/unsupported/unresolved and a stop/go decision; unresolved provider compatibility blocks public Jira release and dependent integration approval.
-
-Verification:
-
-- Review current primary Atlassian documentation and seek provider clarification through owner-authorized channels if needed.
-- Use synthetic transport fixtures for URL/auth contracts; live sandbox verification remains separately authorized.
-
 ### JWD-005 - Walk through the native readiness scenarios
 
 - Release / kind: MVP / test
-- Dependencies: JWD-003, JWD-004, JWD-069, JWD-073
-- Requirements: NFR-002, NFR-003, NFR-007, NFR-009, NFR-011, NFR-012
+- Dependencies: JWD-003, JWD-004, JWD-069
+- Requirements: NFR-002, NFR-003, NFR-007, NFR-009, NFR-012
 - Surface: Desktop: installed or unpacked Windows diagnostic executable
 - Deliverable: A real-entry-point phase report and stop/go decision for the selected stack.
-- Gate: Owner accepts native readiness, backup feasibility and a supported public API-token integration path. If token distribution remains unresolved, stop dependent Jira work; do not substitute OAuth or a hosted service silently.
+- Gate: Owner accepts actual native runtime, credential/window behavior and backup feasibility. JWD-073 is a standalone authentication applicability check before public Jira release, not a prerequisite for offline or native product development.
 
 Acceptance:
 
@@ -177,11 +175,11 @@ Acceptance:
 
 Verification:
 
-- Walk scenarios S0 and S9 in docs/PROJECT_SPECIFICATION.md using the Windows artifact.
-- python tools/check_repository.py .
+- Walk S0 and native-boundary parts of S9 using the Windows diagnostic artifact; publication recovery is exercised later in JWD-015.
+- python tools/check_repository.py . --brownfield
 - bun run check
 
-## 1 - Local workspace, connections and explicit publishing
+## 1 - First offline workspace milestone
 
 ### JWD-058 - Define provider-neutral local worklog entities
 
@@ -223,13 +221,55 @@ Verification:
 - cargo test --workspace --locked
 - Review docs/INTERFACE_CONTRACTS.md and architecture dependency boundaries.
 
-### JWD-007 - Initialize versioned SQLite application storage
+### JWD-087 - Establish React and TypeScript product presentation
 
 - Release / kind: MVP / setup
 - Dependencies: JWD-006
+- Requirements: NFR-014, NFR-001, NFR-003, NFR-006
+- Surface: Desktop: React startup diagnostics
+- Deliverable: A React/Vite presentation foundation with typed native bridge, scoped UI state and bundled assets; diagnostic honesty remains intact.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Resolve reviewed exact React and build-plugin versions using Bun, update the text lockfile and THIRD_PARTY, and keep all authoritative rules in Rust.
+- Render the existing honest native diagnostic through React without adding worklog features or remote scripts.
+- Establish reusable form/overlay/focus boundaries and narrow native DTO subscriptions; do not add a framework server or general frontend persistence.
+- Production bundle analysis records actual assets and sizes; no runtime or memory advantage is asserted without measurements.
+- Extend frontend boundary checks to React TSX/JSX sources when introducing them, so native-only networking/storage rules remain checked.
+
+Verification:
+
+- Run frozen Bun installation, frontend contract checks, typecheck and production build.
+- Launch the Windows artifact and exercise keyboard focus and real bootstrap IPC.
+
+### JWD-089 - Establish single-instance startup ownership
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-005, JWD-087
+- Requirements: FR-042, NFR-003
+- Surface: Windows: launch and duplicate launch
+- Deliverable: A native startup guard that routes duplicate launches to the existing process before storage or publication services start.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- A second launch focuses the existing app without creating another timer, database worker or publisher.
+- The main and floating windows remain supported inside the one application instance; focusing a locked app never unlocks it.
+- Crash/relaunch releases ownership safely; no generic local HTTP relay is introduced.
+
+Verification:
+
+- Launch twice from Explorer while main is visible, hidden and locked.
+- Kill/relaunch the synthetic artifact and inspect process/service ownership.
+
+### JWD-007 - Initialize versioned SQLite application storage
+
+- Release / kind: MVP / setup
+- Dependencies: JWD-006, JWD-089
 - Requirements: NFR-008, FR-019, FR-020, FR-021, FR-024, FR-027, NFR-013
 - Surface: Desktop: storage diagnostics
-- Deliverable: Versioned per-profile SQLite schema for local worklogs, projects/tasks, connections, provider snapshots, pending changes and operation outcomes.
+- Deliverable: Versioned per-profile SQLite storage for local projects/tasks/unpublished work, connections, minimal receipts and unresolved operation payloads; no permanent published-history tables.
 - Gate: Standard owner review and required checks.
 
 Acceptance:
@@ -237,6 +277,7 @@ Acceptance:
 - A new database initializes once and survives application restart.
 - Failed migration preserves the previous database and reports recovery instructions.
 - Diagnostics disclose actual schema status without reading business data into the frontend.
+- Use atomic operation claims and uniqueness constraints for connection/remote IDs and entry/revision publication ownership. Historical worklog bodies and completion caches are session memory, not SQL tables.
 
 Verification:
 
@@ -264,10 +305,154 @@ Verification:
 - Run table-driven Rust tests using fixtures/reference-scenarios.json and added boundaries.
 - Document DST and rounding examples in contracts.
 
+### JWD-060 - Create and reopen the local personal workspace
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-007, JWD-087
+- Requirements: FR-021, FR-024, NFR-010, NFR-013
+- Surface: Desktop: first launch -> Personal workspace
+- Deliverable: First-launch local profile creation and durable workspace reopening without provider setup.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Launch offline, create one local profile and reopen it after restart.
+- No hosted account, email verification or Jira connection is required.
+- Show genuine local storage failures without resetting existing data.
+
+Verification:
+
+- Exercise first launch/restart/offline from the real Windows artifact.
+- Run storage and profile-isolation tests.
+
+### JWD-061 - Add the optional Windows application lock
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-060, JWD-003
+- Requirements: FR-022, NFR-013
+- Surface: Desktop: Settings -> Privacy -> App lock
+- Deliverable: Opt-in OS-backed local app verification with Rust command authorization and explicit availability handling.
+- Gate: Verify an actual desktop-compatible Windows verification API and safe unavailable-state behavior.
+
+Acceptance:
+
+- Enabling requires genuine Windows verification; unsupported/unavailable verification cannot be presented as an active lock.
+- Locking blocks available business commands and sensitive windows/events; keep authorization extensible so the later Rust timer can continue safely, verified in JWD-019.
+- No new hosted identity or custom local password database is introduced; disclose that app locking does not encrypt the live database.
+
+Verification:
+
+- Exercise lock/unlock/cancel/OS-verifier-unavailable through Windows.
+- Attempt available business commands while locked and verify denied DTO/event content; later JWD-019 extends this to the actual timer.
+
+### JWD-062 - Manage local projects and optional tasks
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-060, JWD-058
+- Requirements: FR-023
+- Surface: Desktop: Workspace -> Projects and tasks
+- Deliverable: Native-backed project/task CRUD and selection usable with no connections.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Create/rename/archive local projects and optional tasks and retain them after restart.
+- Entries without project/task remain valid; archival preserves historical worklogs.
+- Local operations do not create or rename external projects/issues.
+
+Verification:
+
+- Exercise project/task creation, selection and archival offline.
+- Test invalid hierarchy references and historical retention.
+
+### JWD-063 - Save and reopen provider-independent worklog drafts
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-062, JWD-012
+- Requirements: FR-024, FR-025, FR-029, NFR-010
+- Surface: Desktop: Quick entry -> Save locally
+- Deliverable: A durable local-entry service and quick-entry UI with shared native validation.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Create unassigned and project/task entries offline and recover them after restart.
+- Save and local edit make zero provider requests; local errors retain form values.
+- Expose stable IDs, revisions and draft state for later publication and timer callers.
+
+Verification:
+
+- Run local-entry transaction/revision tests.
+- Use quick entry on the native artifact with networking unavailable.
+
+### JWD-029 - Implement timezone ranges and period metrics in Rust
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-012
+- Requirements: FR-013
+- Surface: internal
+- Deliverable: Pure timezone ranges, daily and selected-period metrics reusable by the first offline list and later transient-history Summary.
+- Wired by: JWD-088
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Monday-Sunday, month and normalized custom ranges include the correct local dates.
+- Average is per logged day; on-target uses 90 percent of target and all selected weekdays including future dates.
+- Grid and CSV selection share the same range; timezone/DST boundaries match the characterized cases.
+
+Verification:
+
+- Run fixture parity tests for Asia/Colombo and America/New_York DST boundaries.
+- Compare Rust outputs to documented expected results, not browser calls.
+
+### JWD-088 - Display saved local entries and the daily total
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-063, JWD-029, JWD-087
+- Requirements: FR-024, FR-045, FR-013, NFR-014, NFR-015
+- Surface: Desktop: Local workspace -> Saved entries and daily total
+- Deliverable: A useful offline React workspace listing saved local entries and the Rust-calculated daily total.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Create local/project/task/unassigned entries, see saved values and the daily total, and reopen after restart without Jira setup.
+- Use shared Rust time/range rules and bounded list DTOs; React owns only presentation and input state.
+- Label local-only/unpublished work truthfully; the list never invents a published history or a zero Jira total.
+- Record production startup, idle resource use and local-save/list response for a documented synthetic dataset; provisional budgets await measured evidence.
+
+Verification:
+
+- Exercise offline save, list, daily total and restart on the Windows artifact.
+- Record build mode, hardware, dataset and observed resource/timing measurements.
+
+### JWD-090 - Walk through the first offline workspace milestone
+
+- Release / kind: MVP / test
+- Dependencies: JWD-088, JWD-061
+- Requirements: FR-021, FR-022, FR-023, FR-024, FR-045, NFR-007, NFR-015
+- Surface: Desktop: offline workspace -> save -> list/total -> restart
+- Deliverable: Real Windows evidence for a usable offline product before any Jira integration task becomes eligible.
+- Gate: Owner accepts the offline milestone before Jira work; full public-release parity remains required.
+
+Acceptance:
+
+- Launch with no provider/network, create local/project/unassigned work, check list/daily total and recover after restart.
+- Exercise lock, invalid input, failed storage and duplicate launch without losing entered work.
+- Record actual performance observations and proposed budgets, including limitations; do not substitute browser mocks for native evidence.
+
+Verification:
+
+- Walk S10 and the local part of S6 on the native artifact.
+- Run configured quality checks and record production Windows measurements with synthetic data.
+
+## 2 - Jira publication and guided recovery
+
 ### JWD-059 - Define and contract-test the provider adapter interface
 
 - Release / kind: MVP / setup
-- Dependencies: JWD-006, JWD-058
+- Dependencies: JWD-006, JWD-058, JWD-090
 - Requirements: FR-028, NFR-009, NFR-013
 - Surface: internal
 - Deliverable: Capability-aware Rust provider traits, a bundled registry and a synthetic second provider used only by contract tests.
@@ -288,41 +473,22 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-006, JWD-059
-- Requirements: NFR-003, NFR-004, NFR-005, FR-028, NFR-010
+- Requirements: NFR-003, NFR-004, NFR-005, FR-028, NFR-010, FR-040, FR-041
 - Surface: Desktop: developer transport diagnostics
-- Deliverable: A reqwest/Tokio adapter with tenant validation, limits, timeouts, redaction and one shared retry policy.
+- Deliverable: A bounded Rust Jira transport with endpoint validation, read-only retries, per-attempt write authorization and redaction.
 - Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- Use only the Jira Cloud endpoint/token modes verified by JWD-073, with validated HTTPS destinations and paths; reject redirects.
-- Retain bounded complete pagination, response sizes, cancellation and the reference retry policy behind the provider contract.
-- A timeout/transport error after mutation send is unknown and never silently replayed.
+- Validate tenant/gateway policy, HTTPS, path, redirects, timeout, response size and cancellation through the provider contract.
+- Read retries retain bounded reference 429/5xx behavior and complete pagination. A write is sent only under its exact per-entry confirmation; even a known 429 rejection requires explicit confirmation before a later write attempt.
+- Never automatically replay a mutation after timeout, disconnect or cancellation after send; preserve Needs checking outcomes.
+- Bound global reads/bulk writes to four and serialize conflicting same-connection/issue estimate writes; no credential/raw-body logging.
 
 Verification:
 
 - Run local synthetic HTTP integration tests for 429, 5xx, timeout, redirects and oversized responses.
 - Capture redacted results through the developer transport diagnostic entry point.
-
-### JWD-060 - Create and reopen the local personal workspace
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-007
-- Requirements: FR-021, FR-024, NFR-010, NFR-013
-- Surface: Desktop: first launch -> Personal workspace
-- Deliverable: First-launch local profile creation and durable workspace reopening without provider setup.
-- Gate: Standard owner review and required checks.
-
-Acceptance:
-
-- Launch offline, create one local profile and reopen it after restart.
-- No hosted account, email verification or Jira connection is required.
-- Show genuine local storage failures without resetting existing data.
-
-Verification:
-
-- Exercise first launch/restart/offline from the real Windows artifact.
-- Run storage and profile-isolation tests.
 
 ### JWD-009 - Connect and verify multiple Jira accounts from Connections
 
@@ -385,66 +551,6 @@ Verification:
 - Exercise valid, absent and malformed keys through Find by key.
 - Check assigned membership before and after lookup, and inspect external-navigation denial cases.
 
-### JWD-061 - Add the optional Windows application lock
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-060, JWD-003
-- Requirements: FR-022, NFR-013
-- Surface: Desktop: Settings -> Privacy -> App lock
-- Deliverable: Opt-in OS-backed local app verification with Rust command authorization and explicit availability handling.
-- Gate: Verify an actual desktop-compatible Windows verification API and safe unavailable-state behavior.
-
-Acceptance:
-
-- Enabling requires genuine Windows verification; unsupported/unavailable verification cannot be presented as an active lock.
-- Locking blocks business commands and sensitive windows/events; the authoritative timer may continue safely.
-- No new hosted identity or custom local password database is introduced; disclose that app locking does not encrypt the live database.
-
-Verification:
-
-- Exercise lock/unlock/cancel/OS-verifier-unavailable through Windows.
-- Attempt business commands while locked and check timer recovery.
-
-### JWD-062 - Manage local projects and optional tasks
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-060, JWD-058
-- Requirements: FR-023
-- Surface: Desktop: Workspace -> Projects and tasks
-- Deliverable: Native-backed project/task CRUD and selection usable with no connections.
-- Gate: Standard owner review and required checks.
-
-Acceptance:
-
-- Create/rename/archive local projects and optional tasks and retain them after restart.
-- Entries without project/task remain valid; archival preserves historical worklogs.
-- Local operations do not create or rename external projects/issues.
-
-Verification:
-
-- Exercise project/task creation, selection and archival offline.
-- Test invalid hierarchy references and historical retention.
-
-### JWD-063 - Save and reopen provider-independent worklog drafts
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-062, JWD-012
-- Requirements: FR-024, FR-025, FR-029, NFR-010
-- Surface: Desktop: Quick entry -> Save locally
-- Deliverable: A local ledger service and quick-entry UI with durable drafts and shared native validation.
-- Gate: Standard owner review and required checks.
-
-Acceptance:
-
-- Create unassigned and project/task entries offline and recover them after restart.
-- Save and local edit make zero provider requests; local errors retain form values.
-- Expose stable IDs, revisions and draft state for later publication and timer callers.
-
-Verification:
-
-- Run local-ledger transaction/revision tests.
-- Use quick entry on the native artifact with networking unavailable.
-
 ### JWD-064 - Bind drafts to one verified external destination
 
 - Release / kind: MVP / feature
@@ -466,26 +572,52 @@ Verification:
 - Run destination/revision tests with colliding external IDs.
 - Exercise both entry points through JWD-014.
 
-### JWD-013 - Execute an explicitly selected draft publication intent
+### JWD-066 - Fetch worklogs into bounded session memory
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-007, JWD-008, JWD-012, JWD-063, JWD-064
-- Requirements: FR-004, NFR-005, FR-025, FR-029, NFR-010, NFR-013
+- Dependencies: JWD-011, JWD-059
+- Requirements: FR-004, FR-027, FR-038
 - Surface: internal
-- Deliverable: Rust publication executor binding a reviewed draft revision to one connection/work item and a durable operation journal.
+- Deliverable: Provider worklog readers returning complete or explicitly incomplete, connection-scoped in-memory collections without inserting historical worklog content into SQLite.
 - Wired by: JWD-065
 - Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- A local draft save performs no network mutation; only an explicit publish command can persist a send intent.
-- Bind the selected revision, connection, verified account and target item before send; reject stale input or changed destinations.
-- Persist confirmed remote IDs onto the same local entry; preserve rejected/unknown outcomes after restart without replay.
+- Fetch existing and just-published worklogs through the same bounded read service; preserve author identity and collision-safe remote IDs.
+- Reporting uses verified-user worklogs; all-author inspector data remains read-only and outside personal totals.
+- Fetch and confirmation-refresh never create a durable imported row, raw history snapshot, persistent month cache or automatic backup payload.
+- Apply generation/revision checks and purge transient history on lock, disconnect, erase and app termination. An explicitly staged edit/duplicate may persist its necessary unpublished payload.
+- Expose strong provider correlation evidence where available for reconciliation; content similarity alone cannot prove two records are the same.
+
+Verification:
+
+- Run two-account collision, pagination, bounded-memory and generation-race tests with synthetic provider history.
+- Exercise the read path through JWD-065 and inspect a temporary database/backup payload for absence of fetched history.
+
+### JWD-013 - Execute an explicitly selected draft publication intent
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-007, JWD-008, JWD-012, JWD-063, JWD-064, JWD-089
+- Requirements: FR-004, NFR-005, FR-025, FR-029, NFR-010, NFR-013, FR-037, FR-040, FR-041, FR-042
+- Surface: internal
+- Deliverable: A per-entry confirmed publication executor with atomic durable ownership, minimal receipts and confirmed payload cleanup.
+- Wired by: JWD-065
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Local save makes zero mutations; each send consumes the matching explicit entry confirmation bound to revision, connection, destination and changes.
+- Atomically claim an entry/revision before send. Repeating the same intent returns its existing outcome; another process/caller cannot send it concurrently.
+- After remote confirmation, one local transaction saves the minimal receipt/associations and removes completed worklog, pending, base/conflict and operation payloads. Never leave a full published copy in another table.
+- If send may have applied but confirmation is lost, retain the full draft and operation as Needs checking. Definite rejections retain the draft with the known error.
+- A failed local receipt/cleanup commit cannot discard the only recovery data; restart reconciles uncertain sending records. A later refresh failure cannot undo durable confirmed success.
 
 Verification:
 
 - Run synthetic Jira tests for success, known rejection, committed-then-disconnected and crash recovery.
 - Inspect resulting temporary-database journal entries without tokens.
+- Measure SQLite/WAL growth and free-page reuse across repeated synthetic publish/cleanup cycles; document checkpoint/compaction trade-offs without an immediate-shrink or forensic-erasure promise.
 
 ### JWD-014 - Save local drafts from quick entry and the issue inspector
 
@@ -504,50 +636,98 @@ Acceptance:
 
 Verification:
 
-- Exercise create through the real desktop UI with synthetic Jira outcomes.
-- Record the confirmed ID and visible handling of timeout without replay.
+- Exercise the shared local draft form through the native issue inspector and quick-entry UI.
+- Record the local draft ID; inject local storage failure and verify values/session remain without any Jira mutation.
 
-### JWD-065 - Review and explicitly publish selected draft worklogs
+### JWD-065 - Confirm each entry and publish with minimal receipts
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-013, JWD-014
-- Requirements: FR-025, FR-027, FR-029, FR-036, NFR-010, NFR-013
+- Dependencies: JWD-013, JWD-014, JWD-066
+- Requirements: FR-025, FR-027, FR-029, NFR-010, NFR-013, FR-037, FR-038, FR-041, NFR-014
 - Surface: Desktop: Pending changes -> Review -> Publish
-- Deliverable: Publish review showing selected entries, connection/account, destination and actual outcomes.
+- Deliverable: Per-entry confirmation UI showing exact content, changes and destination, then confirmed/rejected/Needs checking results.
 - Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- Only a separate explicit Publish action invokes the Rust executor for the selected revisions.
-- Unlinked entries remain local; disconnected entries remain pending with clear remediation.
-- Show confirmed/rejected/unknown per item; refreshing imports a receipt onto the same local entry without doubling time.
+- Each worklog has its own final confirmation; one batch approval never authorizes all selected entries. Cancellation makes zero writes for the unapproved entry.
+- Changed revisions/destinations invalidate approval. Every later retry needs a fresh per-entry confirmation, and unresolved unknown intents cannot retry.
+- After success show the durable receipt, remove local worklog content, fetch the published record temporarily and observe one counted entry.
+- Unlinked local entries remain local. Disconnected entries remain pending. Reports/read-only recovery checks never publish.
+- The confirmation and result flow is React-rendered, keyboard operable and specific about which account receives the change.
 
 Verification:
 
-- Use a synthetic provider recording all calls: local save is zero writes, selected Publish is the intended writes only.
-- Restart after lost acknowledgement and observe persistent reconciliation state.
+- Use the native UI and a recording synthetic provider: saving and cancelled confirmations make zero writes; each approved entry sends only its exact intent.
+- Publish then refresh, inspect SQL payload cleanup and confirm temporary history is not persisted.
 
-### JWD-015 - Walk through the local workspace and first explicit publication
+### JWD-091 - Reconcile uncertain publication identities without replay
 
-- Release / kind: MVP / test
-- Dependencies: JWD-014, JWD-061, JWD-062, JWD-065
-- Requirements: FR-001, FR-002, FR-003, FR-004, NFR-007, NFR-008, FR-021, FR-022, FR-023, FR-024, FR-025, FR-027, FR-028, FR-029, NFR-009, NFR-010, NFR-013
-- Surface: Desktop: Setup -> Issues -> Log work
-- Deliverable: Phase 1 evidence from a real Windows artifact: zero-provider local use, two Jira connections, draft review and explicit publication.
-- Gate: Owner accepts the thin end-to-end slice before timer expansion.
+- Release / kind: MVP / feature
+- Dependencies: JWD-013, JWD-066
+- Requirements: FR-040, NFR-005, FR-037
+- Surface: internal
+- Deliverable: A native reconciliation service preserving unresolved payloads and associating an observed remote outcome only with sufficient evidence.
+- Wired by: JWD-092
+- Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- Complete S1/S2/S10: create local/unassigned and project/task drafts offline, restart, and retain their values without Jira setup.
-- Add two synthetic Jira connections, publish only the selected linked draft, refresh it and observe one local record with one remote receipt.
-- Exercise optional locking, invalid credentials, rejected/unknown publication, and verify no save/import action silently writes externally.
+- Timeout, lost connection, crash, or cancellation after send retains Needs checking; failures known to occur before send remain unsent.
+- For lost create acknowledgements with no remote ID, inspect bounded recent remote candidates in memory. Use a supported operation marker/known ID when available; never automatically match by description/time/duration alone.
+- An explicit evidence-backed link records the remote ID and completes the same atomic receipt/cleanup transaction; uncertainty remains unresolved if evidence is insufficient.
+- Explicit resolution that a send did not apply returns a draft to review; a fresh per-entry confirmation is still required. Local SQL cannot establish exactly-once provider writes.
+- Restored older provider-bound drafts require remote reconciliation before any publish, including drafts backed up before a later successful send.
+
+Verification:
+
+- Inject commit-before-disconnect and process-crash boundaries, with and without provider correlation support.
+- Verify no reconciliation action sends a mutation and no ambiguous content match cleans the draft.
+
+### JWD-092 - Guide users through Needs checking recovery
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-091, JWD-065
+- Requirements: FR-040, FR-041, FR-037, NFR-006
+- Surface: Desktop: Pending changes -> Needs checking -> Check publication
+- Deliverable: A guided native-backed comparison screen for uncertain sends, separate from remote-edit conflict resolution.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Show retained local work, target account, known IDs and safe outcome evidence beside temporarily fetched recent Jira entries.
+- Let the user select a supported matching remote record or keep the case unresolved; require explicit evidence/decision before marking not applied.
+- Linking confirmed work saves a minimal receipt and removes completed payloads; it never publishes or counts local and remote candidates twice.
+- Keep unresolved amounts separate from verified combined totals and clearly label their uncertainty; no automatic resend button path.
+- After explicit resolution to an unsent draft, require normal per-entry confirmation before publishing.
+
+Verification:
+
+- Use the Windows UI for lost create/update/delete acknowledgements, no-ID matches, cancellation and unavailable Jira.
+- Restart in Needs checking and verify the draft survives without network writes.
+
+### JWD-015 - Walk through first Jira publication and recovery
+
+- Release / kind: MVP / test
+- Dependencies: JWD-014, JWD-065, JWD-092, JWD-090
+- Requirements: FR-001, FR-002, FR-003, FR-004, NFR-007, NFR-008, FR-021, FR-022, FR-023, FR-024, FR-025, FR-027, FR-028, FR-029, NFR-009, NFR-010, NFR-013, FR-037, FR-038, FR-040, FR-041, FR-042
+- Surface: Desktop: Setup -> Issues -> Log work
+- Deliverable: Real Windows evidence for two connections, per-entry publication, receipt cleanup, temporary refresh and unknown-outcome recovery.
+- Gate: Owner accepts publication, cleanup and guided recovery before timer expansion.
+
+Acceptance:
+
+- Complete S1/S2/S9 after the accepted offline milestone: verify two synthetic accounts and publish only individually confirmed entries.
+- Inspect confirmed receipt/atomic content cleanup; refresh the new record into memory with one contribution and no historical SQL rows.
+- Drop a response after remote commit; retain Needs checking across restart and resolve through the guided screen without a duplicate send.
+- Exercise cancelled confirmation, changed revision, known rejection, duplicate launch and follow-up refresh failure.
 
 Verification:
 
 - Walk S1/S2/S9 from the specification; use synthetic Jira first.
 - Run the full configured quality gate and attach redacted native evidence.
 
-## 2 - Persistent timer and Windows lifecycle
+## 3 - Persistent timer and Windows lifecycle
 
 ### JWD-016 - Build the persistent Rust timer state machine
 
@@ -614,16 +794,16 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-017, JWD-018
-- Requirements: FR-034
+- Requirements: FR-034, FR-044, FR-042
 - Surface: Windows: Close main window -> system tray -> Show / Quit
 - Deliverable: Main-window close-to-tray behavior and explicit Show/Pause/Resume/Quit actions over the same timer owner.
 - Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- Closing the main window hides it without stopping the timer; reopening cannot create another session.
-- Tray actions respect local locking and expose safe status; notifications contain no unnecessary work content.
-- Explicit Quit handles an active session through review/pause/cancel, persists state and terminates the process cleanly.
+- Closing main hides to tray without stopping the timer; Show and duplicate launch focus the existing instance.
+- Tray actions respect locking and expose safe status; no unnecessary work content in notifications.
+- Explicit Quit with an active session offers Save locally and quit, Pause and quit, or Cancel. Failed local save prevents exit and preserves the session; saving makes zero Jira writes.
 
 Verification:
 
@@ -670,13 +850,13 @@ Verification:
 - Walk S3/S4 on the built Windows artifact.
 - Run full quality gate.
 
-## 3 - Pending maintenance, conflicts and transitions
+## 4 - Pending maintenance, conflicts and transitions
 
 ### JWD-026 - Create bulk drafts and publish with bounded per-item outcomes
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-020, JWD-063, JWD-065
-- Requirements: FR-009, NFR-005, FR-024, FR-025, FR-027
+- Requirements: FR-009, NFR-005, FR-024, FR-025, FR-027, FR-041, FR-037
 - Surface: Desktop: Issues > Bulk log
 - Deliverable: Rust bulk operation orchestration and a UI reporting each selected issue outcome.
 - Gate: Standard owner review and required checks.
@@ -686,6 +866,7 @@ Acceptance:
 - Bulk entry creates local drafts with separate trusted targets; it performs zero POSTs until the user publishes selected drafts.
 - At explicit publication at most four writes are in flight globally; serialize estimate-changing writes for the same connection/issue.
 - Do not replay confirmed items; distinguish known rejections from unknown outcomes and preserve each result after restart.
+- Require individual confirmation for every selected entry and every retry; a blanket bulk confirmation cannot authorize writes.
 
 Verification:
 
@@ -696,7 +877,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-020
-- Requirements: FR-010, FR-027
+- Requirements: FR-010, FR-027, FR-041, FR-037
 - Surface: Desktop: Issue inspector > Status
 - Deliverable: Rust transition discovery/execution and searchable UI destinations.
 - Gate: Standard owner review and required checks.
@@ -706,40 +887,20 @@ Acceptance:
 - Display only the current Jira-offered transitions for the selected connection and issue.
 - A status transition is a distinct explicit online action, outside the worklog Publish queue; show destination before execution.
 - Retain typed confirmed/rejected/unknown outcomes and refresh the same connection after success.
+- Use a separate per-issue confirmation for this explicit status action; never include it implicitly in a worklog Publish.
 
 Verification:
 
 - Exercise transitions with duplicate names, changed permissions and lost response.
 - Check subsequent reopen uses fresh Jira options.
 
-### JWD-066 - Import provider worklogs into the unified local ledger
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-020, JWD-011, JWD-063
-- Requirements: FR-004, FR-027, FR-036
-- Surface: Desktop: Issue inspector -> Logged time -> Refresh
-- Deliverable: Idempotent per-item import with remote baselines, account-scoped IDs and publication-receipt matching.
-- Gate: Standard owner review and required checks.
-
-Acceptance:
-
-- Inspect existing Jira worklogs, including records created outside this app, through the same ledger.
-- Repeated refresh merges a published receipt rather than creating another local entry.
-- New remote content updates clean snapshots; pending local changes remain intact with remote differences retained.
-- Only worklogs belonging to the verified connection user enter personal totals. The all-author issue inspector retains other authors as read-only snapshots outside the counted personal ledger.
-
-Verification:
-
-- Run import/deduplication tests for two accounts with identical remote IDs.
-- Refresh an externally edited worklog in the native inspector.
-
 ### JWD-067 - Preflight pending changes against remote baselines
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-066
-- Requirements: FR-026, FR-030, NFR-005
+- Dependencies: JWD-066, JWD-092, JWD-020
+- Requirements: FR-026, FR-030, NFR-005, FR-041, FR-037
 - Surface: internal
-- Deliverable: Rust comparison/preflight and pending-operation contracts shared by edit/delete/split publishers.
+- Deliverable: Fresh provider comparison and active pending-change baselines without maintaining a durable remote history mirror.
 - Wired by: JWD-068
 - Gate: Standard owner review and required checks.
 
@@ -758,7 +919,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-020, JWD-067
-- Requirements: FR-005, NFR-005, FR-026, FR-030
+- Requirements: FR-005, NFR-005, FR-026, FR-030, FR-041, FR-037
 - Surface: Desktop: Worklog details > Edit
 - Deliverable: Local edit staging plus provider update execution through the shared publishing flow.
 - Gate: Standard owner review and required checks.
@@ -768,6 +929,7 @@ Acceptance:
 - Save edit changes only the local working copy and keeps its original provider baseline; show a pending-update badge.
 - Explicit publication checks the latest available remote snapshot; detected conflicts prevent that update until resolved.
 - At send time use fresh Jira totals for the reference remaining-estimate formula; unknown PUT remains unresolved and cannot be blindly retried.
+- Stage from an on-demand remote record; persist only the active change/base. Confirmed publication removes completed payloads and leaves a minimal receipt.
 
 Verification:
 
@@ -778,16 +940,17 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-021
-- Requirements: FR-006, NFR-005, NFR-006, FR-026
+- Requirements: FR-006, NFR-005, NFR-006, FR-026, FR-041, FR-037
 - Surface: Desktop: Worklog details > Delete and Undo
 - Deliverable: Focus-managed deletion review with pending-delete cancellation and explicit post-publication recreation.
 - Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- Confirm deletion marks a published worklog pending-delete without a remote call; undo before publication cancels that pending deletion.
-- Applying a reviewed delete uses preflight/estimate rules; undo after confirmed deletion creates a draft recreation requiring explicit publication and a new remote ID.
-- Delete/recreation uncertainty remains in the durable journal; never assert restoration of the original remote ID.
+- Staging deletion persists only its unresolved payload/base and makes no provider call; undo before send cancels that pending change.
+- A separate entry confirmation and fresh preflight precede deletion. After durable confirmation remove full operation/worklog content.
+- Post-delete recreation requires a new local draft and later per-entry confirmation. Any deleted-content Undo buffer is transient, explicitly time/session limited and cleared on lock/quit; restart cannot promise recreation from a minimal receipt.
+- Retain uncertain delete/recreation payloads as Needs checking. Do not infer remote deletion solely from a permission-dependent missing record.
 
 Verification:
 
@@ -798,7 +961,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-021
-- Requirements: FR-007, FR-024, FR-025
+- Requirements: FR-007, FR-024, FR-025, FR-041, FR-037
 - Surface: Desktop: Worklog details > Duplicate
 - Deliverable: Duplicate into a new editable local draft while preserving the source worklog.
 - Gate: Standard owner review and required checks.
@@ -818,7 +981,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-021
-- Requirements: FR-008, NFR-005, FR-026, FR-030
+- Requirements: FR-008, NFR-005, FR-026, FR-030, FR-041, FR-037
 - Surface: internal
 - Deliverable: A Rust split coordinator preserving the original ID and persisting known new IDs and unknown steps.
 - Wired by: JWD-025
@@ -829,6 +992,7 @@ Acceptance:
 - Validate two positive parts summing to the source and persist a pending split group without calling Jira.
 - At explicit publication preflight the original, create the second part, then update the original while leaving estimates unchanged and retaining its remote ID.
 - Persist per-step results; unknown steps block repeat split/compensation until reviewed. Local SQL transactions never imply remote atomicity.
+- Obtain separate confirmations for both affected result entries before the first split request. Keep known IDs and unfinished/unknown payloads for a partial group; never automatically replay or compensate.
 
 Verification:
 
@@ -839,7 +1003,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-024
-- Requirements: FR-008, NFR-005, FR-026, FR-030
+- Requirements: FR-008, NFR-005, FR-026, FR-030, FR-041, FR-037
 - Surface: Desktop: Worklog details > Split and operation review
 - Deliverable: A split review form showing the two parts and explicit reconciliation states.
 - Gate: Standard owner review and required checks.
@@ -849,6 +1013,7 @@ Acceptance:
 - The form previews both parts and saves a pending split for review without network mutation.
 - Publish review identifies the split as an ordered group; stale source revisions/invalid totals are rejected in Rust.
 - After partial/unknown publication show known IDs and reconciliation guidance; reopening uses durable operation details.
+- Review each resulting entry separately before authorizing the group; cancellation before full approval sends neither step.
 
 Verification:
 
@@ -859,7 +1024,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-021, JWD-067, JWD-065
-- Requirements: FR-030
+- Requirements: FR-030, FR-041, FR-037
 - Surface: Desktop: Pending changes -> Conflict -> Compare and resolve
 - Deliverable: User-facing comparison and explicit per-entry resolution, followed by a fresh publication review.
 - Gate: Standard owner review and required checks.
@@ -879,7 +1044,7 @@ Verification:
 
 - Release / kind: MVP / test
 - Dependencies: JWD-022, JWD-023, JWD-025, JWD-026, JWD-027, JWD-068
-- Requirements: FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, NFR-007, FR-026, FR-030
+- Requirements: FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, NFR-007, FR-026, FR-030, FR-041, FR-037
 - Surface: Desktop: worklog maintenance and operation review
 - Deliverable: Phase 3 evidence covering S5 and all mutation recovery paths.
 - Gate: Owner accepts mutation and reconciliation behavior before summary rollout.
@@ -895,45 +1060,25 @@ Verification:
 - Walk S5 using a synthetic Jira server; separately authorize live sandbox mutation checks.
 - Run full quality gate.
 
-## 4 - Unified Summary and export
+## 5 - On-demand Summary and export
 
-### JWD-029 - Implement timezone ranges and period metrics in Rust
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-028
-- Requirements: FR-013
-- Surface: internal
-- Deliverable: Pure range/date-key/metric/streak rules with IANA timezone and DST fixtures.
-- Wired by: JWD-031
-- Gate: Standard owner review and required checks.
-
-Acceptance:
-
-- Monday-Sunday, month and normalized custom ranges include the correct local dates.
-- Average is per logged day; on-target uses 90 percent of target and all selected weekdays including future dates.
-- Grid and CSV selection share the same range; timezone/DST boundaries match the characterized cases.
-
-Verification:
-
-- Run fixture parity tests for Asia/Colombo and America/New_York DST boundaries.
-- Compare Rust outputs to documented expected results, not browser calls.
-
-### JWD-030 - Synchronize complete account-scoped worklog months
+### JWD-030 - Load complete requested history ranges on demand
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-007, JWD-008, JWD-028, JWD-066
-- Requirements: NFR-004, FR-013, FR-020, FR-027, FR-036, NFR-013
+- Requirements: NFR-004, FR-013, FR-020, FR-027, NFR-013, FR-038, FR-039, NFR-015
 - Surface: internal
-- Deliverable: Rust month loading with cursor/offset integrity, author filtering, completeness markers and generation-safe invalidation.
+- Deliverable: Rust range/month loading into bounded session memory with complete coverage, progress, last-refresh time and generation-safe invalidation.
 - Wired by: JWD-031
 - Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- Import complete worklog collections per connection/month through the shared ledger importer; never overwrite a pending local revision.
-- Bound global reads and per-connection month loading; mark complete only after all required requests succeed.
-- Match publication receipts to imports, keep remote-author identity, and prevent stale/disconnected-generation writes.
-- Preserve current-user author filtering for personal Summary; issue-wide/all-author totals stay in explicitly labelled inspection/report scopes.
+- Load only requested report/heatmap ranges on opening a report, explicit refresh, or affected confirmed publication; there is no periodic/tray background Jira polling.
+- Use complete pagination, verified-user filtering, at most four global reads and one month at a time; only all-success requested coverage enables combined totals.
+- Keep remote worklog content and month completeness exclusively in session memory. Bound large custom ranges with progress/cancellation or explicit incomplete results instead of silently truncating.
+- On Jira unavailability or incomplete requested coverage, present local-only totals with the exact unavailable scope and last-success time, without a misleading complete Jira zero.
+- Lock/disconnect/erase/quit clear the affected transient data and prevent late worker repopulation. A normal refresh updates or removes clean remote records from the in-memory view without touching active local changes.
 
 Verification:
 
@@ -943,17 +1088,19 @@ Verification:
 ### JWD-031 - Display selected-period Summary metrics and list
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-029, JWD-030
-- Requirements: FR-013, FR-014, NFR-004, NFR-006, FR-036
+- Dependencies: JWD-029, JWD-030, JWD-088
+- Requirements: FR-013, FR-014, NFR-004, NFR-006, FR-039, FR-038, FR-040, NFR-014, NFR-015
 - Surface: Desktop: Summary > List
-- Deliverable: Summary presets/custom range, scoped metrics/list and honest load/error/retry behavior.
+- Deliverable: React Summary combining durable unpublished work and on-demand in-memory Jira records, with explicit scope/completeness and last-refresh state.
 - Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- Rust supplies selected-period metrics/list over the local ledger, counting linked publication/import records once.
-- Expose local drafts, pending edits/deletes, conflicts, cached/stale data and incomplete provider ranges with clear scope filters.
-- Offline local records remain reviewable; retry/refresh preserves input focus and never publishes changes.
+- Rust merges local-only/unpublished work with verified-user remote records by trusted connection/remote identity, using active pending overlays once and never counting receipt rows as work.
+- Unknown creates without a reliable remote match remain separately labelled Needs checking; their minutes are not silently added to verified combined totals.
+- Show complete combined totals only for successfully fetched coverage. Jira failure/offline mode shows Local entries only; Jira history unavailable, with unpublished/local-only entries still usable.
+- Preserve focus while loading, filtering and retrying; refresh makes zero mutations. Existing Jira edits/deletions appear on the next successful on-demand read.
+- Record representative production UI/resource measurements; no full ledger is repeatedly copied through IPC for display ticks.
 
 Verification:
 
@@ -964,7 +1111,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-014, FR-004, FR-036
+- Requirements: FR-014, FR-004
 - Surface: Desktop: Summary > Week
 - Deliverable: A keyboard-accessible seven-local-date worklog grid using Rust-provided dates and totals.
 - Gate: Standard owner review and required checks.
@@ -985,7 +1132,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-014, FR-036
+- Requirements: FR-014
 - Surface: Desktop: Summary > Projects
 - Deliverable: A project grouping view driven by Rust aggregation and shared range selection.
 - Gate: Standard owner review and required checks.
@@ -1006,7 +1153,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-015, FR-036
+- Requirements: FR-015
 - Surface: Desktop: Summary > Heatmap
 - Deliverable: A three-month heatmap using Rust day summaries, target thresholds and distinct-issue counts.
 - Gate: Standard owner review and required checks.
@@ -1017,6 +1164,7 @@ Acceptance:
 - Hours/issue-count modes use the reference thresholds and keyboard-accessible day details.
 - Zero, missing and failed-load states remain distinguishable.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
+- Request the independent heatmap window on demand into bounded memory; do not turn navigation into persistent history import or background polling.
 
 Verification:
 
@@ -1027,7 +1175,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-015, FR-036
+- Requirements: FR-015
 - Surface: Desktop: Summary > Report
 - Deliverable: Estimate report with explicit distinction between selected-period row membership and Jira-wide issue totals.
 - Gate: Standard owner review and required checks.
@@ -1038,6 +1186,7 @@ Acceptance:
 - Original/spent/remaining fields use Jira issue totals with clear labels.
 - No frontend calculation substitutes selected-period hours for Jira-wide totals.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
+- Provider-wide totals require a successful on-demand read; unavailable totals are labelled unavailable rather than inferred from local drafts.
 
 Verification:
 
@@ -1048,7 +1197,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-016, NFR-003, FR-036
+- Requirements: FR-016, NFR-003, FR-039
 - Surface: Desktop: Summary > Export CSV
 - Deliverable: Rust CSV serialization and a user-selected native save flow.
 - Gate: Standard owner review and required checks.
@@ -1059,6 +1208,8 @@ Acceptance:
 - CSV spreadsheet-formula handling is explicit and tested; cancellation writes no file.
 - The frontend cannot request arbitrary filesystem paths or write arbitrary content.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
+- Offer explicitly labelled local-only export when Jira coverage is unavailable. Scope/state/source fields and filename distinguish it from a complete combined export; exclude unresolved amounts from verified totals or label them explicitly.
+- CSV is an intentional user-directed persistent export and may include fetched history; this does not authorize SQL caching or automatic backup of that history.
 
 Verification:
 
@@ -1069,7 +1220,7 @@ Verification:
 
 - Release / kind: MVP / test
 - Dependencies: JWD-032, JWD-033, JWD-034, JWD-035, JWD-036
-- Requirements: FR-013, FR-014, FR-015, FR-016, NFR-007, FR-036
+- Requirements: FR-013, FR-014, FR-015, FR-016, NFR-007, FR-038, FR-039, NFR-015
 - Surface: Desktop: Summary and saved CSV
 - Deliverable: Phase 4 evidence for S6 using real date controls, view switching and exported files.
 - Gate: Owner accepts metrics/scoping and actual export behavior.
@@ -1080,13 +1231,14 @@ Acceptance:
 - List/grid/create/maintenance remain connected and keyboard usable.
 - CSV is opened and inspected as a real saved artifact.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
+- Walk online combined reports, offline local-only reports/CSV, remote edits/deletions, partial coverage and unknown identities without permanent history rows.
 
 Verification:
 
 - Walk S6 on the native artifact, including partial-load recovery.
 - Run full quality gate and record the exported file checksum.
 
-## 5 - Personal tools, encrypted backups and lifecycle
+## 6 - Personal tools, backups and data lifecycle
 
 ### JWD-038 - Persist and edit per-issue notes
 
@@ -1214,21 +1366,25 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-069
-- Requirements: FR-031, NFR-008, NFR-012
+- Requirements: FR-031, NFR-008, NFR-012, FR-043, FR-037, FR-038
 - Surface: Desktop: Settings -> Backups -> Automatic local backups
-- Deliverable: Consistent local snapshots encrypted with a device/profile key protected by the OS credential adapter.
+- Deliverable: Encrypted automatic local recovery snapshots with daily default, configurable frequency including Never, and configurable retention defaulting to three successful backups.
 - Gate: Standard owner review and required checks.
 
 Acceptance:
 
-- Automatic snapshots run without repeated password prompts and expose last-success/error state.
-- Use bounded retention and atomic completed-file replacement; a failed new snapshot cannot remove the last good backup.
-- No connection token, plaintext backup artifact or key material is stored in the backup payload; document device-key recovery limits.
+- Default to Daily after local changes and retain the latest three successful automatic backups. Users can change both frequency and retention; frequency includes Never.
+- Never disables automatic backup creation without disabling manual encrypted export or silently deleting existing backups.
+- Persist scheduling/preferences locally; while running, expose last-success/error/disabled status and handle missed due work on reopening without adding a Windows service.
+- Take a consistent local snapshot of unpublished work, active unresolved payloads, receipts and local tools; exclude transient Jira history, secrets, plaintext backup artifacts and device keys.
+- Only prune old owned automatic snapshots after a new encrypted snapshot completes successfully. Never delete manual exports; failed output/key retrieval preserves the last good copies.
+- Disclose device-key recovery limits and that older encrypted snapshots can retain draft content until retention rotates them, even after active-database publication cleanup.
+- Serialize only allowed logical records from a consistent snapshot; raw free-page/WAL remnants of completed payloads cannot enter a new backup. Prove exclusion with synthetic marker data without leaving plaintext artifacts.
 
 Verification:
 
 - Exercise backup status, disk-full, locked-key and interrupted-write scenarios.
-- Restore a synthetic local snapshot and verify ledger/journal consistency.
+- Decrypt/inspect a synthetic snapshot through the established-library integration harness; verify durable local records and absence of transient history. Native restore UI is accepted in JWD-072.
 
 ### JWD-071 - Export password-protected portable backups
 
@@ -1244,6 +1400,7 @@ Acceptance:
 - Confirm a user-chosen backup password for export; never persist/log it or send it to a provider.
 - Include local data, pending changes and publication references; exclude connection tokens, OS keys and app-unlock material.
 - Show success only after encryption finalization and durable file completion; cancelled/failed exports leave no successful-looking artifact.
+- Manual export remains available with automatic frequency Never and excludes memory-only Jira history. Older exported drafts are not evidence that their remote work was never published.
 
 Verification:
 
@@ -1264,6 +1421,8 @@ Acceptance:
 - Wrong password, corrupt payload, invalid references, traversal and unsupported schemas cannot change the live workspace.
 - Take an encrypted recovery snapshot before replacement; preserve data if restore is interrupted.
 - Restore connections as disconnected; require identity-matched reconnection and fresh preflight. Preserve unknown operations without replay, and never resume a restored timer silently.
+- Never is not silently overridden: offer an explicitly approved one-off encrypted recovery copy before replacement, or cancel safely if no approved recovery point is available.
+- Restore provider-bound pending drafts into a held Needs checking state until remote reconciliation, including apparently unsent drafts from a snapshot predating later publication.
 
 Verification:
 
@@ -1281,9 +1440,9 @@ Verification:
 
 Acceptance:
 
-- Disconnect deletes only that connection token, advances its generation, and retains clearly marked local drafts/history and other connections.
-- Explain pending/unknown operations before removal; do not retarget saved worklogs to another account or delete remote records.
-- Explicit local erasure handles the selected owned data/backups/keys according to BACKUP_RECOVERY.md, reports partial cleanup, and preserves user-exported files.
+- Disconnect removes only the selected connection token, advances generation, clears its memory-only history, and retains its unpublished work, minimal receipts and other connections.
+- Explain pending/Needs checking operations before removal; never retarget saved changes to another identity or delete remote records.
+- Explicit local erasure handles owned data/backups/keys according to BACKUP_RECOVERY, reports partial cleanup, and preserves manual backup/CSV/notes exports.
 
 Verification:
 
@@ -1330,7 +1489,28 @@ Verification:
 - Walk S7/S8 in the built Windows app.
 - Run full quality gate and sanitized file checks.
 
-## 6 - Public Windows release readiness
+## 7 - Public Windows release readiness
+
+### JWD-073 - Clarify authentication applicability for the standalone desktop release
+
+- Release / kind: MVP / spike
+- Dependencies: None
+- Requirements: FR-001, NFR-010, NFR-011
+- Surface: Public Jira connector feasibility evidence
+- Deliverable: Dated primary-source assessment of API-token guidance for an independently distributed desktop client using device-local credentials and direct Jira HTTPS.
+- Gate: Before public Jira distribution, owner reviews the applicability evidence and resolves remaining release risk. A provider prohibition requires a new owner decision; it cannot be silently waived or replaced with OAuth.
+
+Acceptance:
+
+- Distinguish Marketplace listing requirements, broader REST authentication guidance, and unconfirmed applicability to this exact local desktop model; do not declare either vendor approval or a proven prohibition without evidence.
+- Document direct tenant/scoped-token endpoint modes, identity verification, expiry and reconnect behavior without real credentials.
+- Keep API-token authentication as the MVP plan; unresolved applicability is a public-release decision, not a claim that Rust/Tauri or local development is blocked.
+- Record supported, unsupported or unresolved evidence and the owner release disposition. Do not introduce OAuth, a hosted helper, Marketplace registration or provider contact without authorization.
+
+Verification:
+
+- Review current primary Atlassian documentation and seek provider clarification through owner-authorized channels if needed.
+- Use synthetic transport fixtures for URL/auth contracts; live sandbox verification remains separately authorized.
 
 ### JWD-047 - Review dependency licenses and desktop trust boundaries
 
@@ -1366,6 +1546,7 @@ Acceptance:
 - Upgrade a prior synthetic schema without losing the profile, local drafts, remote receipts, pending operations, notes, templates or timer.
 - Rehearse wrong-password/corrupt/newer-schema backup rejection and interrupted restore without changing the live workspace.
 - Restore on a clean Windows profile, reconnect accounts separately, and preflight restored work without automatic publication.
+- Restore a backup containing a draft that was published after the snapshot; reconciliation and fresh per-entry confirmation must prevent silent replay.
 
 Verification:
 
@@ -1375,7 +1556,7 @@ Verification:
 ### JWD-049 - Prepare and install a Windows NSIS candidate
 
 - Release / kind: MVP / release
-- Dependencies: JWD-047, JWD-048
+- Dependencies: JWD-047, JWD-048, JWD-073
 - Requirements: NFR-002, NFR-007, NFR-011
 - Surface: Windows: NSIS installer and installed application
 - Deliverable: Product icon/identifier, NSIS configuration and clean-machine install/upgrade/uninstall evidence.
@@ -1386,6 +1567,7 @@ Acceptance:
 - Bundling is explicitly enabled only after readiness and packaging review.
 - A clean Windows machine launches the installed app and handles WebView2 prerequisites.
 - Signing/public update channels remain gated; uninstall data behavior is explicit.
+- Update the packaging command/configuration deliberately to produce NSIS; the starter desktop:build --no-bundle command alone cannot produce installer evidence.
 
 Verification:
 
@@ -1396,16 +1578,16 @@ Verification:
 
 - Release / kind: MVP / test
 - Dependencies: JWD-049
-- Requirements: NFR-004, NFR-005, NFR-006, NFR-007, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, FR-036, NFR-010, NFR-011, NFR-012, NFR-013
+- Requirements: NFR-004, NFR-005, NFR-006, NFR-007, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, NFR-010, NFR-011, NFR-012, NFR-013, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-045, NFR-014, NFR-015
 - Surface: Windows release candidate and authorized Jira sandbox
 - Deliverable: Scenario-complete native acceptance and separately authorized live Jira compatibility evidence.
 - Gate: Unverified live compatibility cannot be declared PASS or silently waived.
 
 Acceptance:
 
-- Exercise all S0-S9 on the native artifact, including timeout/reconciliation and permission failures.
-- Live writes use an owner-selected disposable Jira sandbox only with explicit test authorization.
-- No test-only webview automation backend ships in the production artifact.
+- Exercise S0-S11 on the native artifact, including per-entry confirmations, memory-only history, local-only CSV, receipt cleanup, Needs checking, Never/daily/three-backup settings, and Quit choices.
+- Live writes use an owner-selected disposable Jira sandbox only with explicit test authorization; any exception needs a release decision.
+- No test-only webview automation backend ships in production; record actual resource measurements and disposition of unmet performance targets.
 
 Verification:
 
@@ -1432,7 +1614,7 @@ Verification:
 - Walk the complete installed-app journey from an empty profile.
 - Run all configured quality checks, verify archive contents and record artifact checksums.
 
-## 7 - Optional desktop and authentication expansion
+## 8 - Optional desktop and authentication expansion
 
 ### JWD-052 - Gate any optional automatic publication proposal
 
@@ -1554,7 +1736,7 @@ Verification:
 - Run the agreed optional scenarios and platform gates.
 - Update requirements, compatibility matrix and release notes together.
 
-## 8 - Android application (later)
+## 9 - Android application (later)
 
 ### JWD-075 - Prove the Android target and native adapter boundaries
 
@@ -1620,7 +1802,7 @@ Verification:
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-077, JWD-065, JWD-068
-- Requirements: LFR-006, FR-025, FR-026, FR-027, FR-030
+- Requirements: LFR-006, FR-025, FR-026, FR-027, FR-030, FR-037, FR-038, FR-039, FR-040, FR-041
 - Surface: Android: Connections -> Work -> Pending changes
 - Deliverable: Mobile connection, issue lookup and pending-change/conflict review through existing Rust provider contracts.
 - Gate: Standard owner review and required checks.
@@ -1630,6 +1812,7 @@ Acceptance:
 - Connect multiple verified accounts with the authentication modes approved for this release.
 - Review and publish selected work; editing/importing never silently sends mutations.
 - Resolve conflicts and unknown outcomes with the same service semantics and separate per-device local state.
+- Preserve per-entry confirmations, confirmed-payload cleanup/minimal receipts, Needs checking recovery and on-demand memory-only history with labelled offline local-only reporting.
 
 Verification:
 
@@ -1676,7 +1859,7 @@ Verification:
 - Use a clean Android install for the full scenario walkthrough and upgrade/restore rehearsal.
 - Record artifact hashes, target versions and actual PASS/FAIL/NOT RUN.
 
-## 9 - iOS application (later)
+## 10 - iOS application (later)
 
 ### JWD-081 - Prove the iOS target and native adapter boundaries
 
@@ -1742,7 +1925,7 @@ Verification:
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-083, JWD-065, JWD-068
-- Requirements: LFR-007, FR-025, FR-026, FR-027, FR-030
+- Requirements: LFR-007, FR-025, FR-026, FR-027, FR-030, FR-037, FR-038, FR-039, FR-040, FR-041
 - Surface: iOS: Connections -> Work -> Pending changes
 - Deliverable: Mobile connection, issue lookup and pending-change/conflict review through existing Rust provider contracts.
 - Gate: Standard owner review and required checks.
@@ -1752,6 +1935,7 @@ Acceptance:
 - Connect multiple verified accounts with the authentication modes approved for this release.
 - Review and publish selected work; editing/importing never silently sends mutations.
 - Resolve conflicts and unknown outcomes with the same service semantics and separate per-device local state.
+- Preserve per-entry confirmations, confirmed-payload cleanup/minimal receipts, Needs checking recovery and on-demand memory-only history with labelled offline local-only reporting.
 
 Verification:
 

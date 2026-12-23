@@ -1,43 +1,50 @@
 # Provider integration API
 
-Status: planned Rust contract, implemented by JWD-059 and the Jira tasks. There is no working adapter registry/client yet. New integrations ship as bundled Rust code in app updates. No runtime plugin loader or generic user-configured HTTP mapper is planned.
+Planned Rust contract, implemented by JWD-059 and adapter tasks. Adapters ship in application updates. No runtime plugin loader, generic HTTP mapper or application HTTP server is planned.
 
-## Two interfaces
+## Separate application and provider interfaces
 
-The application API is typed IPC from the presentation layer into Rust use cases. The provider API is a Rust interface used by those use cases to communicate with external services. An API layer does not imply an HTTP server. Core worklog rules operate on neutral entities and never construct Jira URLs/JQL/ADF or inspect raw provider JSON.
+Typed IPC invokes native use cases; provider traits translate those use cases into real service operations. Neutral core rules never construct Jira URLs/JQL/ADF or inspect raw provider JSON. Rust resolves trusted profile/connection ownership and retrieves native OS-held credentials.
 
-## Neutral contract
-
-| Operation | Contract |
+| Provider operation | Contract |
 | --- | --- |
-| describe capabilities | Stable provider key and version; identity, read, create/update/delete worklog support; optional estimates, transitions, query/search and conditional revisions |
-| verify connection | Input credentials transiently, verify remote identity/resource, return safe account metadata and supported capabilities; secret persistence is separate |
-| search/find work items | Typed provider-independent references, paging/completeness and query validation; missing capability is explicit |
-| list worklogs / refresh record | Complete collection or typed incomplete result; stable connection-scoped IDs, authors, normalized content and provider version when available |
-| preflight change | Fetch latest supported state, compare to baseline and optional conditional version; report conflict or missing conditional-write support |
-| publish create/update/delete | Execute only reviewed native intents; return confirmed receipt, known rejection or outcome unknown, including known IDs |
-| optional transition/estimate | Expose real provider capabilities; preserve Jira-specific policies inside its adapter rather than requiring every provider to mimic Jira |
+| Capabilities | Stable provider/version and supported identity, read/write, estimates/transitions/query/conditional revision/correlation features |
+| Verify connection | Transient input credentials -> verified safe remote identity/resource/capabilities; persistence is separate |
+| Find/search items | Connection-scoped neutral references, validated queries and complete or explicitly incomplete paging |
+| Read worklogs / current record | Bounded complete requested scope or typed incomplete result; remote ID, author and supported version; session memory only |
+| Preflight change | Fresh remote representation compared with the deliberately staged base; unsupported conditional write is explicit |
+| Execute confirmed mutation | Exactly the authorized entry/attempt/target; confirmed receipt, known rejection or unknown outcome with known IDs |
+| Reconciliation evidence | Known-ID lookup or supported operation marker when available; bounded candidate inspection with uncertainty represented explicitly |
+| Optional estimate/transition | Real provider capabilities; Jira-specific estimate/workflow policies remain inside the adapter |
 
-Application-owned split orchestration uses supported provider mutations and journals each step; providers can explicitly reject unsupported operations. Transport pagination/retry bounds remain centrally reviewed. A provider without a worklog write API may be read-only or unsupported for publishing; do not simulate successful writes. Transport status alone does not prove mutation outcome.
+A second non-Jira fake tests neutral contracts but is not exposed as a working product connector. Do not claim a real provider offers idempotency, searchable operation properties or conditional writes without verified support. Lack of correlation support must remain usable through explicit guided/manual reconciliation, not fabricated matching.
 
-## Required identity and safety
+## Identity, writes and recovery
 
-Keep remote-author identity and distinguish personal-user collections from all-author inspection. Only verified-user worklogs enter personal totals. Detect duplicate connections for the same profile/provider/resource/verified user.
+Use ProfileId, ConnectionId, LocalWorklogId, entry revision, operation/attempt IDs and opaque connection-scoped remote IDs. A display key or renderer-selected account never grants token access. Enforce one target per entry and duplicate-connection detection for the same verified resource/user.
 
-Use `ProfileId`, `ConnectionId`, `LocalWorklogId`, `ExternalWorkItemRef` and opaque external worklog IDs. Display keys are never global IDs. A connection selects a registered provider and a reviewed endpoint/auth mode; the renderer cannot supply an arbitrary URL, header, request body or credential lookup key.
+Each entry/retry needs its own final confirmation. The application atomically claims the entry/revision and journals the exact request before send. No automatic mutation replay, including known rate-limit rejection. Read retries retain bounded policy. A timeout, drop, crash or cancellation after send can leave Needs checking; preserve necessary payload/IDs. Readback failure does not revoke durable confirmed success.
 
-Verify ownership and local revision, enforce the one-target constraint and check connection generation. Credentials are retrieved in native code per connection and redacted from errors/events. Bound response size, pagination, retries and global concurrency; serialize same-connection/issue estimate writes. Cancellation after send can still yield an unknown outcome. There is no exactly-once guarantee.
+After confirmation, the application owns the atomic minimal-receipt/associations plus completed-payload cleanup transaction. Provider adapters return normalized outcomes; they never maintain an independent durable history cache.
+
+Application split orchestration requires both affected entry approvals before the first ordered request, creates the second part then updates the original, and retains known IDs/unfinished recovery payloads. No remote atomicity or automatic compensating deletion is claimed. Same-connection/issue estimate-changing writes are serialized within global concurrency limits.
+
+Only verified-user worklogs contribute to personal totals; other authors in issue inspection remain read-only memory data. Reconciliation never automatically identifies entries by description/duration/time similarity or equates permission failure with absence.
+
+## Read and persistence policy
+
+Read existing history only for report opening, explicit refresh, affected confirmed publication or user-directed reconciliation. No periodic/tray polling. Bound body/pages/concurrency/memory, preserve last-refresh time and source/range completeness. Clear memory on lock/disconnect/erase/quit and reject late-generation results.
+
+Passive history fetches create no durable historical worklog/snapshot/month-cache rows or automatic backup content. Explicit staging may preserve only a selected active base/desired change until resolution. User-directed CSV can export fetched content intentionally.
 
 ## Adding a connector
 
-1. Record the real provider's supported operations, official API/authentication terms, permissions, ID formats, pagination, limits and error semantics in an ADR/source inventory.
-2. Implement the contract in a separate adapter module/crate, plus native credential/endpoint policy. Add no provider-specific fields to core entities unless a demonstrated shared requirement warrants it.
-3. Pass the shared synthetic contract suite and provider tests: colliding IDs, incomplete pages, permission/rate-limit failures, commit-before-disconnect, unsupported capability, remote edit/deletion and credential rotation.
-4. Register the bundled adapter and capability-driven connection/selection UI through a named task. Exercise it through the actual local-save/review/publish surface; do not claim integration from unit tests alone.
-5. Update contracts, security/privacy, THIRD_PARTY, release compatibility and evidence. Ship only after owner review in an app update.
+1. Record official operations, authentication/distribution applicability, permissions, IDs, pagination, limits and outcomes in an ADR/source inventory.
+2. Implement the neutral contract and native endpoint/secret policy in a cohesive adapter. Add shared core fields only for demonstrated shared requirements.
+3. Pass synthetic contract cases: colliding IDs, incomplete pages, unsupported capabilities/correlation, known rejection, commit-before-disconnect, remote edits/deletions and rotation.
+4. Register capability-aware UI through a named task. Exercise local Save, separate per-entry Publish, receipt cleanup/readback and guided recovery through native entry points.
+5. Update security, THIRD_PARTY, compatibility and evidence before an approved application update.
 
-JWD-059 uses a second non-Jira fake provider in tests to demonstrate core independence; that fake is not offered as a working product integration.
+## Jira deployment
 
-## First provider
-
-Jira Cloud preserves the reference email/API-token connection and worklog/query/estimate/transition semantics. Validate direct tenant versus scoped-token gateway modes in JWD-073; no arbitrary proxy or generic gateway fallback. Browser OAuth is LATER. Current public-distribution compatibility is unresolved; see [release gates](RELEASE.md) and [research](RESEARCH_NOTES.md).
+Jira is optional in the local app and uses email/API tokens initially. This independent desktop tool is not planned for Marketplace distribution. JWD-073 independently assesses broader token-guidance applicability and endpoint/expiry behavior before public release; it does not block native/offline development or silently mandate OAuth/hosting. No provider approval/prohibition is inferred without evidence. See [research](RESEARCH_NOTES.md) and [release](RELEASE.md).

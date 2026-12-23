@@ -1,33 +1,46 @@
 # Test strategy
 
-## Existing baseline checks
+## Current baseline and limitations
 
-`bun run check` runs the project/history/roadmap validators, Python tooling tests, seven frontend IPC contract tests and strict TypeScript/Vite build. `python tools/check_repository.py . --brownfield` checks structure. Historical comparison uses `--previous-plan docs/history/2026-12-23-initial-TASKS.json --allow-project-rename`. The explicit rename allowance never permits task-prefix/history changes. See actual [revision verification](evidence/REQUIREMENTS_REVISION_VERIFICATION.md).
+The only product-adjacent tests are seven bootstrap IPC contract tests; no worklog/provider/backup implementation or native runtime acceptance exists. bun run check runs plan/project/roadmap checks, Python tooling tests, IPC tests and strict TypeScript/Vite build. React conversion and native checks remain future tasks.
 
-No worklog/provider/backup product tests exist yet because those features are unimplemented. Rust/MSVC readiness and Cargo.lock remain JWD-001. A browser build or mocked IPC test cannot prove a native application works.
+Use python tools/check_repository.py . --brownfield with --previous-plan docs/history/2026-12-23-pre-critique-TASKS.json for this revision. The initial pre-rename snapshot instead needs --allow-project-rename. See [actual revision evidence](evidence/CRITIQUE_REVISION_VERIFICATION.md); structural validation does not establish application correctness.
 
-## Required levels and scenarios
+## Required verification
 
-| Level | Required evidence |
+| Layer | Evidence |
 | --- | --- |
-| Pure Rust | Neutral entities, one-target constraint, validation, revisions, ranges, estimate rules, local/pending state, deduplicated totals and timer/sleep decisions |
-| Provider contract | Same contract suite for Jira and a synthetic non-Jira adapter; capability differences, colliding external IDs, complete paging, bounded retries, commit-before-disconnect and conflicts |
-| Repository integration | Temporary SQLite, profile/connection isolation, migrations, import/receipt matching, dirty refresh, operation outcomes and generation-safe disconnect/erase |
-| Native OS integration | Synthetic credential lifecycle, actual optional verification/lock, file selection, encrypted key access, floating/main/tray events and sleep recovery |
-| Backup/recovery | Established-library round trips; wrong password, truncation/tampering, unavailable key, interrupted output/restore, disk full, last-good retention, schema/path validation, clean-profile restore and excluded tokens |
-| IPC/presentation | Locked-profile authorization, bounds/types, correct selected IDs/revisions, safe errors, focus/keyboard/touch states and honest unsupported/incomplete feedback |
-| Native end-to-end | Real installed/artifact entry points for every phase and the complete parity checklist, zero-provider offline use, two Jira accounts and separate Save/Publish |
-| Provider runtime | Only owner-authorized disposable sandbox data, actual API/token modes, permissions, IDs and estimates; no production data in automated tests |
-| Later mobile | Real Android/iOS artifacts, secure storage/files, suspension/termination/restart, touch/accessibility, backup exchange and independent device state |
+| Pure core | Neutral identities, durations/timezones/ranges, timer decisions, local state and transient-view merge/overlays |
+| Provider | Same contract for Jira-shaped/non-Jira fixtures, paging, read-only retry bounds, unsupported correlation/conditional write, author filtering and ID collisions |
+| SQLite/repository | Migrations, connection isolation, atomic publication claims, minimal receipt plus complete payload cleanup, active pending durability and zero passive-history inserts |
+| Unknown recovery | Create committed without returned ID, edit/delete/split partial results, timeout/drop/crash/cancel after send, supported/manual evidence and no automatic resend |
+| Confirmation/UI | Separate approval for each bulk entry and retry; changed revision/target invalidates approval; both split entries approved before first step; focus-managed keyboard controls |
+| Reports | Complete combined scope, local-only fallback/CSV, last-refresh time, no periodic polling, unknown amounts separate and clean external edits/deletions reflected only on demand |
+| OS/lifecycle | Native credentials/lock, duplicate-launch routing before storage/publishers, main/floating/tray state, sleep decisions and all active-timer Quit outcomes |
+| Backup/recovery | Daily/Never/configurable retention with three-copy default, manual export availability, no transient history/tokens, last-good retention and old-draft reconciliation after restore |
+| Real native E2E | Every phase walkthrough through actual artifact; local milestone accepted before Jira; full canonical reference workflows before public release |
+| Performance | Production Windows startup, idle CPU/RAM, local save/list, large requested ranges and backup bounds with documented hardware/build/dataset and measured budgets |
+| Later mobile | Actual target artifacts, secure storage/files, suspension/restart, touch/accessibility, per-entry publication and independent-device semantics |
 
-Critical regressions: a local save/restore/import makes zero external mutations; a selected Publish cannot send an unselected/stale entry; imported receipts do not double time; account A cannot use B's token; dirty state survives refresh; conflicts stop affected mutations; unknown outcomes never auto-replay; encryption failure cannot destroy live/last-good data; timer resolves on successful LOCAL save and one sleep decision applies once.
+## Essential regressions
 
-Reference compatibility additionally covers repeated/missing pagination cursors, incomplete months, retry limits, mutation versus read retry policy, same-issue estimate ordering, split IDs/partial steps, bulk per-item outcomes, DST/Colombo midnight, CSV formula-leading text, nested focus ownership, disconnected cache labels and generation invalidation.
+- Save/stage/read/reconciliation/restore sends zero mutations. Cancelled, stale or blanket batch approval cannot send.
+- Concurrent callers cannot publish one revision twice; confirmed receipt/cleanup is one recoverable local transaction.
+- Confirmed full content is absent from all active durable worklog/pending/journal tables. Necessary unresolved payloads remain until resolution.
+- Historical data fetched for reports/recovery is absent from SQL/automatic backup, tested with synthetic distinctive marker content. Explicit CSV is the intentional export exception.
+- Lost-create acknowledgement without remote ID does not trigger fuzzy matching or replay. Needs checking survives restart; verified totals never silently double-count unknown candidates.
+- Read retries stay bounded; write rate limiting/transport failures do not trigger automatic retry. Same-issue estimate writes stay ordered.
+- Jira failure/incomplete range gives labelled local-only totals/export; future refresh never writes or erases pending edits.
+- Confirmation followed by failed readback remains success; local receipt/cleanup failure preserves recovery data.
+- Backup Never creates no automatic file; failed new backup never prunes last-good files; retention never deletes manual exports.
+- Restoring a draft backed up before later remote publication cannot auto-send, even if its old snapshot said unsent.
+- Timer local-save failure keeps the app/session during Quit. Save locally and quit never publishes.
+- Cover Colombo midnight, DST, repeated/missing cursors, author/connection collisions, CSV formula-leading values, nested overlay focus and generation races.
 
-## Commands and evidence
+## Commands and phase gates
 
-Frontend/docs: `bun install --frozen-lockfile --ignore-scripts`, `bun run check`, `python tools/check_repository.py . --brownfield`.
+Frontend/docs: bun run check and python tools/check_repository.py . --brownfield. Install only when needed with bun install --frozen-lockfile --ignore-scripts.
 
-After JWD-001: `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `bun run desktop:build`, then the declared real native surface. Add native acceptance tests with the feature that introduces behavior. Do not write tests that merely repeat implementation.
+After native readiness: cargo fmt --all -- --check; cargo test --workspace --locked; cargo clippy --workspace --all-targets --locked -- -D warnings; bun run desktop:build; then the task's actual native surface. JWD-001 owns a real Cargo.lock and verified automatic native CI. Missing tools are BLOCKED/NOT RUN, never PASS.
 
-The existing Actions workflow is docs/frontend only. Native readiness is manual and deliberately blocked without Cargo.lock; JWD-001 must activate verified automatic native gates. Hosted CI has not run. Each record lists command/environment/observed output/PASS/FAIL/NOT RUN and limits. Every phase ends with a real walkthrough; passing an internal integration harness does not replace it.
+JWD-090 accepts offline save/list/daily-total/restart and initial measurements. JWD-015 accepts per-entry publication/cleanup/recovery. JWD-037 widens online/offline reports and resource workloads. JWD-050 runs S0-S11 and separately authorized live sandbox tests. Production artifacts exclude test/mock/WebDriver backends. Record exact commands/results/limits; mocks and browser screenshots cannot establish native acceptance. Hosted CI is not claimed by a supplied workflow.

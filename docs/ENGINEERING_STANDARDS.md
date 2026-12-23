@@ -8,7 +8,7 @@ Keep `worklog-core` free of Tauri/OS dependencies. Use checked integer seconds, 
 
 ## Webview
 
-Use TypeScript strict mode, semantic labelled controls, textContent or context-safe rendering for untrusted data, predictable keyboard/focus behavior and explicit loading/empty/error states. UI may own focus, field text and overlay state. Authoritative validation, filters/aggregates/date selection, timer accounting, credential access, HTTP/SQL/filesystem and export content belong in Rust. No CDN scripts/fonts; bundle local assets. No arbitrary URL/SQL/path/command IPC bridges.
+Use React + TypeScript strict mode for product UI, semantic labelled controls and context-safe rendering for untrusted data, predictable keyboard/focus behavior and explicit loading/empty/error states. UI may own focus, field text and overlay state. Authoritative validation, filters/aggregates/date selection, timer accounting, credential access, HTTP/SQL/filesystem and export content belong in Rust. No CDN scripts/fonts; bundle local assets. No arbitrary URL/SQL/path/command IPC bridges.
 
 ## Dependencies and reproducibility
 
@@ -25,6 +25,18 @@ Each task updates the design documents it makes inaccurate and keeps its learnin
 
 ## Worklog Studio domain and integration rules
 
-Use neutral profile/connection/local entity IDs and capability-aware provider ports. Save/stage/import/restore is local; explicit reviewed Publish owns external worklog mutations. Preserve source snapshots and receipt deduplication, and keep conflict resolution distinct from unknown-outcome reconciliation. No ambient global Jira account in core rules.
+Use neutral profile/connection/local entity IDs and capability-aware provider ports. Save/stage/read/reconcile/restore makes zero mutations. Every entry/retry needs separate exact confirmation. Confirmed publication atomically saves minimal receipts and removes completed full content; preserve necessary active pending/Needs checking payloads. Keep conflict comparison distinct from unknown-identity reconciliation. No ambient global Jira account in core rules.
 
 Use established encryption libraries/formats and OS-backed key protection; record provenance and a real round-trip/failure proof before adding backup dependencies. Keep portable exports independent of device-bound keys. Separate mobile/desktop OS adapters and do not assume continuous background execution. See PROVIDER_API.md and BACKUP_RECOVERY.md.
+
+## Critique contracts
+
+Read DATA_MODEL.md before adding durable fields. Passive Jira history, clean published snapshots and month/report caches stay in bounded session memory; do not leak them into logs, local storage or backup payloads. A deliberately staged active change is the explicit persistence exception. Never auto-match uncertain creates by similar content.
+
+One native instance precedes storage/publishers; a durable transaction/unique claim still enforces one owner per entry revision. Each bulk entry and retry needs its own approval, and both split results are approved before either step. Read retries remain bounded; no automatic write retry, even a new attempt after rate limiting.
+
+React component state stays scoped; timer ticks cannot reload a ledger or propagate broad rerenders. Window result sets/IPC, cancel stale reads and measure production startup/idle/save/report/backup workloads before accepting budgets. Update frontend boundary checks for JSX/TSX in JWD-087 when those sources are introduced.
+
+Backups default Daily/three successful copies with configurable frequency/retention including Never; no silent override or manual-export pruning. A restored provider-bound draft is held for reconciliation because an older backup can predate publication.
+
+Product implementation begins with native readiness, then the offline milestone. Authentication applicability remains a standalone public-release check; no policy certainty or architecture replacement is inferred without evidence.

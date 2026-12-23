@@ -1,18 +1,19 @@
 # Current state
 
-Inspected accepted base: 37174174c5559cb7a198f1a010470d4223ca7541, clean main in the prior starter. Planning revision: docs/worklog-studio-requirements. The independent worklog-studio checkout retains the same corrected Git history; the prior starter remains clean and the reference app is untouched.
+Inspected base: b29f7f92e982e92640c2dcd34800dbc5b14714e7, clean main tracking origin/main. The current docs revision is on docs/plan-critique-decisions. No commit, push, merge, signing or publication is performed. Older no-remote/uncommitted-branch descriptions are historical evidence, not current state.
 
 | Capability | Actual state |
 | --- | --- |
-| Starter Rust/Tauri composition | Metadata-only workspace and bootstrap_info command; native compilation not verified |
-| Presentation | Bundled diagnostic screen, strict TypeScript, browser fallback and IPC response tests |
-| Reproducible frontend checks | Bun lock and docs/frontend checks present; baseline 42 Python and 7 IPC tests plus build passed before revision |
-| Planning | Requirements gathering completed; provider-independent specification, contracts and dependency-ordered roadmap revised |
-| Local profile/projects/worklogs | Planned, absent in product code |
-| Providers/publishing/conflicts | Planned, absent; public Jira API-token compatibility unresolved |
-| Timer/tray/sleep handling | Planned, absent |
-| Encrypted backups/app lock | Planned, absent; library/OS feasibility pending |
-| Windows installer/mobile artifacts | Absent; installer bundling disabled; mobile later |
-| Remote Git/CI/publication | No remote, hosted CI run, signing or publication |
+| Rust/Tauri | Metadata-only core and bootstrap_info; no verified native compilation |
+| Frontend | Unchanged vanilla TypeScript diagnostics and seven bootstrap tests; React selected for future JWD-087 |
+| Product features | Local profile/worklogs/providers/timer/backups/reports absent |
+| Planning | Agreed critique decisions applied to requirements, contracts, ADRs and dependency-ordered tracker |
+| Tracker | 92 TODO tasks: 74 MVP in phases 0-7, 18 later in phases 8-10; zero implemented/completed tasks |
+| History | Existing evidence unchanged; pre-critique TASKS/specification/decisions archived byte-for-byte |
+| Dependencies/code | Product sources, manifests, lockfile, fixtures and CI unchanged by planning; verify hashes in the new evidence |
+| Native environment | Last discovery lacks Rust/Cargo on PATH and Cargo.lock; MSVC/WebView2 readiness not established |
+| Remote/runtime evidence | Origin exists; hosted CI state unverified. No live Jira, native product, installer, mobile, backup or app-lock acceptance is claimed |
 
-The inherited JWD-001 through JWD-057 IDs remain, including their TODO state. New task IDs start at JWD-058. No roadmap task was implemented or retrospectively marked complete. See [verification](BASELINE_VERIFICATION.md) and [change inventory](REPLANNING_CHANGES.md).
+New direction: full local content only for local-only/unpublished/active unresolved work; confirmed minimal receipt/cleanup; existing Jira history on demand in memory; per-entry confirmation and guided Needs checking; first offline milestone; Daily/configurable Never backup frequency and three-copy configurable retention; one instance and explicit Quit choices.
+
+See [change inventory](REPLANNING_CHANGES.md), [baseline](BASELINE_VERIFICATION.md) and [current evidence](evidence/CRITIQUE_REVISION_VERIFICATION.md). JWD-001 remains the first eligible product task after owner integration. Do not manufacture native PASS or a resolved Cargo.lock.

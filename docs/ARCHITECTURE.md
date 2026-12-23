@@ -1,66 +1,75 @@
 # Worklog Studio architecture
 
-## Observed baseline and intended system
+## Actual code and target
 
-The code currently contains metadata-only worklog-core, one Tauri bootstrap command and a presentation diagnostic screen. The architecture below is the implementation target, not a claim of working providers, persistence, backup encryption or mobile builds.
+The starter has metadata-only Rust core, one Tauri bootstrap command and vanilla TypeScript diagnostics. No product feature, React conversion, database or Jira connector is implemented by this planning revision.
 
-```mermaid
+~~~mermaid
 flowchart TD
-  UI["Windows UI / later mobile UI"] --> IPC["Typed Tauri commands and events"]
+  UI["Planned React / TypeScript UI"] --> IPC["Typed Tauri commands and revisioned events"]
   IPC --> APP["Rust application use cases"]
-  APP --> CORE["Provider-neutral Rust worklog rules"]
-  APP --> PORT["Capability-aware provider interface"]
-  PORT --> JIRA["Bundled Jira adapter"]
-  PORT --> FUTURE["Later service adapters"]
-  JIRA --> REMOTE["Selected provider HTTPS APIs"]
-  FUTURE --> REMOTE
-  APP --> DB["Local SQLite ledger / pending changes / snapshots"]
-  APP --> OS["OS credentials, verification, files and lifecycle"]
-  APP --> BACKUP["Encrypted backup / validated restore"]
-  OS --> WIN["Windows adapter first"]
-  OS --> MOBILE["Android / iOS adapters later"]
-```
+  APP --> CORE["Portable worklog / timer / range rules"]
+  APP --> DB["SQLite: unpublished work, active changes, minimal receipts, local tools"]
+  APP --> MEM["Bounded session memory: requested Jira history and coverage"]
+  APP --> PORT["Capability-aware bundled provider interface"]
+  PORT --> JIRA["Jira adapter: direct reviewed HTTPS"]
+  APP --> OS["Credentials, verification, files, single-instance, windows / lifecycle"]
+  APP --> BACKUP["Encrypted local snapshot / manual export / validated restore"]
+  DB --> BACKUP
+~~~
 
-## Boundaries
+The database-to-backup edge intentionally excludes memory-only history. Explicit CSV is a separate user-directed export and can include the selected fetched history.
 
-`crates/worklog-core` defines neutral IDs/entities, validation, timer/range/reporting rules, desired revisions and application-facing ports. It imports no Tauri, Windows APIs, DOM, SQLite connection types or Jira JSON. The native application layer coordinates those rules, repository transactions, provider adapters, revision/generation checks and outcomes. Start as cohesive Rust modules; split crates only when dependencies justify it.
+## Boundaries and stack
 
-`src-tauri` is the composition root and platform bridge. Provider adapters translate external representations, authentication, pagination and optional capabilities. SQLite implements local repositories; OS adapters implement credential protection, local verification, file selection, windows/tray and lifecycle. `frontend/src/bridge.ts` exposes narrow typed use cases. Frontend state is limited to input/focus/presentation; authoritative validation/filtering/aggregation/export content stays native.
+Keep the Rust/Tauri/SQLite direction. React + TypeScript on Vite is the selected product presentation; JWD-087 must resolve reviewed exact dependencies and update Bun's text lockfile before using them. The current starter dependency pins stay unchanged in this docs revision.
 
-There are two distinct API layers: application commands for the UI, and provider interfaces for integrations. Neither requires a local HTTP server. Rust makes direct HTTPS calls; the installed application has no generic relay, arbitrary fetch command or browser proxy. Vite is development-only and loopback-bound.
+The portable core defines neutral IDs/entities, validation, timer/range/reporting transformations and ports. It imports no Tauri, Windows APIs, DOM, SQLite connections or Jira JSON. Cohesive native application modules coordinate transactions, providers, generations and outcomes; split crates only for actual dependency needs. Tauri composes OS adapters and narrow use cases.
 
-## Identity and local-first authority
+React manages form text, focus, selection, overlays and rendering. Rust owns authoritative validation, filters/aggregates/ranges, credentials, HTTP, durable state and export content. Give views bounded result DTOs and scoped subscriptions; a timer tick must not reload a complete history or rerender unrelated screens. No generic HTTP/SQL/filesystem/shell IPC, remote executable UI assets, installed-app HTTP server or browser proxy is needed.
 
-One local profile owns local projects/tasks/worklogs and many connections. Each connection has a provider key, verified remote identity/site and OS credential reference. Display selection never becomes an ambient authorization source. Every use case resolves trusted profile/connection ownership; external IDs are always connection-scoped.
+## Data authority
 
-SQLite is authoritative for local drafts and desired changes. External services remain authoritative for their published records. Retain base snapshot, local working copy and latest remote snapshot separately while dirty. Successful publication records its remote ID/revision on the same local entry. Imports match that receipt so a local hour is never added a second time. Personal totals retain verified-user author filtering; other authors visible in issue inspection stay outside the personal counted ledger. Duplicate profile/provider/resource/user connections are detected. Independent records from distinct external accounts remain distinct worklogs; do not deduplicate by text/duration alone.
+SQLite owns local-only entries, unpublished creates, staged changes and unresolved payloads. Jira owns confirmed published worklogs. After confirmation, one local transaction records the minimal receipt/associations and removes completed worklog, base/conflict and operation bodies. Do not move the same payload into another durable table.
 
-## First vertical slice
+Existing history is read on demand into bounded native session memory. Reports combine that history with local work using connection-scoped IDs and active-change overlays once. Receipt rows are identity/outcome metadata, never counted worklog rows. Pending known-ID edits replace the remote contribution; pending deletion/split effects are explicit. Unknown creates with no reliable match are shown separately as uncertain rather than silently added twice.
 
-Phase 1 starts offline: local profile -> project/optional task or unassigned quick entry -> Rust validation -> SQLite local save -> restart/reopen. Then add two Jira connections, find an issue, bind a draft to one destination and explicitly publish selected entries. Show the returned receipt and refresh into the same ledger entry. JWD-015 exercises the entire native path before timer expansion. Zero-provider use must not redirect to Jira setup.
+Persist a remote base only when the user explicitly stages a change that needs it. That active payload survives restart until resolution. Local notes/projects/tasks and remote-to-local associations can survive cleanup without retaining published duration, text or full snapshots.
 
-## Publishing and recovery
+## Milestones and ownership
 
-Local save stages desired state without external writes. Publish review binds exact entry revision, account/target and operation kind. Validate again in Rust, preflight published records, then persist a durable send intent before network I/O. Distinguish confirmed, known rejection and outcome unknown. A crash after send recovers as unknown; it does not replay. A follow-up refresh failure cannot undo a confirmed result.
+Phase 0 proves native compilation, credential/window boundaries and established backup/key feasibility. Phase 1 delivers local profile -> project/task or unassigned entry -> Rust validation -> SQLite -> saved list/daily total -> restart. JWD-090 is the offline walkthrough; Jira tasks depend on its acceptance.
 
-Worklog edits/deletions/splits share this path. Before send, compare the available remote baseline or conditional version; a detected conflict requires user resolution. Recheck after resolution. Without provider conditional writes, preflight is best effort and another writer can still race; disclose this limitation and serialize our own same-connection/issue writes. Split is an ordered operation group, not an atomic remote transaction. Explicit issue status changes are separate online actions; they never hitchhike on a worklog Publish batch.
+JWD-087 establishes React and JWD-089 establishes one app instance before storage and publication services. Duplicate launch focuses the existing app, including when hidden in the tray, without bypassing its lock. A durable atomic claim also prevents concurrent sends of one entry revision; a window guard alone is insufficient.
 
-## Concurrency and invalidation
+Phase 2 adds two verified connections, per-entry confirmation, confirmed cleanup/receipt, temporary readback and guided Needs checking recovery. JWD-066 is a transient reader, not a historical importer, and directly precedes its first UI caller JWD-065. JWD-015 verifies this native path before timer expansion. Later phases widen parity. JWD-073 independently assesses authentication applicability before public release and is not an ancestor of local/product development.
 
-Do not block the async/UI thread with database/backup work or hold a mutex across network awaits. Use short transactions and a bounded blocking boundary. Apply global read/write ceilings and fair connection scheduling. Complete a connection/month only when every required request succeeded.
+## Publication and recovery
 
-Each connection has a generation/cancellation boundary. Disconnect/erase advances it before credential removal and local state changes; late workers check it before persistence or events. Display account switches do not discard other connections or retarget records. Profile locking prevents sensitive commands/event content while a timer may remain active.
+Save never writes to a provider. A final confirmation binds one entry's exact revision, changes, connection, target and attempt. Bulk publication collects individual approvals; unapproved entries cannot send. For a split, obtain separate approvals for both affected entries before sending either ordered step. A later retry needs new approval; no automatic write retry, including after a known rate-limit rejection.
 
-## Timer and platform isolation
+Persist and claim the intent before send. Outcomes are confirmed, known rejected, conflict or unknown. Any possibly applied send lacking confirmation becomes Needs checking, including timeout, connection loss, crash or cancellation after send. Keep the full unresolved draft/operation and known step IDs. A definite pre-send failure stays unsent; a definite provider rejection keeps a retryable draft with its error. A confirmed mutation remains confirmed when readback fails.
 
-One Rust-owned session per local device/profile supplies revisioned snapshots to main, floating and tray surfaces. Persist timestamps/pauses and derive elapsed time rather than counting UI ticks. Main close hides to tray; Quit is explicit. Detect sleep gaps and persist a once-only include/exclude decision. Screen lock, inactivity, application backgrounding and computer sleep are distinct events.
+Guided recovery reads recent remote candidates into memory. Use known remote IDs or a supported operation marker as evidence when available; never automatically identify a worklog by similar description/time/duration. Explicitly linking a supported matching record completes the same receipt/cleanup transaction without a mutation. Unclear cases remain unresolved; an explicit not-applied resolution returns to normal per-entry review. No exactly-once claim or destructive split compensation.
 
-Mobile reuses domain and provider use cases, with touch layouts and native credential/file/lifecycle/notification adapters. Android/iOS may suspend execution; recovery uses persisted state. Desktop tray/floating-window behavior is replaced by appropriate mobile controls, selected at the target feasibility gate. iOS builds require macOS/Xcode. Mobile does not add cross-device synchronization: local drafts/notes/timers remain on each device, while service records can be fetched on either.
+Fresh conflict preflight compares an active staged base and latest provider state. Recheck after resolution; serialize our own same-connection/issue mutations. APIs without conditional writes still permit an external race. Explicit status transitions use separate confirmation and do not hitchhike on worklog Publish.
 
-## Backup and alternatives
+## Reads, performance and invalidation
 
-See [backup/recovery](BACKUP_RECOVERY.md) for encrypted snapshot/export/restore boundaries. Encryption uses an established format/library selected by JWD-069, never custom primitives. No product encryption implementation exists yet.
+Fetch selected report ranges on opening the report, explicit refresh or affected confirmed publication; show last-success time and scope. There is no periodic background/tray Jira history polling. Complete a requested source/month only after all required pages/items succeed. Preserve read retry/pagination rules and the provisional global ceiling of four reads/writes and one month at a time.
 
-Bundled Rust adapters are the selected extension mechanism. Runtime plugins would add a separate distribution/trust/compatibility system; a universal no-code mapper cannot represent every provider's authentication, pagination or write semantics. Both are outside MVP. A single native process with modules and background tasks meets current scope; no microservice or Windows service is needed. Rust/Iced was considered as a no-webview alternative; the selected Tauri approach also supports later mobile targets while preserving native business rules.
+Remote history and completion/progress indexes stay in memory. Large ranges use measured bounded collections, progress/cancellation and honest incomplete results; never silently truncate. Rust supplies windowed view DTOs. When requested Jira coverage is unavailable, default to labelled local-only results/CSV rather than a misleading complete zero. The heatmap requests its separate range; Jira-wide estimates keep their separate scope.
 
-See [provider API](PROVIDER_API.md), [data model](DATA_MODEL.md), [commands](INTERFACE_CONTRACTS.md), [security](SECURITY_PRIVACY.md) and [ADRs](DECISIONS.md).
+Connection generation/cancellation checks prevent late workers repopulating cleared memory or modifying another identity. Lock/disconnect/erase/quit purge applicable transient history and sensitive events. Cleanup after an already-sent operation must preserve or explicitly reconcile its durable uncertainty; suppressing UI events cannot discard the only outcome evidence.
+
+Measure production Windows startup, idle CPU/RAM, local-save/list response and large-history/backup workloads. JWD-090 records the first local baseline; JWD-037/JWD-050 widen it. Hardware, dataset, build mode, observations and proposed budgets are evidence. No unmeasured performance promises.
+
+## Timer, backup and platforms
+
+One Rust session supplies main/floating/tray snapshots. Derive elapsed time from persisted timestamps and pauses; UI ticks only render readings. Close hides to tray. Active-session Quit offers Save locally and quit, Pause and quit, or Cancel; failed local save retains the timer/app and successful save never publishes. Sleep-gap decisions apply once and differ from screen lock/inactivity.
+
+Backups default to Daily with three successful automatic copies; frequency/retention are configurable and Never disables automatic creation. Manual encrypted export remains available. Payloads contain only durable local data and exclude transient history, tokens and device keys. Earlier snapshots can retain former drafts until rotation; restore holds old provider-bound drafts for reconciliation before any confirmed send. See [backup/recovery](BACKUP_RECOVERY.md).
+
+Mobile reuses the portable core and provider use cases with native credential/file/lifecycle adapters and explicit suspension/restart evidence. Windows tray/floating behavior is not assumed on mobile. Android/iOS remain later; iOS requires its own macOS/Xcode build evidence. No cross-device application sync is introduced.
+
+See [data model](DATA_MODEL.md), [provider API](PROVIDER_API.md), [IPC](INTERFACE_CONTRACTS.md), [security](SECURITY_PRIVACY.md) and [decisions](DECISIONS.md).

@@ -1,26 +1,27 @@
 # First-release reference parity checklist
 
-Canonical reference: React `src/` in jira-time-tracker at bc99b2b13779082dd39c276c3737d266677c5f9d. Source-level inventory, not live verification. Every row is required for the initial Windows release and remains **planned**. The initial release is not a timer-only subset.
+Canonical reference: React src/ in jira-time-tracker at bc99b2b13779082dd39c276c3737d266677c5f9d. This is source-level inventory, not new live verification. All rows remain planned and required for the full public Windows release. Storage/publication adaptations below are owner-approved.
 
 | Workflow | Worklog Studio adaptation | Task owners |
 | --- | --- | --- |
-| Setup/settings, verify/test connection | Local workspace opens first; optional multi-account Jira Connections; API token native storage | JWD-009, JWD-060, JWD-061 |
-| Assigned issues, status/text filters, sorting, density | Preserve reference query scope, complete paging, warnings and interaction behavior per connection | JWD-010 |
-| Direct key lookup, inspector and quick logging | Resolve known/unassigned issues without redefining assigned-query membership; common local draft form | JWD-011, JWD-014, JWD-064 |
-| Due/urgency and estimate cues; logged-time inspection | Preserve Jira semantics where supported and label external totals | JWD-010, JWD-011, JWD-035, JWD-066 |
-| Start/pause/resume/stop/review/switch timer | Same review/cancel/failure protection; successful local save resolves session | JWD-016, JWD-017 |
-| Floating timer | Same Rust session as main/tray; revisioned events | JWD-018, JWD-019, JWD-074 |
-| Add/edit/delete/undo | Save/stage locally first; explicit publication; undo semantics depend on remote acknowledgement | JWD-013, JWD-014, JWD-021, JWD-022, JWD-065 |
-| Duplicate/split/bulk | Editable local drafts/operation groups; explicit publishing with reference ID/estimate safety and bounded per-item outcomes | JWD-023 through JWD-026 |
-| Jira status transitions | Separate explicit online action for selected connection, preserving current workflow options | JWD-027 |
-| Summary presets/custom range; list/week/projects | Configured-zone rules; local plus imported ledger, pending state and incomplete provider scopes | JWD-029 through JWD-033 |
-| Independent heatmap; estimate report | Preserve separate window and clearly provider-wide totals; unsupported local/provider capabilities remain honest | JWD-034, JWD-035 |
-| CSV export | Selected-period native-generated content; preserve original fields and add explicit local/source identity fields as needed | JWD-036 |
-| Notes and native file exchange | Local task/project and connection-scoped external-item notes; explicit file selection/error states | JWD-038, JWD-039 |
-| Templates, recent items, command palette | Local and external references; shared draft review, keyboard interactions and no implicit publication | JWD-040 through JWD-042 |
-| Timezone, daily target, weekend streak, theme/density | Preserve meaningful preferences with explicit profile/connection scope | JWD-043 |
-| Disconnect/erase; focus-managed confirmations, errors and keyboard flows | Preserve local data boundaries and other connections; app-managed overlays and visible outcomes | JWD-044, JWD-045 |
+| Setup/settings/connections | Useful offline workspace first; optional multiple native-token accounts and lock | JWD-060/061/009, JWD-087/090 |
+| Assigned issues/filter/sort/density | Complete connection-specific query membership separate from shared entities | JWD-010 |
+| Direct lookup/inspector/quick entry | Common local draft form and safe target; read-only transient worklog inspection | JWD-011/014/064/066 |
+| Estimates/due/urgency cues | Preserve Jira semantics and explicit provider-wide totals | JWD-010/011/035 |
+| Start/pause/resume/stop/review/switch | Rust-owned persistence; local-save success resolves, failure/cancel retains | JWD-016/017 |
+| Floating timer/tray/sleep | Same owner; one app instance; main close-to-tray and explicit sleep decision/Quit choices | JWD-089/018/019/074 |
+| Add/edit/delete/undo | Durable unpublished change; per-entry confirmation; after confirmation minimal receipt/content cleanup. Post-delete Undo uses a disclosed transient buffer, not permanent deleted history | JWD-013/014/021/022/065 |
+| Duplicate/split/bulk | Explicit local staging and individual approvals; both split result entries approved before send; reference ID/estimate rules and per-item outcomes | JWD-023 through JWD-026 |
+| Unknown-send recovery | Retained Needs checking draft and guided temporary-candidate comparison; no auto-retry | JWD-091/092/015 |
+| Jira transitions | Separate per-issue confirmed online action | JWD-027 |
+| Summary presets/list/week/projects | Shared native ranges and transient history merge; local-only fallback when Jira unavailable | JWD-029 through JWD-033, JWD-088 |
+| Independent heatmap/estimate report | Separate requested range and explicitly Jira-wide totals; no background polling/history import | JWD-034/035 |
+| CSV | Selected-period Rust generation; source/state/scope labels, explicit local-only export and user-directed persistence of selected fetched history | JWD-036 |
+| Notes/native file exchange | Durable user tools with profile/local/connection scope, explicit file outcomes | JWD-038/039 |
+| Templates/recents/command palette | Shared local draft review and keyboard behavior, never implicit publication | JWD-040 through JWD-042 |
+| Preferences | Timezone/target/weekend/theme/density; configurable Daily/Never backup schedule and three-copy retention default | JWD-043/070 |
+| Disconnect/erase/focus/errors | Clear affected session history, preserve unrelated local data and pending uncertainty; focus-managed confirmations | JWD-044/045 |
 
-Additional agreed first-release behavior: local projects/tasks/unassigned drafts; multiple accounts; explicit publishing/conflicts; encrypted automatic and portable backups; Windows tray and sleep-gap review. See [the brief](REQUIREMENTS_BRIEF.md).
+Additional first-release behavior remains local projects/tasks/unassigned work, multiple connections, explicit conflict review, encrypted portable recovery and measured native milestones. Functional parity does not require a permanently imported/published local ledger: FR-036 is retired in favor of FR-037 through FR-039.
 
-Historical standalone HTML has drag-to-reschedule and inline grid duration editing that the canonical React app does not implement. These are not part of this parity baseline. Preserve intentional behavior, not accidental browser/parser/cache bugs. Existing tests/fixtures are references; native implementations need their own acceptance evidence.
+Frozen standalone-only drag rescheduling and inline grid duration editing are not part of this baseline. Preserve intentional behaviors, not parser/cache bugs. Existing fixtures/browser tests are references; native implementations need their own evidence.

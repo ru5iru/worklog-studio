@@ -1,7 +1,11 @@
 # Baseline comparison
 
-Accepted input: 37174174c5559cb7a198f1a010470d4223ca7541. Before-change working tree was clean. Initial sandboxed bun run check encountered Windows temporary-directory permission errors; rerunning with approved normal filesystem access passed all 42 Python tests, 7 IPC tests and TypeScript/Vite build. This was an execution-permission issue, not an observed product regression.
+Input: b29f7f92e982e92640c2dcd34800dbc5b14714e7, clean main tracking origin/main. Planning branch: docs/plan-critique-decisions.
 
-The revision changes planning/docs, validator support for an explicit approved name change, and starter name metadata. It preserves task/requirement history, dependency pins, bootstrap schema and source reference. Current revision checks and remaining limitations are recorded in [REQUIREMENTS_REVISION_VERIFICATION.md](evidence/REQUIREMENTS_REVISION_VERIFICATION.md).
+Before edits, sandboxed bun run check hit four pre-existing Windows temporary-folder PermissionErrors. The normal-filesystem rerun passed 46 Python tooling tests, seven IPC tests, TypeScript and Vite production build. This is a sandbox execution limitation, not an observed source regression.
 
-The original [starter verification](evidence/STARTER_VERIFICATION.md) remains historical generation evidence. Its screenshots and native limitations are not reclassified as tests of the new product requirements. Native checks require real Rust/Cargo/MSVC and remain unavailable until JWD-001.
+This revision changes documentation, tracker, task instructions, roadmap rendering and focused planning-tool tests only. It preserves all application sources, manifests/locks, fixtures, CI, task statuses and historical requirement descriptions. Pre-critique tracker/specification/decisions are archived byte-for-byte.
+
+Current results and source/history verification are in [CRITIQUE_REVISION_VERIFICATION.md](evidence/CRITIQUE_REVISION_VERIFICATION.md). Earlier [requirements revision](evidence/REQUIREMENTS_REVISION_VERIFICATION.md) and [starter verification](evidence/STARTER_VERIFICATION.md) remain historical. Their branch/remote statements and counts are not reclassified as current results.
+
+Native compilation/IPC/installer/mobile/provider/backup product behavior remain unverified. JWD-001 must establish native readiness and generate a real Cargo.lock. A structural checker or unchanged renderer build cannot establish product acceptance.

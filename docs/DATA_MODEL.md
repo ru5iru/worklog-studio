@@ -1,50 +1,78 @@
 # Data model and lifecycle
 
-Proposed schema owned by JWD-007/JWD-058 and feature tasks. No database exists in the starter. Local profile IDs and local worklog IDs are independent of Jira.
+Target schema for JWD-007/JWD-058 and feature tasks. No database exists in the starter. This revision replaces the permanent imported/published ledger described in the [pre-critique specification](history/2026-12-23-pre-critique-PROJECT_SPECIFICATION.md).
 
-| Entity | Identity and fields | Ownership/lifecycle |
+## Durable local entities
+
+| Entity | Identity / content | Lifecycle |
 | --- | --- | --- |
-| local_profile | UUID, display name, created_at | One personal profile per installation; no hosted identity |
-| schema_migrations | version, checksum, applied_at | Transactional, recoverable version history |
-| local_projects / local_tasks | UUID, profile_id, name, project_id when applicable, archived_at | Provider-independent; archival preserves historical references |
-| connections | UUID, profile_id, provider_key, canonical site/resource, verified remote user ID, safe display name, credential reference, state, generation | Many per provider; unique profile/provider/resource/verified-account binding; token never stored in SQLite |
-| preferences | profile or connection scope, typed key/value | Profile reporting timezone/daily target/weekend rule/display; connection API metadata never redefines the combined calendar |
-| external_work_items | connection_id plus external_id, display key, provider project reference, typed normalized fields, optional capability metadata, fetched_at | Keys can collide across connections; provider JSON is adapter-owned |
-| assigned_queries / members | connection_id, query scope/hash, generation, completion, ordered item references | Membership separate from shared external entities |
-| local_worklogs | UUID, profile_id, optional local project/task, started instant/zone, integer seconds, plain description, local revision, working state | Includes local-only drafts and imported records; one counted ledger row per identity |
-| publication_links | local_worklog_id unique, connection_id, work_item_id, remote_worklog_id when known, acknowledged snapshot/version | At most one external destination per worklog; remote key unique within connection |
-| pending_changes | UUID, entry revision, kind create/update/delete/split, base snapshot, desired snapshot, group_id, review state | Local only until explicit Publish; an edit while an operation is in flight cannot mutate that reviewed operation |
-| remote_snapshots | connection_id, remote worklog ID, latest content/version, author, fetched_at, deletion marker | Retain base separately while a local edit is dirty; avoid duplicate ledger rows |
-| month_sync | connection_id, query/zone/month, generation, missing/loading/complete/partial/failed | Complete only after all required pages/items succeeded |
-| publication_operations / steps | UUID, connection_id, source entry/revision, target, kind, prepared/sending/confirmed/rejected/unknown, known IDs, generation, timestamps | Durable intent and outcome; split steps are separate and ordered |
-| conflicts | change_id, base/local/latest safe snapshots, detected_at, resolution/review revision | User resolution followed by fresh preflight; no silent remote overwrite |
-| active_timer / pause_intervals / sleep_gaps | session UUID, profile, local/external work reference, start, pauses, revision, unresolved gap and include/exclude decision | One per device/profile; saved local draft resolves timer; no remote dependency |
-| notes / templates / recents | profile ID, local item or connection-scoped external reference, content and update metadata | Local tools survive unrelated disconnects; no secret fields |
-| linked_note_files | approved native file reference and last write outcome | OS adapter owns selection; renderer cannot submit arbitrary paths |
-| backup_catalog | safe backup ID/type/schema/time/status/location, key reference when device-bound | No password/key/token in catalogue; entries correspond to completed encrypted artifacts |
+| local_profile | UUID, display name, created_at | One device-local personal profile; no hosted identity |
+| schema_migrations | Version, checksum, applied_at | Recoverable transactional schema history |
+| local_projects / local_tasks | Profile-scoped UUIDs, labels, archival | Provider independent; historical associations survive archival |
+| connections | UUID, profile, provider/resource, verified user, safe name, credential reference, generation | Multiple connections; duplicate provider/resource/user bindings detected; no token in SQL |
+| preferences | Typed profile/connection values | Reporting timezone/target/weekend/display plus backup frequency/retention |
+| external_work_items / assigned_queries / members | Connection-scoped item metadata and separate assigned-query membership | Preserve assigned-list identity. This is not a worklog-history table; bound retained issue metadata independently |
+| local_worklogs | UUID, profile, optional project/task/target, UTC start/zone, checked seconds, description, revision/state | Complete content only for local-only/unpublished work, including rejected, active conflict and Needs checking cases |
+| pending_changes | Entry revision, create/update/delete/split, necessary base/desired payload, group, confirmation state | Only active unpublished changes; never silently overwritten by passive refresh |
+| publication_operations / steps | Operation/attempt IDs, entry/revision, target, prepared/sending/rejected/unknown state, known step IDs and necessary payload | Atomic durable owner before send; full intent retained only while unresolved or needed by an unfinished group |
+| publication_receipts | Operation ID, original local ID, connection/remote worklog IDs, kind/outcome, timestamps and minimal association references | Durable confirmation metadata; no published duration/description/full base or provider JSON; not a counted worklog |
+| external_associations | Connection/remote worklog ID -> local project/task/note references as needed | Keep local meaning independently of the deleted full worklog row; references cannot require a nonexistent local-worklog foreign key |
+| conflicts | Active change ID and necessary base/local/latest comparison plus revision | Only while unresolved; purge completed payload with publication cleanup |
+| active_timer / pauses / sleep_gaps | One session ID/profile, reference, timestamps, revision, pause/gap decisions | Shared main/floating/tray authority; local save resolves once |
+| notes / templates / recents | Profile/local-item or connection-scoped references and user content | Durable local tools, not a back door for automatically persisting fetched worklogs |
+| linked_note_files | Purpose-bound native reference and last write outcome | No renderer-submitted arbitrary path authority |
+| backup_catalog | Backup ID/type/schema/time/status/location and safe key reference | Completed encrypted artifacts only; no passwords/tokens/keys |
 
-## Data authority and reporting
+Original local IDs survive in receipts as identity values after their full row is removed. Do not create dangling SQL foreign keys. Connection IDs/generations, entry revisions, operation attempts and provider versions are distinct types.
 
-`local_worklogs` is the counted ledger. For an app-created published worklog, import matches `(connection_id, remote_worklog_id)` to its publication link and updates the acknowledged snapshot instead of appending a second row. External-only worklogs obtain a local ID on first import. Repeated imports are idempotent. Never merge entries merely because two accounts have matching keys, descriptions or duration.
+## Session-only data
 
-Personal totals include the verified connection user's remote worklogs. Other authors visible in an issue inspector remain read-only provider snapshots outside the counted personal ledger; provider-wide estimate/spent reports keep their explicit separate scope. Duplicate connections to the same provider/resource/user are detected rather than counted twice.
+Remote worklog collections, published record snapshots, recent reconciliation candidates, requested-range/month coverage, last-refresh metadata and report indexes live in bounded process memory. They are never automatically inserted into SQLite, logs, diagnostic dumps or backup payloads. History is cleared on relevant lock/disconnect/erase and app quit. Last-refresh time describes the current session/read result, not a durable offline history promise.
 
-A local draft may have no external link. Binding a target is explicit and cannot silently move an already published record between accounts. A local project label and an external Jira project reference are separate; assigning a local project never creates/renames a remote project.
+Passive fetching and reporting have zero external mutations and zero historical worklog inserts. Explicitly choosing Edit, Duplicate or Split may create a local unpublished payload from selected remote content; explain that active edits are durable and backed up until resolved. Local issue notes entered by the user remain durable independently.
 
-While dirty, keep base, desired local and latest available remote content. Refresh cannot erase a pending edit, deletion or split. Summary uses the current local working view with state/scope filters; pending-delete effects and draft time are labelled. The external-estimate report retains provider-wide totals, separate from local period totals. A disconnected cached view is stale, never a live zero.
+User-directed CSV is an explicit export of selected content and can contain fetched history. It is not an automatic cache.
 
-## State machines
+## Publication cleanup transaction
 
-Local workflow: `local draft -> ready for review -> publishing -> published`, with explicit `rejected`, `conflict` and `unknown` paths. Editing published content creates a pending desired revision; deletion creates a tombstone until acknowledged. Undo before remote deletion cancels the pending deletion. Undo after confirmed deletion creates a new local draft that needs explicit publication and receives a new remote ID.
+1. Save/stage creates or updates a full local unpublished entry without provider mutation.
+2. Final per-entry approval binds exact revision, connection, target, changes and attempt; a stale approval cannot send.
+3. Atomically claim and journal the intent before network send. Unique constraints plus ownership checks prevent two callers sending one entry revision.
+4. A confirmed remote result supplies known IDs/outcome. In one local transaction write the minimal receipt/required associations and delete completed worklog content, pending/base/conflict snapshots and full operation/step bodies no longer needed.
+5. Return durable success only after local commit. A cleanup failure must leave recoverable data, not a half-deleted draft. Restart converts an unresolved sending boundary into Needs checking.
+6. Definite rejection retains the draft/error. A send that may have applied without confirmation retains the draft/full necessary payload as Needs checking. Do not clean it or automatically resend.
+7. Partial splits keep known IDs and payloads needed by unfinished steps; an acknowledged part does not justify discarding unresolved group recovery data.
 
-Operation workflow: `prepared -> sending -> confirmed | rejected | unknown`. Crash after send is unknown. Explicit reconciliation can record observed evidence; no automatic replay. Split groups preserve the original remote ID and known second ID. Local SQL atomicity cannot make provider requests atomic.
+A refresh failure after a durable receipt does not undo confirmed publication. Confirmed delete also clears its completed full payload. A post-delete Undo buffer, if offered, is memory-only with explicit session/expiry limits; recreation creates a new draft and requires new approval. Minimal receipts cannot reconstruct content after restart.
 
-Keep local revision, provider version and connection generation distinct. Use conditional provider writes when supported and fresh comparison otherwise; no guaranteed race-free update without provider support. All IDs/scopes and bounded inputs are revalidated in Rust.
+## Reports and deduplication
 
-## Time, retention and recovery
+Combine local-only/unpublished work with temporarily fetched verified-user remote worklogs. Trusted identity is connection plus remote worklog ID; receipt/association rows add identity/local labels only and never minutes. Independent connections are not merged by key, description or duration. Detect duplicate connections to the same verified resource/user.
 
-Persist UTC instants, IANA zone and needed original provider representation. Use checked integer seconds and separate local calendar dates. Retain explicit pause/sleep-gap decisions and reject negative/overflow durations. Restore never silently resumes a historical timer.
+Known-ID pending updates overlay their remote contribution once. Pending deletion/split effects are explicit working-view states. A lost-create acknowledgement with no reliable ID cannot be guessed from similar text/time/duration: show Needs checking amounts separately from verified combined totals until guided reconciliation resolves identity. Preserve the retained work visibly; never hide uncertainty under an exact-looking combined total.
 
-Disconnect removes only that connection's secret, advances its generation and leaves labelled local work/history. Reconnection must verify the same remote identity before reusing links. Removing connection metadata or local data requires stated retention choices for pending/unknown operations. Erasure never deletes provider worklogs. Clear automatic backup/key consequences explicitly; user-exported files remain user-controlled.
+Complete combined totals require all requested source/range coverage to succeed. If Jira is unavailable or incomplete, default to the labelled local-only scope: Local entries only; Jira history unavailable. This contains durable local-only/unpublished work and explicitly described pending effects, not a persisted published history. Local-only CSV has a scope field/filename and user-visible label. Any unresolved values remain marked uncertain.
 
-Encrypted backup payloads include consistent profile/project/task/ledger/pending/journal/tool state and safe connection identities. They exclude API tokens, device-held keys and app-unlock material. Restore validates bounds/schema/references before replacing the active workspace, uses an encrypted pre-restore snapshot, starts connections disconnected and requires fresh remote comparison. No restored queue auto-runs. See [backup contract](BACKUP_RECOVERY.md).
+Other authors in issue inspection remain read-only memory data outside personal totals. Provider-wide estimate/spent reports keep their distinct labels. Heatmap range stays independent; grid/metrics/CSV share native selected-period calculations.
+
+Clean remote edits/deletions appear on the next successful on-demand read, so there is no permanent published row to mirror. Missing/forbidden responses alone are not proof of deletion for an active pending operation. Fresh comparison still protects explicitly staged edits from overwriting external changes.
+
+## Needs checking and restore
+
+Operation states: prepared -> sending -> confirmed | rejected | unknown. UI maps unknown to Needs checking. Only attempts known to precede send are safely unsent. Cancellation cannot retract a possible remote commit.
+
+Guided recovery reads bounded recent candidates into memory. Known IDs or a provider-supported operation marker can supply evidence; similarity alone cannot auto-link or prove absence. Explicit supported linking commits receipt/cleanup without a mutation. Unclear cases stay held. An explicit not-applied decision returns to review and still needs a fresh per-entry approval.
+
+Restored snapshots can predate later publication and therefore contain an apparently unsent draft already present in Jira. Hold provider-bound restored drafts for remote reconciliation; restoration/reconnection never schedules a send. A local receipt cannot establish exactly-once external writes across backups or devices.
+
+## Retention and removal
+
+Durable UTC instants, IANA zones and checked integer seconds apply to active local content. Never resume a restored historical timer automatically.
+
+Disconnect removes only its token, advances generation and clears its transient history. Keep labelled local work, minimal receipts and associations unless the user explicitly erases them. Reconnection verifies the same remote identity. Erasure explains pending/unknown work, owned backups/keys and partial cleanup; it never deletes provider work or user exports.
+
+SQLite deletion normally makes pages reusable and need not immediately shrink the database file. Measure database/WAL growth and reuse across repeated cleanup; choose checkpoint/occasional compaction policy from evidence instead of expensive compaction after every send. See the official source in RESEARCH_NOTES.md.
+
+Logical content cleanup is not forensic erasure of WAL/free pages/OS remnants. Earlier encrypted backups may retain formerly unpublished content until their retention rotates; manual exports remain user controlled. Never promise that a local backup can undo a remote publication.
+
+See [backup/recovery](BACKUP_RECOVERY.md), [IPC](INTERFACE_CONTRACTS.md) and [provider API](PROVIDER_API.md).
