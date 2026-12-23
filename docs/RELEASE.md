@@ -1,21 +1,30 @@
 # Release and recovery plan
 
-There is no product release or installer in this baseline. `bundle.active` is false; `bun run desktop:build` explicitly uses `--no-bundle`. Enabling NSIS and selecting final identifier/icon/signing/update policy belongs to JWD-049 and owner review.
+Worklog Studio is intended for public individual-user download. No installer/product release exists yet. The starter keeps bundle.active false and desktop:build uses --no-bundle. Public-download intent does not authorize publishing, provider registration, accounts, signing or a product license.
 
-## Required release evidence
+## Initial Windows release gates
 
-Complete all accepted MVP tasks and phase scenarios. Verify frozen Bun/Cargo locks, compiler/MSVC/WebView2 compatibility, dependency license/notices/audit disposition, least-privilege capabilities/CSP, no developer IPC/mock/WebDriver backend in production, no secrets/private fixtures, and the exact binary hash. Do not treat baseline frontend CI as native readiness.
+- Complete and integrate all MVP tasks and the canonical reference parity checklist. Native unit/adapter tests and actual installed-app scenarios must pass; docs/frontend CI alone is insufficient.
+- JWD-001: real Cargo.lock, pinned Rust/MSVC/SDK/WebView2 compilation and automatic native gates.
+- JWD-069/JWD-070 through JWD-072/JWD-048: proven established encryption/key integration, consistent backups, password-protected portable recovery, interruption safety and upgrade/downgrade behavior.
+- JWD-073: supported public Jira Cloud API-token integration for this desktop deployment, documented endpoint/token modes and expiry/reconnection. Current compatibility is unresolved. If unavailable, return to the owner; OAuth and hosted helpers cannot be added silently.
+- JWD-047: actual dependency/license/audit disposition, bundled notices, reviewed capabilities/CSP, no debug/mock/WebDriver interfaces or secrets in the binary.
+- Owner selects product license, accepts final app/bundle identity, signing/distribution policy and explicitly authorizes publication. Proposed identifier cc.rusiru.worklogstudio is not an app-store registration claim.
 
-On a clean Windows test system, install and launch without Node/Bun/Rust, connect with explicitly authorized sandbox data, exercise manual logging/timer/maintenance/Summary/local tools, restart/suspend/resize/high-DPI/keyboard flows, upgrade from a prior data schema, simulate failure/recovery, and uninstall with documented local-data retention. Record actual results per artifact/OS architecture.
+## Windows acceptance
 
-## Distribution gates
+Install on a clean supported Windows system without Node/Bun/Rust. Launch offline, create local work, add two authorized sandbox Jira connections, Save locally and explicitly Publish. Exercise complete timer/manual/maintenance/Summary/tools workflows, tray close and Quit, sleep-gap review, optional lock, keyboard/high-DPI, disconnect isolation, upgrade, encrypted backup/restore and uninstall retention. Record exact artifact hash, platform and observed results.
 
-Owner selects product license, confirms stable identifier, approves real signing certificate use and explicitly authorizes any remote publishing/updater/provider setup. Never commit signing files/secrets or create release accounts automatically. Unsigned developer artifacts must be identified honestly. No public update channel is configured in the starter.
+No telemetry, app cloud database, hosted auth helper, auto-publishing or updater service is included. Release downloads are manual initially; any automatic update or external data boundary needs a separate decision.
 
-## Recovery and rollback
+## Later releases
 
-Back up local data before risky schema changes; verify restore without credentials and reconnect separately. Unsupported newer schemas fail safely. Roll back code with a reviewed revert/corrective release plus compatible data recovery, never a destructive Git reset. Jira writes cannot be undone by rolling back the executable; use operation review and explicit Jira reconciliation. App erasure does not remove exported files or remote worklogs.
+Browser Jira sign-in is a separate authentication project with provider registration and an explicit decision about any required hosted helper. Android and iOS each have feasibility, native/local slice, lifecycle/timer, publishing, encrypted file exchange and full parity/release tasks. iOS builds require macOS/Xcode. Platform distribution/store/signing requirements are researched again at those gates. Mobile does not imply cloud sync or a shared timer across devices.
 
-## Baseline ZIP
+## Rollback and recovery
 
-The starter ZIP is a source/documentation archive from the baseline Git commit, including .agents/.github and excluding .git, dependency folders, targets/dist, logs, credentials and user data. It is not an installer. Verify entries, integrity and hash before delivery. Local Git history is in the created repository; the ZIP intentionally excludes that history.
+Use a verified encrypted pre-change snapshot for risky migrations/restores; unsupported newer schemas fail without reset. Revert/correct application code through normal reviewed history and restore compatible local data. Rolling back a binary or backup cannot undo external writes: inspect receipts and reconcile unknown outcomes before explicit publication. Reconnect secrets separately after restore. App erasure leaves provider records and user-exported files intact.
+
+## Source archive
+
+A starter ZIP is source/docs/configuration, not an installer. Include .agents/.github and the exact reviewed tree; exclude .git, dependencies, build outputs, logs, credentials, databases and user backups. Verify membership, blob contents, integrity and checksum. Prior-generation archives remain historical evidence; only a matching revision receipt identifies the updated source snapshot.

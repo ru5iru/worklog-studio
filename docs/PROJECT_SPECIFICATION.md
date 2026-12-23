@@ -1,46 +1,46 @@
-# Project specification
+# Worklog Studio specification
 
-Date: 2026-12-23. Status: owner-confirmed direction with explicit implementation assumptions. This document specifies planned product behavior; it does not claim implementation.
+Status: owner-confirmed product requirements from the interactive session on 2026-12-23; implementation defaults remain labelled. This is a plan, not an implemented product. Start with [the concise brief](REQUIREMENTS_BRIEF.md).
 
-## Problem, user and outcome
+## Outcome and users
 
-A personal Jira Cloud user needs to find issues, track one work session, log/maintain worklogs and review time in an installed Windows application. The reference app currently runs its rules in browser JavaScript and requires a local proxy. The owner wants a fresh stack using the same business behavior, with authoritative logic in Rust.
+Give individual users a local personal worklog workspace that works without any provider, preserves the canonical reference app's functional workflows and optionally publishes to multiple connected accounts. Anyone may download the released app; each installation has its own data. First release is Windows 11 x64. Android and iOS are later releases sharing the Rust core.
 
-## Confirmed scope
+## Authoritative behavior
 
-- Independent new repository; reference application untouched and not a dependency.
-- Rust with Tauri, Tokio/reqwest and rusqlite/SQLite; a new presentation-only webview.
-- Windows first; keep native core boundaries portable for later platforms.
-- Initial deliverable is planning plus a verified-as-far-as-possible starter, not implementation of the roadmap.
+- One local profile; optional OS-backed app lock; no hosted application signup. Create local projects, optional tasks and unassigned entries with zero connections.
+- Local SQLite owns local drafts and pending desired changes. Provider snapshots retain external authority for externally published state; do not overwrite dirty local content on refresh.
+- Multiple accounts/sites per provider. A local entry has zero or one external target in MVP. Connect Jira through email/API token first; browser sign-in is later.
+- Save locally, review, then explicitly Publish selected new entries/edits/splits/deletions. Timer Save means successful local draft persistence, which resolves that session. Publishing is separate.
+- Remote conflicts compare the captured baseline, local desired state and latest available provider representation. A detected conflict pauses the affected mutation until user resolution. No atomic compare-and-write guarantee is implied when the API provides none.
+- Import existing provider records and match publication receipts so reports count each worklog once. Expose local/pending/imported, stale and incomplete scopes. Jira-wide estimates remain explicitly Jira-wide.
+- Automatic local backups and portable exports are encrypted. Portable exports use a separate user-chosen password and exclude tokens/device keys. Restore reconnects accounts and does not replay operations.
+- Main-window close hides to Windows tray; Quit is separate. On wake, users choose whether to include a detected sleep interval. One timer exists per local device/profile, not across unsynchronized devices.
 
-## Initial product and non-goals
+## First-release acceptance scenarios
 
-The MVP reaches reference-workflow parity in phases: connect/find/manual log; timer; maintenance; Summary/export; personal tools/account lifecycle; release verification. It is single-user/local-first with Jira as the remote authority. Read caching and a persistent timer do not imply offline Jira writes.
-
-Non-goals for MVP: a hosted backend, application accounts/team administration, AI, browser-profile extraction, automatic mutation replay, guaranteed exactly-once Jira writes, a Node proxy, mobile builds, automatic publishing/updating and immediate macOS/Linux support.
-
-## Acceptance scenarios
-
-| ID | Real entry-point scenario | Required observation |
+| ID | Real entry-point scenario | Observation |
 | --- | --- | --- |
-| S0 | Launch Windows diagnostic artifact from Explorer | Genuine Rust IPC succeeds; browser preview reports unavailable; no fake Jira connection |
-| S1 | Setup → verify identity → restart | Only verified account metadata persists; token remains in OS store; bad credentials do not replace a working connection |
-| S2 | Issues → find key → review → log work | Complete results, explicit validation, one confirmed worklog and persisted operation outcome |
-| S3 | Start → pause/resume → stop review → cancel/fail/save/switch | One session; paused time excluded; cancel/failure retains it; only confirmation or explicit discard resolves it |
-| S4 | Pop out → pause → close/reopen child → sleep/restart app | Windows share Rust state; no forked timer or duplicate writes; recovery follows documented elapsed policy |
-| S5 | Edit/delete/undo/duplicate/split/bulk/transition | Correct estimate/ID behavior and explicit per-operation failures/unknown outcomes; no destructive retries |
-| S6 | Select periods → switch Summary views → save CSV | Metrics/grid/CSV share range; heatmap/report disclose independent scope; saved file matches selected records |
-| S7 | Notes exchange → template → recent issue → palette → preferences | Real persistence and reusable shared logging workflow, including keyboard operation |
-| S8 | Disconnect versus erase with pending requests | Distinct retention, OS-secret cleanup and generation-safe invalidation; no other-account repopulation |
-| S9 | Permission/storage/network failure → recover | Honest error/unknown states; no token exposure, data reset or blind replay |
+| S0 | Launch diagnostic Windows artifact | Genuine Rust metadata response; browser preview cannot claim native verification |
+| S1 | Local workspace -> Connections -> add/test two Jira accounts -> restart | Independent verified identities/OS token references; failed verification does not replace working accounts |
+| S2 | Find issue -> Save locally -> Pending changes -> Publish selected | No mutation on local save; exactly the selected intent is attempted; confirmed receipt matches the original local entry |
+| S3 | Timer -> pause/resume -> stop review -> cancel/fail/save/switch | Cancel/local save failure retains timer; successful local draft save resolves it; no implicit provider write |
+| S4 | Floating timer -> close main to tray -> sleep/wake -> Quit/restart | One state owner; persisted sleep-gap decision, pause accounting and truthful recovery |
+| S5 | Edit/delete/undo/duplicate/split/bulk -> review -> publish; explicit issue transition | Worklog staging is local; per-step outcomes/IDs and Jira estimates are preserved; transitions are separate explicit online actions |
+| S6 | Select period -> list/week/projects/heatmap/report -> CSV | Local/imported time counted once, scope filters and incomplete data visible; range rules and provider-wide estimate labels explicit |
+| S7 | Notes/templates/recents/palette/preferences | Durable local tools and connection-scoped references; shared draft review; keyboard operation |
+| S8 | Disconnect one account; erase selected local data with in-flight work | Other connections/local work survive as documented; generation-safe cancellation; no remote deletion |
+| S9 | Network/credential/storage/permission failure; crash during publication | Distinct rejection/unknown states, no lost local edit, token exposure or blind replay |
+| S10 | First launch offline -> local project/task/unassigned entries -> restart -> optional lock | Useful local app without Jira, durable drafts and enforced lock boundaries |
+| S11 | Automatic backup -> encrypted export -> wrong password/corrupt restore -> clean-device restore | Last good data preserved; password required, tokens excluded, connections disconnected, no automatic publication |
 
-Every phase walk-through must use a built artifact and record actual observations. Unit or service integration tests alone do not satisfy these scenarios.
+Every phase walk-through uses its real declared surface and records observations. Synthetic adapter tests and renderer mocks are not native acceptance. [Reference parity](REFERENCE_PARITY.md) is mandatory for the initial Windows release.
 
-## Functional and nonfunctional requirements
+## Stable requirements
 
-The IDs below are canonical with docs/TASKS.json. Each MVP requirement maps to at least one user-facing task and acceptance check. Proposed engineering targets are acceptance hypotheses until measured; no benchmark is claimed.
+Original requirement descriptions/IDs are preserved for history. New behavior uses new IDs; context above and new FR-021 onward define the owner-approved local-first adaptation. MVP is the complete initial Windows release, delivered through phases rather than a reduced-feature public release.
 
-### MVP requirements
+## MVP requirements
 
 | ID | Requirement |
 | --- | --- |
@@ -72,25 +72,51 @@ The IDs below are canonical with docs/TASKS.json. Each MVP requirement maps to a
 | NFR-006 | Support keyboard-only operation, visible focus, nested overlay ownership, labelled controls and meaningful loading/empty/error states. |
 | NFR-007 | Provide locked dependencies, meaningful automated checks, phase walk-through evidence and reproducible Windows release verification. |
 | NFR-008 | Recover local data using versioned migrations and backup/restore; preserve user data during application upgrades. |
+| FR-021 | Create one local personal profile per device installation without a hosted application account; providers are optional. |
+| FR-022 | Offer an optional OS-backed application lock, enforced at Rust command boundaries while preserving the active timer safely. |
+| FR-023 | Manage local projects and optional tasks independently of external services. |
+| FR-024 | Create and save local worklog drafts, including entries without a project, task or provider connection, while offline. |
+| FR-025 | Review and explicitly publish selected new worklogs; saving locally never makes a provider mutation. |
+| FR-026 | Stage edits, splits and deletions locally, review their effects, and explicitly apply them to the connected service. |
+| FR-027 | Connect multiple accounts/sites per provider within the same local profile, preserving connection-scoped identities and data. |
+| FR-028 | Use a documented capability-aware Rust provider contract with bundled adapters; developers add services through app updates without changing worklog rules. |
+| FR-029 | Allow at most one external connection/work-item publication destination per local worklog in MVP. |
+| FR-030 | Detect available remote-baseline conflicts before publication and require explicit comparison/resolution for affected edits, splits and deletions. |
+| FR-031 | Create encrypted automatic local backups with explicit status, retention and recovery controls. |
+| FR-032 | Export an encrypted portable backup protected by a separate user-chosen password, excluding connection tokens and device-held secret keys. |
+| FR-033 | Validate and restore encrypted backups without cloud recovery, reconnect provider accounts separately, and never automatically replay restored operations. |
+| FR-034 | Hide the Windows main window to the system tray on close, keep its timer running, and provide a separate explicit Quit action. |
+| FR-035 | On Windows wake, present a detected sleep interval for an explicit include/exclude decision and persist that decision without double-counting. |
+| FR-036 | Report local and imported/published worklogs without counting a published local entry again when it is fetched from a provider; expose draft, pending, stale and incomplete scopes. |
+| NFR-009 | Keep the shared Rust business core and provider contracts portable to later Android and iOS builds through replaceable platform adapters. |
+| NFR-010 | Keep application data on the user device; only selected provider communication and user-directed file export are allowed, with no application cloud sync or hosted authentication helper in MVP. |
+| NFR-011 | Prepare a publicly downloadable individual-user Windows app; provider authentication compatibility, licensing, signing and publication require explicit release evidence. |
+| NFR-012 | Use an established authenticated backup format and maintained library, prove password/key handling and failed-restore safety, and never implement custom cryptographic primitives. |
+| NFR-013 | Derive authorization from the unlocked local profile and validated connection binding; isolate worker generations, credentials and publication IDs per connection. |
 
-### LATER requirements
+## Later requirements
 
 | ID | Requirement |
 | --- | --- |
-| LFR-001 | Consider an offline write queue only after an approved idempotency and reconciliation design. |
 | LFR-002 | Add OAuth and/or scoped-token gateway support after provider and distribution requirements are agreed. |
 | LFR-003 | Import owner-selected exports of browser local tools without reading browser profiles or automatically migrating credentials. |
 | LFR-004 | Deliver independently verified macOS/Linux packages with platform credential adapters. |
-| LFR-005 | Add opt-in tray behavior, global shortcuts and launch-at-login controls. |
+| LFR-006 | Deliver an independently verified Android application using the shared Rust worklog core, native platform adapters and mobile interactions. |
+| LFR-007 | Deliver an independently verified iOS application using the shared Rust worklog core, native platform adapters and mobile interactions. |
+| LFR-008 | Consider automatic publication or retry scheduling only after a separate owner-approved design; ambiguous mutations are never automatically replayed. |
+| LFR-009 | Add optional global shortcuts and launch-at-login settings behind platform adapters after owner selection. |
 
-## Measurable engineering acceptance
+## Retired historical requirements
 
-- Native HTTP requests: reference 30-second upstream budget, bounded response/request sizes, at most three status-based attempts, no blind replay after mutation uncertainty. Final tuning needs measured evidence.
-- Read/bulk concurrency: no more than four issue requests/writes concurrently; Summary months sequential. A month is complete only after every required request succeeds.
-- Local data: an interrupted migration preserves recoverable prior data; a restart recovers committed timer state; application erasure touches only owned namespaces and cancels invalid generations.
-- IPC/security: each command validates types, length/range and account scope in Rust; production webview has local assets and window-specific capabilities. A static code checker is a guardrail, not proof of this boundary.
-- Accessibility: keyboard-only S1-S8, visible focus, named inputs/actions, topmost overlay Escape ownership, high-DPI/resizing checks. Proposed standard: WCAG 2.2 AA where applicable to webview content; no certification is claimed.
+| ID | Original requirement | Retirement reason |
+| --- | --- | --- |
+| LFR-001 | Consider an offline write queue only after an approved idempotency and reconciliation design. | Owner selected local drafts and explicit publication for MVP (FR-024 through FR-026). Automatic publication/replay remains unapproved; see LFR-008. |
+| LFR-005 | Add opt-in tray behavior, global shortcuts and launch-at-login controls. | Owner promoted tray close/quit behavior to MVP in FR-034; global shortcuts and launch-at-login remain LATER in LFR-009. |
 
-## Explicit differences requiring review
+## Non-goals and gates
 
-Fresh implementation keeps reference behavior but improves durable mutation recovery and account-scoped local data. Nonexistent/ambiguous DST input will require explicit resolution instead of silent normalization. These changes are labelled assumptions in DECISIONS.md and must be reviewed in their task gates. Do not reproduce accidental parser/cache/security bugs as requirements.
+No team administration/approvals, application cloud sync, hosted auth helper, automatic worklog publication, runtime connector plugins, no-code arbitrary API mapper or mobile release in MVP. OAuth, other provider adapters, browser-export import and optional global shortcuts/auto-start are later work. No provider password collection, browser-profile extraction or exactly-once external mutation claim.
+
+JWD-001 owns actual native readiness and Cargo.lock; JWD-069 owns encrypted format/library/key feasibility; JWD-073 owns the public Jira API-token compatibility decision. Public token support is not yet approved by research. If that gate cannot pass, return to the owner rather than quietly changing authentication or weakening the local-only boundary. Licensing, final identity/signing and publication remain owner gates.
+
+Preserve timezone/range/estimate/retry/concurrency semantics in REFERENCE_BUSINESS_RULES.md unless this specification explicitly changes their workflow context. Four concurrent reads/bulk writes is a provisional global ceiling, not four per connected account; serialize conflicting same-issue mutations. Exact performance budgets remain hypotheses until measured.

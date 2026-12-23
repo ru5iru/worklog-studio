@@ -23,3 +23,8 @@ The starter is structurally verifiable and its frontend can build, but cannot be
 ## Verification and review
 
 STARTER_VERIFICATION.md records exact actual results. JWD-005 is owner stop/go on native feasibility. No remote CI, signing, publication or native acceptance is inferred from supplied configuration.
+
+
+## 2026-12-23 requirements amendment
+
+Read ADR-0004 through ADR-0006 and the current REQUIREMENTS_BRIEF/DECISIONS under docs. The owner confirmed a local provider-independent workspace, explicit pending publication, encrypted backups, tray/sleep decisions and later Android/iOS. Earlier Jira-only/immediate-save/sleep assumptions are superseded explicitly; native Rust, SQLite, unknown-outcome safety and actual per-platform verification remain.

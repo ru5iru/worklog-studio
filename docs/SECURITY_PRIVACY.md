@@ -1,29 +1,30 @@
 # Security and privacy
 
-## Scope, assets and trust boundaries
+## Assets and boundaries
 
-Personal Jira token/email/account identity, private issue/worklog content, notes/templates, active timer, local files and mutation history are sensitive assets. Boundaries are user input/webview → Rust IPC; Rust → Jira HTTPS; Rust → SQLite/files; Rust → OS credential store; main → secondary window; package/update → installed application.
+Sensitive assets are local worklogs/projects/tasks, provider records, credentials, pending changes/conflicts, notes/templates, timer state and encrypted backups/keys/passwords. Boundaries: webview to native commands; native use cases to OS secrets and SQLite; provider adapters to selected HTTPS APIs; native file selection/export/restore; main/floating/tray surfaces; packages to the installed app.
 
-Plausible threats include hostile Jira text rendered as executable content, compromised renderer invoking broad native commands, token leakage through logs/SQLite/errors, arbitrary-destination relaying, cross-account cache exposure, repeated writes after lost responses, stale workers after erase, path injection, and unsafe migration/update handling. These are design threats, not claims that an exploit was observed in this starter.
+The product has no app-operated cloud data store, account service, telemetry upload or authentication helper in MVP. Provider reads and explicit user-requested external mutations are expected network activity. No automatic cross-device synchronization exists. Tokens/passwords/raw provider bodies must never enter logs, diagnostics, backups or renderer state after submission.
 
-## Controls to implement and verify
+## Controls to implement
 
-- Local bundled code/fonts; restrictive CSP; deny remote navigation/unapproved windows; never render Jira text as raw HTML.
-- Window-specific least-privilege capabilities and explicit bounded commands. Child timer receives only timer operations/safe snapshots. No generic fetch/shell/SQL/path IPC.
-- Verify tenant/path/auth mode and TLS, reject redirects and arbitrary hosts; apply timeout/body/response/concurrency/retry bounds in Rust. Production has no local relay/listener.
-- OS credential adapter stores tokens; never return persisted secrets to the renderer, commit them or include them in telemetry. Connection verification uses submitted credentials transiently and replaces stored state only after success.
-- Account-scoped keys, generation boundaries and atomic local transactions. Parameterized SQL and explicit schema migration/recovery.
-- Persist operation intent/outcomes; never replay unknown writes. A local journal helps review but cannot make Jira and SQLite one atomic transaction.
-- Native dialogs restrict file purposes; validate import sizes/format; test formula-leading CSV values. No arbitrary frontend file access.
+- Keep core/business logic native and toolkit-independent. Bundle local UI assets/fonts, use restrictive CSP, deny remote navigation and render external text safely.
+- Give each window only required commands. Validate unlocked local-profile authorization, connection ownership, revisions, lengths and enum variants in Rust. No generic network/SQL/filesystem/shell IPC.
+- Keep connection secrets in OS-backed storage and verify identity before replacing them. Optional application locking is an in-app access control, not a claim that the live SQLite files are encrypted or protected against all same-user software.
+- Scope external IDs/credentials/worker generations by connection. Prevent late writes/events after disconnect, lock or erase. Protect the timer while suppressing sensitive locked-window content.
+- Use validated provider hosts/paths/auth modes, TLS, redirect rejection, body/time/concurrency/pagination/retry limits and redacted typed errors. Never accept an arbitrary user-supplied HTTP relay destination.
+- Local save/staging performs no provider mutation. Explicit publish binds reviewed revisions and journals outcomes. Detect available conflicts; use conditional versions when supported; document residual remote races. Never replay unknown operations automatically.
+- Parameterize SQL and validate migration/restore schemas. Backups use an established authenticated format/library and OS-protected or user-password keys. No custom cryptographic primitives or recovery escrow.
+- Use purpose-specific native file selection, bounded input parsing and safe CSV/import handling. Restore validates complete authenticated content before replacing live data and cannot trigger external writes.
 
-## Lifecycle and user controls
+## Lifecycle
 
-No telemetry or remote error upload is planned. Logs are redacted/local/bounded and a release task sets actual retention. Read caches are snapshots; refresh/completeness is explicit. Disconnect and erase have distinct stated consequences. Exported notes/CSV and backups are sensitive user-controlled files; app erasure does not delete them. OS credentials are separate from database backups and may need re-entry after restore.
+Disconnect removes only selected connection credentials and retains clearly labelled local work/history. Reconnecting to a different remote identity cannot inherit old links. Local erasure states consequences for owned automatic backups/keys and reports partial cleanup. Provider records and user-exported backup/CSV/notes files are unaffected. Do not promise physical erasure from SSD/OS backup remnants.
 
-Logical erase is not a guarantee of forensic deletion from SQLite pages, SSDs, OS backups or exported files. OS secret storage is not protection against all software running as the same user. These limits must be represented accurately if exposed in product copy.
+Portable backup passwords are transient and unrecoverable through the app. Device-bound automatic backup keys are separate from API tokens and need explicit deletion/rotation/recovery policy. A last-good backup must survive failed replacements. Set actual local-log retention and backup limits before release; no remote error collection is planned.
 
-## Verification and release gates
+## Evidence and gates
 
-JWD-002 checks command/CSP behavior; JWD-003 tests synthetic credential lifecycle; JWD-030/JWD-044 test invalidation and isolation; JWD-047 checks dependencies/capabilities/release builds. Remove debug/test IPC drivers from production. No security or compliance certification is claimed.
+JWD-002 IPC/CSP; JWD-003 OS secret adapter; JWD-061 lock authorization; JWD-059 provider contract; JWD-067/JWD-068 conflict handling; JWD-069 through JWD-072 backup correctness/recovery; JWD-044 invalidation; JWD-047 production capability/dependency review. All remain TODO.
 
-Never contact production Jira or request real secrets during starter verification. A live sandbox exercise requires separately authorized disposable data and sanitized evidence. Product license, signing keys, remote provider setup and publication remain owner decisions.
+Public Jira API-token distribution compatibility is not established. JWD-073 must obtain evidence for this deployment model; do not treat user-selected scope as vendor approval. OAuth/hosted services remain later/unapproved. No live production calls, real credentials, signing or public distribution occur as part of planning verification. A separately authorized sandbox is required for provider runtime acceptance. No security/compliance certification is claimed.

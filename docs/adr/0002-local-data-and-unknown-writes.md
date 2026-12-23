@@ -23,3 +23,8 @@ Adds migrations/recovery work but makes interrupted state inspectable. Logical e
 ## Verification and review
 
 JWD-007/JWD-013/JWD-024/JWD-030/JWD-044/JWD-048 exercise temporary databases, lost responses and recovery. No database feature exists in the starter.
+
+
+## 2026-12-23 requirements amendment
+
+Read ADR-0004 through ADR-0006 and the current REQUIREMENTS_BRIEF/DECISIONS under docs. The owner confirmed a local provider-independent workspace, explicit pending publication, encrypted backups, tray/sleep decisions and later Android/iOS. Earlier Jira-only/immediate-save/sleep assumptions are superseded explicitly; native Rust, SQLite, unknown-outcome safety and actual per-platform verification remain.

@@ -6,7 +6,7 @@ Canonical state: docs/TASKS.json. Stable IDs are never renumbered; human roadmap
 
 One task per invocation. Inspect main, branch/history, working tree, active task, predecessors and evidence before selecting. Resume an IN_PROGRESS/BLOCKED task first. Otherwise choose the first eligible MVP TODO in file order. All dependencies must be DONE on accepted main with owner review plus required CI, or an explicitly approved local-only gate. A candidate branch's DONE does not authorize a dependent task.
 
-State: `TODO -> IN_PROGRESS -> DONE` or `IN_PROGRESS -> BLOCKED`; a blocked task resumes IN_PROGRESS after its cause is resolved. Do not mark unavailable native checks PASS. Stop default progression at a blocker/gate; owner-approved replanning can change scope without erasing history. Phase 7 is optional and is not eligible by default.
+State: `TODO -> IN_PROGRESS -> DONE` or `IN_PROGRESS -> BLOCKED`; a blocked task resumes IN_PROGRESS after its cause is resolved. Do not mark unavailable native checks PASS. Stop default progression at a blocker/gate; owner-approved replanning can change scope without erasing history. Phases 7-9 are later/owner-selected and are not eligible by default.
 
 ## Task steps
 
@@ -27,3 +27,14 @@ Native tasks additionally require `cargo fmt --all -- --check`, `cargo test --wo
 Every phase ends with its specified scenario walk-through. Stubs/fixtures/constants standing in for behavior stay visibly labelled with removal owners. Update inaccurate design documents, README and AGENTS.md in the same task.
 
 An owner may authorize a consecutive same-phase batch. Each task still gets its own branch/commit/record/checks and the batch stops at the first failure or gate; no unrelated parallel agent implementation.
+
+
+## Requirements revision
+
+This plan is a history-preserving revision. Use dependency/file order rather than numeric JWD order and run the checker with --brownfield. Initial files are retained under docs/history. To verify the approved name change and historical invariants, run:
+
+```powershell
+python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-23-initial-TASKS.json --allow-project-rename
+```
+
+The allow flag changes only display-name comparison; it cannot permit a task-prefix change, removal of historical tasks/requirements, or advancing TODO statuses during planning. Do not execute product tasks until the owner integrates this revision onto accepted main.

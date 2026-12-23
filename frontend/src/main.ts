@@ -12,13 +12,13 @@ if (!app) throw new Error("Application mount point is missing.");
 app.innerHTML = `
   <header class="brand-row">
     <svg class="product-mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 4v20h18M10 18v-5m5 5V8m5 10V5" /></svg>
-    <span class="product-name">Jira Worklog Desktop</span>
+    <span class="product-name">Worklog Studio</span>
     <span class="scope">Local development</span>
   </header>
   <div class="workspace">
     <aside aria-label="Starter context">
       <p class="aside-title">Development baseline</p>
-      <p>The desktop foundation is being prepared. Jira workflows are not available yet.</p>
+      <p>The local worklog foundation is being prepared. Product workflows are not available yet.</p>
       <dl class="scope-list"><dt>First target</dt><dd>Windows</dd><dt>Application core</dt><dd>Rust</dd><dt>First task</dt><dd class="mono">JWD-001</dd></dl>
     </aside>
     <main>

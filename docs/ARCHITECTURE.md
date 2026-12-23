@@ -1,52 +1,66 @@
-# Architecture
+# Worklog Studio architecture
 
-## Current baseline versus intended product
+## Observed baseline and intended system
 
-The baseline has two Rust workspace members, a Tauri metadata command and a new TypeScript diagnostic screen. There is no implemented Jira client, database, credential adapter, timer or reporting service. The following product architecture is the implementation target, owned by named tasks.
+The code currently contains metadata-only worklog-core, one Tauri bootstrap command and a presentation diagnostic screen. The architecture below is the implementation target, not a claim of working providers, persistence, backup encryption or mobile builds.
 
 ```mermaid
 flowchart TD
-  UI["New presentation-only webview"] --> IPC["Narrow Tauri commands and events"]
+  UI["Windows UI / later mobile UI"] --> IPC["Typed Tauri commands and events"]
   IPC --> APP["Rust application use cases"]
-  APP --> CORE["Pure Rust business rules"]
-  APP --> JIRA["Jira adapter: reqwest / Tokio"]
-  APP --> DB["Local repositories: rusqlite / SQLite"]
-  APP --> CLOCK["Injected clock and lifecycle adapter"]
-  JIRA --> CRED["Credential port / Windows Credential Manager"]
-  JIRA --> CLOUD["Validated Jira Cloud HTTPS API"]
-  APP --> EVENTS["Revisioned state snapshots/events"]
-  EVENTS --> IPC
+  APP --> CORE["Provider-neutral Rust worklog rules"]
+  APP --> PORT["Capability-aware provider interface"]
+  PORT --> JIRA["Bundled Jira adapter"]
+  PORT --> FUTURE["Later service adapters"]
+  JIRA --> REMOTE["Selected provider HTTPS APIs"]
+  FUTURE --> REMOTE
+  APP --> DB["Local SQLite ledger / pending changes / snapshots"]
+  APP --> OS["OS credentials, verification, files and lifecycle"]
+  APP --> BACKUP["Encrypted backup / validated restore"]
+  OS --> WIN["Windows adapter first"]
+  OS --> MOBILE["Android / iOS adapters later"]
 ```
 
-## Boundaries and ownership
+## Boundaries
 
-- `crates/worklog-core` begins dependency-free. Add pure duration/range/estimate/timer rules and application-facing ports only when tasks require them. It must not depend on Tauri, Windows APIs or UI types.
-- `src-tauri` is the composition root: app-data location, credential/file/window adapters, native networking/runtime and command registration. Concrete application/infrastructure modules are planned, not empty fake implementations.
-- `frontend/src/bridge.ts` is the IPC adapter; screens render typed DTOs and send commands. Rust supplies authoritative validation, sort/filter results, date keys, totals, formatted duration/date labels where needed and export content. Local search-field/focus/open-dialog state remains presentation state.
-- A secondary timer window subscribes to one core-owned session with monotonically increasing revisions. It never owns a second timer or uses browser storage as synchronization.
+`crates/worklog-core` defines neutral IDs/entities, validation, timer/range/reporting rules, desired revisions and application-facing ports. It imports no Tauri, Windows APIs, DOM, SQLite connection types or Jira JSON. The native application layer coordinates those rules, repository transactions, provider adapters, revision/generation checks and outcomes. Start as cohesive Rust modules; split crates only when dependencies justify it.
 
-The installed application contains no HTTP listener or generic Jira relay. Browser CORS does not apply to Rust's direct outbound HTTP client. The development-only Vite listener remains loopback-bound and is absent from packaged execution.
+`src-tauri` is the composition root and platform bridge. Provider adapters translate external representations, authentication, pagination and optional capabilities. SQLite implements local repositories; OS adapters implement credential protection, local verification, file selection, windows/tray and lifecycle. `frontend/src/bridge.ts` exposes narrow typed use cases. Frontend state is limited to input/focus/presentation; authoritative validation/filtering/aggregation/export content stays native.
 
-## User-to-storage vertical slice
+There are two distinct API layers: application commands for the UI, and provider interfaces for integrations. Neither requires a local HTTP server. Rust makes direct HTTPS calls; the installed application has no generic relay, arbitrary fetch command or browser proxy. Vite is development-only and loopback-bound.
 
-Phase 1 connects Setup to Rust verification, OS credentials and SQLite; Issues calls paginated Jira search; Log work validates a date/duration, persists an operation intent, performs one bounded mutation and returns a typed outcome. The UI reflects confirmed/failed/unknown and refreshes only after a confirmed save. This full path is exercised by JWD-015 before the timer is expanded.
+## Identity and local-first authority
 
-## State and concurrency
+One local profile owns local projects/tasks/worklogs and many connections. Each connection has a provider key, verified remote identity/site and OS credential reference. Display selection never becomes an ambient authorization source. Every use case resolves trusted profile/connection ownership; external IDs are always connection-scoped.
 
-One application state owns repositories, account context, cancellation/generation state, timer and native tasks. Database access uses short transactions through a dedicated blocking boundary; SQLite work must not block the async runtime or UI thread. Never hold an application mutex across a network await. Bound reads/bulk writes; serialize conflicting same-issue estimate-changing operations or explicitly reconcile stale Jira totals.
+SQLite is authoritative for local drafts and desired changes. External services remain authoritative for their published records. Retain base snapshot, local working copy and latest remote snapshot separately while dirty. Successful publication records its remote ID/revision on the same local entry. Imports match that receipt so a local hour is never added a second time. Personal totals retain verified-user author filtering; other authors visible in issue inspection stay outside the personal counted ledger. Duplicate profile/provider/resource/user connections are detected. Independent records from distinct external accounts remain distinct worklogs; do not deduplicate by text/duration alone.
 
-Account changes/erase first advance a generation and invalidate work, then remove owned local records/credentials. Late responses check the generation before any cache/DB/event write. A complete-month marker is committed only after all pages/issues succeed.
+## First vertical slice
 
-## Data, errors and recovery
+Phase 1 starts offline: local profile -> project/optional task or unassigned quick entry -> Rust validation -> SQLite local save -> restart/reopen. Then add two Jira connections, find an issue, bind a draft to one destination and explicitly publish selected entries. Show the returned receipt and refresh into the same ledger entry. JWD-015 exercises the entire native path before timer expansion. Zero-provider use must not redirect to Jira setup.
 
-Jira remains authoritative for issues/worklogs; SQLite stores local tools, read snapshots, timer and mutation journal. OS storage holds tokens. An intent/outcome journal explains interrupted operations, not an automatic retry queue. Unknown remote outcomes require explicit reconciliation; this application cannot guarantee exactly-once Jira mutation.
+## Publishing and recovery
 
-DTOs have schema versions and bounded fields. Errors carry a stable code, safe user message, correlation ID and outcome/retry guidance; raw HTTP bodies and tokens never cross IPC. UI overlays own focus and display errors without blocking system/browser dialogs.
+Local save stages desired state without external writes. Publish review binds exact entry revision, account/target and operation kind. Validate again in Rust, preflight published records, then persist a durable send intent before network I/O. Distinguish confirmed, known rejection and outcome unknown. A crash after send recovers as unknown; it does not replay. A follow-up refresh failure cannot undo a confirmed result.
 
-## Alternatives and portability
+Worklog edits/deletions/splits share this path. Before send, compare the available remote baseline or conditional version; a detected conflict requires user resolution. Recheck after resolution. Without provider conditional writes, preflight is best effort and another writer can still race; disclose this limitation and serialize our own same-connection/issue writes. Split is an ordered operation group, not an atomic remote transaction. Explicit issue status changes are separate online actions; they never hitchhike on a worklog Publish batch.
 
-Rust + Iced would remove the webview but needs separate feasibility for this grid/report-heavy UI. The owner selected Rust + Tauri; business rules remain in an independent crate so the UI choice can change. A single process with clear modules and background tasks is simpler than adding local microservices or a Windows service. No always-running service is required to reconstruct an elapsed timer from persisted timestamps.
+## Concurrency and invalidation
 
-Cross-platform work replaces credentials, paths, dialogs, startup integration and packaging. It still requires per-OS verification; portability of Rust source is not evidence that a package works.
+Do not block the async/UI thread with database/backup work or hold a mutex across network awaits. Use short transactions and a bounded blocking boundary. Apply global read/write ceilings and fair connection scheduling. Complete a connection/month only when every required request succeeded.
 
-See [contracts](INTERFACE_CONTRACTS.md), [data model](DATA_MODEL.md), [security](SECURITY_PRIVACY.md) and [reference rules](REFERENCE_BUSINESS_RULES.md).
+Each connection has a generation/cancellation boundary. Disconnect/erase advances it before credential removal and local state changes; late workers check it before persistence or events. Display account switches do not discard other connections or retarget records. Profile locking prevents sensitive commands/event content while a timer may remain active.
+
+## Timer and platform isolation
+
+One Rust-owned session per local device/profile supplies revisioned snapshots to main, floating and tray surfaces. Persist timestamps/pauses and derive elapsed time rather than counting UI ticks. Main close hides to tray; Quit is explicit. Detect sleep gaps and persist a once-only include/exclude decision. Screen lock, inactivity, application backgrounding and computer sleep are distinct events.
+
+Mobile reuses domain and provider use cases, with touch layouts and native credential/file/lifecycle/notification adapters. Android/iOS may suspend execution; recovery uses persisted state. Desktop tray/floating-window behavior is replaced by appropriate mobile controls, selected at the target feasibility gate. iOS builds require macOS/Xcode. Mobile does not add cross-device synchronization: local drafts/notes/timers remain on each device, while service records can be fetched on either.
+
+## Backup and alternatives
+
+See [backup/recovery](BACKUP_RECOVERY.md) for encrypted snapshot/export/restore boundaries. Encryption uses an established format/library selected by JWD-069, never custom primitives. No product encryption implementation exists yet.
+
+Bundled Rust adapters are the selected extension mechanism. Runtime plugins would add a separate distribution/trust/compatibility system; a universal no-code mapper cannot represent every provider's authentication, pagination or write semantics. Both are outside MVP. A single native process with modules and background tasks meets current scope; no microservice or Windows service is needed. Rust/Iced was considered as a no-webview alternative; the selected Tauri approach also supports later mobile targets while preserving native business rules.
+
+See [provider API](PROVIDER_API.md), [data model](DATA_MODEL.md), [commands](INTERFACE_CONTRACTS.md), [security](SECURITY_PRIVACY.md) and [ADRs](DECISIONS.md).

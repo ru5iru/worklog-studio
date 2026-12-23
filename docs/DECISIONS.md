@@ -1,36 +1,70 @@
 # Decision ledger
 
-Date: 2026-12-23. Owner messages in this session establish the confirmed choices. Delegated implementation defaults remain reversible until their named gate.
+Date: 2026-12-23. The owner confirmed the concise requirements recap with **No additions; use the gathered requirements**. This file distinguishes confirmed product choices from implementation defaults and unresolved gates. The initial ledger is preserved in [history](history/INITIAL_DECISIONS.md).
 
-| ID | Topic | Decision | Status | Source / rationale / gate |
-| --- | --- | --- | --- | --- |
-| D-001 | Product relationship | New independent app; existing repo is behavioral reference only | Confirmed | Owner explicitly rejected reusing the application implementation |
-| D-002 | Platform | Windows first, possible other platforms later | Confirmed | Owner answer: start from Windows, could migrate after |
-| D-003 | Core | Rust owns all authoritative application/business logic | Confirmed | Owner requested Rust and accepted the proposed stack |
-| D-004 | Desktop shell | Tauri 2; webview is presentation/input only | Confirmed | Owner accepted the proposed Rust/Tauri stack |
-| D-005 | Data/network | SQLite through rusqlite; Tokio/reqwest; OS-backed credential adapter | Confirmed direction | Accepted proposed stack; exact product crate versions are reviewed when needed |
-| D-006 | Starter scope | Plans, contracts, minimal diagnostics and tooling only; all tasks TODO | Confirmed | Owner invoked project-architect to prepare the initial repository |
-| D-007 | Name/path | jira-worklog-desktop under the requested Projects directory | Delegated default | New isolated name; no existing directory overwritten |
-| D-008 | Frontend starter | Vanilla TypeScript/Vite, no framework or browser-domain state | Delegated default | Smallest starter; revisit with an ADR only if UI complexity warrants |
-| D-009 | Tool versions | Rust 1.100.1; Bun 1.4.4; exact Tauri/Vite/TypeScript versions in manifests | Verified registry/default | Official registry/release queries on 2026-12-23; native compatibility awaits JWD-001 |
-| D-010 | Agent client | Codex-compatible .agents/skills task discovery, root skill byte-identical | Inferred from environment | Current client is Codex; no external planning-skill dependency in the generated repo |
-| D-011 | Git | Local main baseline; one short task branch; owner controls integration | Default policy | No remote configured; hosted protection is not provisioned |
-| D-012 | UI direction | Framed sheet, locally bundled IBM Plex; starter diagnostics only | Delegated default | Seed 827296153; no fake product dashboard or data |
-| D-013 | Authentication | Preserve email/API-token flow for a validated tenant; verify current token-mode compatibility before live use | Assumption | Reference behavior; OAuth/scoped gateway is LATER and must not be silently accepted by a generic relay |
-| D-014 | Local data scope | Namespace mutable tools and cached data by tenant/account; global display preferences explicit | Assumption | Prevent cross-account contamination; review JWD-007/JWD-044 retention UX |
-| D-015 | Offline behavior | Persist local tools/timer and read snapshots; no automatic offline writes | Proposed MVP boundary | Unknown Jira mutation outcomes make silent replay unsafe; JWD-052 is gated |
-| D-016 | Date behavior | IANA zones, explicit DST ambiguity/invalid-time errors | Proposed refinement | Rust must not silently normalize worklog times; review JWD-012 |
-| D-017 | Timer lifecycle | Preserve reference wall-clock elapsed behavior; one Rust owner; no implicit pause on sleep | Assumption | Review measured Windows behavior at JWD-019; clock policy changes need approval |
-| D-018 | Installer | NSIS first; bundling disabled in starter; no updater or signing secret | Proposed default | Review JWD-049 before enabling installers |
-| D-019 | Application identity | cc.rusiru.jira-worklog-desktop is a provisional local identifier | Open before distribution | Owner confirms stable identifier/icon before OS credential names and release identity are finalized |
-| D-020 | Product license | Not selected; private/non-publishable starter | Open release gate | Owner controls licensing; no license grant or fabricated copyright attribution is added |
-| D-021 | CI provider | GitHub Actions definitions supplied, no remote or hosted execution | Delegated default | Matches reference-repo tooling; JWD-001 activates automatic native gates after Cargo.lock exists |
-| D-022 | Rust/MSVC installation | Not performed by starter generation | Environment limitation | Rust/Cargo unavailable and MSVC workload unverified; no global installation authorized |
+## Current product decisions
 
-## ADRs and owner gates
+| ID | Decision | Status / source |
+| --- | --- | --- |
+| D-023 | Public download for individual users; no teams/managers/approvals initially | Confirmed, owner |
+| D-024 | One local profile, optional application lock; local projects, optional tasks and unassigned entries | Confirmed, owner |
+| D-025 | Multiple accounts/sites per provider within the profile; future provider types | Confirmed, owner; supersedes single-account assumptions |
+| D-026 | New entries, edits, splits and deletions save/stage locally; explicitly publish selected changes | Confirmed, owner; supersedes immediate external Save |
+| D-027 | Zero or one external destination per worklog in MVP | Confirmed, owner |
+| D-028 | Bundled developer-built Rust adapters with a documented capability-aware provider contract | Confirmed, owner |
+| D-029 | Show local/latest external versions on detected conflict; user resolves before sending | Confirmed, owner |
+| D-030 | Jira email/API-token mode first; browser Sign in with Jira later; no hosted auth helper initially | Confirmed, owner; public compatibility is separately open |
+| D-031 | Local application data only; no app cloud sync; selected provider reads and explicit publication | Confirmed, owner |
+| D-032 | Automatic encrypted local backups plus portable encrypted export/restore | Confirmed, owner |
+| D-033 | Separate user-chosen password for portable exports; exclude connection tokens; no cloud recovery | Confirmed, owner |
+| D-034 | Windows main close hides to tray, timing continues, Quit is separate | Confirmed, owner |
+| D-035 | On wake ask whether to include/exclude a detected sleep interval | Confirmed, owner; supersedes inherited sleep inclusion |
+| D-036 | Windows first; Android and iOS later; shared native rules and replaceable platform adapters | Confirmed, owner |
+| D-037 | Worklog Studio; folder worklog-studio | Confirmed, owner; supersedes D-007 |
+| D-038 | All canonical React reference functional workflows are required in initial Windows release | Confirmed, owner |
+| D-039 | Timer Save resolves on local persistence; Publish is separate; dirty refresh/receipt matching preserves one counted entry | Derived contract from D-026; review real surfaces in JWD-015/JWD-017/JWD-031 |
+| D-040 | Automatic snapshots use OS-protected device/profile keys; proposed daily/7-copy retention | Proposed implementation default; JWD-069/JWD-070 gate |
+| D-041 | Explicit Quit offers active-session local-save/pause/cancel; lock/sleep/idle are distinct events | Proposed lifecycle detail; JWD-074/JWD-019 review |
+| D-042 | Provisional identifier cc.rusiru.worklogstudio and existing ledger glyph | Reversible local metadata default; owner finalizes before distribution |
+| D-043 | Established authenticated backup format/library; age ecosystem is a candidate only | Open JWD-069 dependency/key/recovery proof; no custom primitives |
+| D-044 | Supported publicly distributed API-token Jira path | Unresolved JWD-073; owner-selected scope is not provider approval |
+| D-045 | Native application IPC and provider API are separate contracts; no local HTTP server | Derived architecture; explicit typed use cases |
+| D-046 | Use existing configured Git author/committer identity, without agent overrides | Confirmed, owner correction request |
+| D-047 | Profile-wide reporting timezone/target/weekend rule; preserve verified-user filtering and separately labelled all-author inspector/provider totals | Derived reference-preservation default for unified reporting; JWD-030/JWD-043 |
 
-- [ADR-0001](adr/0001-native-rust-core.md): accepted owner direction for native Rust and presentation-only Tauri.
-- [ADR-0002](adr/0002-local-data-and-unknown-writes.md): proposed local storage, account scope and unknown-write recovery.
-- [ADR-0003](adr/0003-windows-first-and-verification.md): proposed reproducibility/readiness and portable adapters.
+## Initial decisions retained and superseded explicitly
 
-JWD-005 is the stack-feasibility stop/go gate. Each phase walk-through is reviewed before dependent work. Machine-wide installs, provider accounts, public release, signing and remote Git actions require separate authorization. Routine reversible choices within a selected task do not require repeated permission.
+The following retain their original IDs. Original wording/status is archived; current disposition is shown here so superseded assumptions cannot be read as active instructions.
+
+| ID | Current disposition |
+| --- | --- |
+| D-001 | Independent application; old repo is read-only behavioral reference — confirmed and retained |
+| D-002 | Windows first — retained; later Android/iOS added by D-036 |
+| D-003 | Native Rust business logic — confirmed and retained |
+| D-004 | Tauri 2 presentation shell — confirmed and retained |
+| D-005 | SQLite/rusqlite and Tokio/reqwest direction, OS-backed credentials — retained; exact product dependency gates remain |
+| D-006 | Pre-development starter only; all product tasks TODO — retained |
+| D-007 | Initial jira-worklog-desktop name/path — superseded by D-037 |
+| D-008 | Vanilla TypeScript/Vite diagnostics starter — retained provisional frontend default; framework choice may be revisited with evidence/ADR |
+| D-009 | Existing exact pins — retained; no new latest-version claim; real native compatibility still pending |
+| D-010 | Codex .agents/skills discoverability and identical root skill — retained with worklog-studio-task name |
+| D-011 | Accepted main, short task branches, owner integration — retained; current revision is a planning branch |
+| D-012 | Quiet framed-sheet diagnostic design — retained; no claim of implemented product UI |
+| D-013 | Reference Jira email/token assumption — refined/confirmed by D-030; compatibility open in D-044 |
+| D-014 | Account-scoped local data assumption — refined: local tools belong to profile/local items, external references/credentials to connections |
+| D-015 | Read cache/timer only offline assumption — superseded by D-026 local drafts and pending changes; automatic external publication remains excluded |
+| D-016 | IANA zones and explicit invalid/ambiguous local-time resolution — retained implementation refinement |
+| D-017 | Implicit sleep inclusion — superseded by D-035; timestamp-based persistence retained |
+| D-018 | NSIS first, bundling disabled in starter — retained proposed release default |
+| D-019 | Initial provisional Jira-specific identifier — superseded by D-042 |
+| D-020 | Product license unselected — open owner release gate |
+| D-021 | Supplied GitHub Actions config, no remote/hosted run — retained |
+| D-022 | No native toolchain installation performed — retained environment limitation, JWD-001 |
+
+## Replanning and review
+
+Retain JWD task IDs and original requirement descriptions/releases. LFR-001 and LFR-005 retain explicit retirement reasons; new IDs record changed behavior. All tasks remain TODO. [Replanning changes](REPLANNING_CHANGES.md) records the old/new scope and [historical TASKS](history/2026-12-23-initial-TASKS.json) permits comparison with an explicit approved-name exception only.
+
+ADRs: [native core](adr/0001-native-rust-core.md), [initial local/journal assumptions](adr/0002-local-data-and-unknown-writes.md), [Windows/readiness](adr/0003-windows-first-and-verification.md), [neutral providers](adr/0004-neutral-workspace-and-providers.md), [explicit publication](adr/0005-explicit-publication-and-conflicts.md), [encrypted backups](adr/0006-encrypted-local-and-portable-backups.md).
+
+JWD-005 is the readiness/feasibility stop-go. Real surface acceptance and owner integration precede dependent work. Provider registration/communications, global installs, signing, remote Git and publication require separate authorization. Routine reversible choices inside an accepted task do not require repeated approval.

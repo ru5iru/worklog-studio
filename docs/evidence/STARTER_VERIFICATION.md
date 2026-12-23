@@ -1,3 +1,5 @@
+> Historical starter-generation and Git-identity correction evidence. Current Worklog Studio requirements-revision checks are in [REQUIREMENTS_REVISION_VERIFICATION.md](REQUIREMENTS_REVISION_VERIFICATION.md). Historical names, commands, screenshots and task counts below describe the prior baseline.
+
 # Starter verification
 
 Date: 2026-12-23, using the owner's Asia/Colombo date context. Scope: pre-development baseline only. All 57 roadmap tasks remain TODO; 51 MVP and six LATER across eight phases. No product feature or phase gate is marked accepted.

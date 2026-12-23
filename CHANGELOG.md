@@ -7,3 +7,12 @@
 - Added a canonical 57-task dependency-ordered backlog, one-task agent instructions and mandatory engineering records.
 - Added baseline validation, synthetic fixtures and frontend/build checks.
 - Native compilation, Cargo.lock generation and product behavior remain gated by the roadmap; no product release is claimed.
+
+
+## 2026-12-23 — Owner requirements revision (pre-development)
+
+- Rename product metadata to Worklog Studio and use the history-preserving worklog-studio checkout.
+- Confirm local profile/projects/tasks, multi-account provider adapters, explicit publishing/conflicts, encrypted backups, Windows tray/sleep behavior and later Android/iOS.
+- Revise architecture, data/API/backup contracts, requirements traceability and dependency-ordered roadmap while preserving existing task/requirement history and TODO status.
+- Add explicit public Jira API-token feasibility and backup/key gates; retain OAuth as later work.
+- Add strict opt-in display-name comparison support to the plan validator. No product workflow was implemented by this revision.

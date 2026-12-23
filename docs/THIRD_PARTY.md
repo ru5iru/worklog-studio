@@ -46,3 +46,8 @@ Exact npm versions were queried from registry.npmjs.org, native versions from cr
 ## Included notices
 
 Full font licenses are bundled in `frontend/public/notices/` and copied into frontend builds. The copied checker's MIT license is included in `tools/licenses/project-architect-MIT.txt`. Installed npm metadata reports Tauri API/CLI as Apache-2.0 OR MIT, Vite as MIT and TypeScript as Apache-2.0; transitive/native license review remains JWD-047.
+
+
+## Requirements-revision research
+
+See [RESEARCH_NOTES.md](RESEARCH_NOTES.md) for dated primary-source mobile, authentication, Windows verification and backup-format observations. No product network/encryption/mobile crates were added or resolved in this planning revision. Exact existing dependency pins stay unchanged; the text Bun lock's workspace name follows the approved rename. Public API-token support is a release feasibility question, not established by a successful mock request.

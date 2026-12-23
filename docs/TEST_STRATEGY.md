@@ -1,34 +1,33 @@
 # Test strategy
 
-## Baseline checks that exist now
+## Existing baseline checks
 
-`bun run check` runs the offline project validator, supplied Python checker tests, project plan/roadmap regression tests, seven frontend IPC-response boundary tests and the TypeScript/Vite build. `python tools/check_repository.py . --baseline` additionally enforces initial all-TODO status. `python tools/check_environment.py --native` reports missing prerequisites without installing anything.
+`bun run check` runs the project/history/roadmap validators, Python tooling tests, seven frontend IPC contract tests and strict TypeScript/Vite build. `python tools/check_repository.py . --brownfield` checks structure. Historical comparison uses `--previous-plan docs/history/2026-12-23-initial-TASKS.json --allow-project-rename`. The explicit rename allowance never permits task-prefix/history changes. See actual [revision verification](evidence/REQUIREMENTS_REVISION_VERIFICATION.md).
 
-The Rust skeleton has no business tests because no business features are implemented. `cargo test --workspace --locked` is a required future native gate, not an observed PASS. A successful frontend build or screenshot cannot substitute for native compilation/IPC.
+No worklog/provider/backup product tests exist yet because those features are unimplemented. Rust/MSVC readiness and Cargo.lock remain JWD-001. A browser build or mocked IPC test cannot prove a native application works.
 
-## Product test levels
+## Required levels and scenarios
 
-| Level | Focus | Evidence owner |
-| --- | --- | --- |
-| Pure Rust | Duration/estimate/range/streak/timer transitions with injected clocks and table fixtures | Tasks introducing rules |
-| Rust adapter integration | Temporary SQLite, migration failures, synthetic Jira server, bounded concurrency/retries, credential round-trip | Owning adapter tasks |
-| IPC contracts | Schema/types/limits/account scope, authorization, safe errors and command registration | Each command task |
-| Frontend | Rendering/input/focus/state and correct command arguments; no duplicated business rules | Each UI task |
-| Native end-to-end | Real Tauri/WebView2 artifact, file dialogs, two windows, lifecycle, capabilities | Phase walk-throughs and JWD-050 |
-| Live Jira compatibility | Owner-authorized disposable sandbox, permissions and actual IDs/estimate behavior | JWD-050, otherwise NOT RUN |
+| Level | Required evidence |
+| --- | --- |
+| Pure Rust | Neutral entities, one-target constraint, validation, revisions, ranges, estimate rules, local/pending state, deduplicated totals and timer/sleep decisions |
+| Provider contract | Same contract suite for Jira and a synthetic non-Jira adapter; capability differences, colliding external IDs, complete paging, bounded retries, commit-before-disconnect and conflicts |
+| Repository integration | Temporary SQLite, profile/connection isolation, migrations, import/receipt matching, dirty refresh, operation outcomes and generation-safe disconnect/erase |
+| Native OS integration | Synthetic credential lifecycle, actual optional verification/lock, file selection, encrypted key access, floating/main/tray events and sleep recovery |
+| Backup/recovery | Established-library round trips; wrong password, truncation/tampering, unavailable key, interrupted output/restore, disk full, last-good retention, schema/path validation, clean-profile restore and excluded tokens |
+| IPC/presentation | Locked-profile authorization, bounds/types, correct selected IDs/revisions, safe errors, focus/keyboard/touch states and honest unsupported/incomplete feedback |
+| Native end-to-end | Real installed/artifact entry points for every phase and the complete parity checklist, zero-provider offline use, two Jira accounts and separate Save/Publish |
+| Provider runtime | Only owner-authorized disposable sandbox data, actual API/token modes, permissions, IDs and estimates; no production data in automated tests |
+| Later mobile | Real Android/iOS artifacts, secure storage/files, suspension/termination/restart, touch/accessibility, backup exchange and independent device state |
 
-Use an actual native automation approach verified against current Tauri guidance during JWD-002; browser-only IPC mocks remain renderer tests. Do not add debug WebDriver/command APIs to release artifacts. Manual Explorer launch/interaction, native dialogs, sleep/resume and clean-machine installation remain explicit where automation cannot prove them.
+Critical regressions: a local save/restore/import makes zero external mutations; a selected Publish cannot send an unselected/stale entry; imported receipts do not double time; account A cannot use B's token; dirty state survives refresh; conflicts stop affected mutations; unknown outcomes never auto-replay; encryption failure cannot destroy live/last-good data; timer resolves on successful LOCAL save and one sleep decision applies once.
 
-## Required failure cases
+Reference compatibility additionally covers repeated/missing pagination cursors, incomplete months, retry limits, mutation versus read retry policy, same-issue estimate ordering, split IDs/partial steps, bulk per-item outcomes, DST/Colombo midnight, CSV formula-leading text, nested focus ownership, disconnected cache labels and generation invalidation.
 
-Pagination repeats/missing cursor/empty partial page; 429 delay limits; 5xx GET versus mutation; response/body limits; timeout after commit; cancellation after send; crash between intent/send/confirmation; partial split and bulk outcomes; same-issue estimate races; account switch/erase with late workers; partial month not complete; lost native credential store; storage/migration failure; DST gap/overlap and Colombo midnight; duplicate window/instance timer ownership; CSV/import malformed/oversized input; focus restoration in nested overlays.
+## Commands and evidence
 
-All data is synthetic by default. Temporary test stores/credentials are application-prefixed and cleaned up. Unit fixture expectations live in fixtures/reference-scenarios.json; those fixtures do not prove implementation. New tests must check observable behavior and failure semantics, not mirror function internals.
+Frontend/docs: `bun install --frozen-lockfile --ignore-scripts`, `bun run check`, `python tools/check_repository.py . --brownfield`.
 
-## Commands and CI meaning
+After JWD-001: `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `bun run desktop:build`, then the declared real native surface. Add native acceptance tests with the feature that introduces behavior. Do not write tests that merely repeat implementation.
 
-Frontend/docs: `bun install --frozen-lockfile --ignore-scripts`, `bun run check`, `python tools/check_repository.py .`.
-
-Native after JWD-001: `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `bun run desktop:build`, plus actual declared surface exercise.
-
-The baseline Actions workflow is labelled docs/frontend only. A separate manual native-readiness workflow deliberately fails if Cargo.lock is missing. JWD-001 must activate automatic native gates after real lock generation. No hosted workflow has run and no skipped native job counts as product acceptance. Record exact command, environment, PASS/FAIL/NOT RUN, observed output and residual limits in every task record.
+The existing Actions workflow is docs/frontend only. Native readiness is manual and deliberately blocked without Cargo.lock; JWD-001 must activate verified automatic native gates. Hosted CI has not run. Each record lists command/environment/observed output/PASS/FAIL/NOT RUN and limits. Every phase ends with a real walkthrough; passing an internal integration harness does not replace it.

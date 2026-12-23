@@ -1,11 +1,11 @@
 [package]
-name = "jira-worklog-desktop"
+name = "worklog-studio"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [lib]
-name = "jira_worklog_desktop_lib"
+name = "worklog_studio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

@@ -21,3 +21,10 @@ Validate input/output at the Rust IPC and Jira boundaries, parameterize SQL, res
 Write meaningful success/boundary/failure/regression tests tied to acceptance. Use synthetic data and injected clocks/faults. Tests must cover native behavior and real surfaces, not simply mirror implementation. An integration harness is not a UI walk-through. Tests/audits never prove the absence of vulnerabilities; record residual risks.
 
 Each task updates the design documents it makes inaccurate and keeps its learning record complete. ADRs cover significant architecture, auth/data/security, license and compatibility changes; owner approval is required for material scope changes and exceptions. See TASK_DOCUMENTATION.md and SECURITY_PRIVACY.md.
+
+
+## Worklog Studio domain and integration rules
+
+Use neutral profile/connection/local entity IDs and capability-aware provider ports. Save/stage/import/restore is local; explicit reviewed Publish owns external worklog mutations. Preserve source snapshots and receipt deduplication, and keep conflict resolution distinct from unknown-outcome reconciliation. No ambient global Jira account in core rules.
+
+Use established encryption libraries/formats and OS-backed key protection; record provenance and a real round-trip/failure proof before adding backup dependencies. Keep portable exports independent of device-bound keys. Separate mobile/desktop OS adapters and do not assume continuous background execution. See PROVIDER_API.md and BACKUP_RECOVERY.md.

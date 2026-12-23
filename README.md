@@ -1,83 +1,71 @@
-# Jira Worklog Desktop
+# Worklog Studio
 
-A new Windows-first Jira time tracker with business logic in Rust and a Tauri desktop shell. The existing browser application is a behavioral reference only; this project does not embed it or require its proxy.
+A personal, local-first worklog manager with Rust business logic and a Tauri 2 presentation shell. Windows is the first release; Android and iOS follow later. Users manage local projects, optional tasks and worklogs, and may connect multiple Jira accounts. Future service adapters use the same provider contract.
 
-**Status: pre-development starter, version 0.0.0.** Product features are planned, not implemented. The supplied screen is startup diagnostics only. It has no Jira account, no worklog data and no working timer. Every roadmap task begins TODO.
+**Status: pre-development starter, version 0.0.0.** The supplied screen is startup diagnostics. Worklog management, local profiles, integrations, timer, backups and mobile applications are planned, not implemented. All roadmap tasks remain TODO.
 
-## Stack and execution boundary
+## Agreed product
 
-- Rust 1.100.1; Tauri 2.13.1 native application, CLI 2.13.1 and webview API 2.13.0.
-- New vanilla TypeScript/Vite presentation shell; Bun 1.4.4 with the checked-in text `bun.lock`.
-- Planned Rust adapters: Tokio/reqwest for Jira, rusqlite/SQLite for local persistence, Windows Credential Manager behind a replaceable credential port. These product dependencies are added and locked by their tasks, not preinstalled as unused scaffolding.
-- `crates/worklog-core` is independent of the desktop toolkit. `src-tauri` owns command registration and OS adapters; `frontend` displays results and collects input.
+Read the short [requirements brief](docs/REQUIREMENTS_BRIEF.md) first. The first release includes all canonical reference-web-app workflows plus provider-independent local work, review-before-publishing, account isolation, conflict resolution, encrypted backups and Windows tray/sleep behavior.
 
-Rust owns validation, requests/retries/pagination, worklog decisions, timer state, date calculations, aggregation, persistence and export contents. The webview has no direct Jira/SQL/filesystem/credential APIs. A local web server is not part of the installed product.
+Saving an entry or editing a published entry changes local state only. A separate Publish review applies selected changes to one external destination per worklog. No application cloud sync, hosted app account or authentication helper is planned initially. Jira uses API tokens; browser-based Jira sign-in is later. Public Jira token-distribution compatibility must pass JWD-073 before the integration/release is approved.
 
-## Start here
+## Stack and boundaries
 
-1. Read [the specification](docs/PROJECT_SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md).
-2. Review [the captured business rules](docs/REFERENCE_BUSINESS_RULES.md). They preserve intentional behavior while labelling proposed changes.
-3. Use [the roadmap](docs/IMPLEMENTATION_ROADMAP.md) and canonical [TASKS.json](docs/TASKS.json).
-4. Execute **JWD-001** first using [the task skill](SKILL.md). Stop after that task for owner review.
+- Rust 1.100.1; Tauri 2.13.1 native shell, CLI 2.13.1, webview API 2.13.0.
+- Vanilla TypeScript/Vite presentation starter; Bun 1.4.4 and checked-in text bun.lock.
+- Planned native adapters: Tokio/reqwest, rusqlite/SQLite, OS credential/verification APIs, native file/window/lifecycle services and an established encrypted-backup format/library.
+- `crates/worklog-core` owns provider-neutral types and rules. Native application use cases coordinate persistence, adapters and publication. `src-tauri` composes them; `frontend` collects input and displays typed results.
 
-## Prerequisites
+Rust owns validation, credentials, HTTP, pagination/retries, pending changes, timer accounting, reporting and file/backup content. The webview receives no general HTTP/SQL/filesystem interface. No local Jira proxy or installed-app HTTP server is required.
 
-For frontend/docs checks: Bun 1.4.4, Node 22.12+ and Python 3.11+. Python is development tooling, not an installed-app dependency.
+## Read and develop
 
-For Windows native development: pinned Rust with the MSVC target, rustfmt/clippy, Microsoft C++ Build Tools with Desktop development with C++, a Windows SDK and a usable WebView2 runtime. Consult [official Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Machine-wide installations require explicit authorization.
+1. [Specification](docs/PROJECT_SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md).
+2. [Provider API](docs/PROVIDER_API.md), [data model](docs/DATA_MODEL.md), [IPC contracts](docs/INTERFACE_CONTRACTS.md), [backup/recovery](docs/BACKUP_RECOVERY.md).
+3. [Reference parity](docs/REFERENCE_PARITY.md), [roadmap](docs/IMPLEMENTATION_ROADMAP.md), canonical [TASKS.json](docs/TASKS.json).
+4. [Current state](docs/CURRENT_STATE.md), [revision verification](docs/evidence/REQUIREMENTS_REVISION_VERIFICATION.md) and [task skill](SKILL.md).
 
-The generation environment did not have Rust/Cargo or verified MSVC tools. **Cargo.lock is deliberately absent rather than fabricated. JWD-001 must generate/review it and pass the locked native build before feature work.** See [actual verification](docs/evidence/STARTER_VERIFICATION.md).
+After owner integration of this planning revision into accepted main, the first task is **JWD-001**. The plan contains 86 TODO tasks: 68 MVP tasks across phases 0-6 and 18 later tasks across phases 7-9. Historical JWD task IDs are deliberately retained after renaming; use dependency/file order rather than numeric ID order. One task per invocation; stop for review.
 
 ## Setup and checks
 
-Run commands from this repository root in PowerShell:
+Frontend/docs tooling: Bun 1.4.4, Node 22.12+ and Python 3.11+. Python is development tooling only.
 
 ```powershell
 bun install --frozen-lockfile --ignore-scripts
 bun run check
-python tools/check_repository.py . --baseline
+python tools/check_repository.py . --brownfield
+python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-23-initial-TASKS.json --allow-project-rename
 python tools/check_environment.py --native
 ```
 
-The `--baseline` checker is for the initial all-TODO delivery only. Subsequent task runs use `python tools/check_repository.py .` and `bun run check`.
+The revision uses brownfield validation because IDs/history are preserved and dependencies may have higher-numbered prerequisites. `--allow-project-rename` explicitly permits the owner-approved display-name change during historical comparison; task-prefix changes remain rejected.
 
-Frontend preview only:
+Windows native prerequisites are pinned Rust/MSVC, rustfmt/clippy, Microsoft C++ Build Tools, Windows SDK and WebView2. [Official prerequisites](https://v2.tauri.app/start/prerequisites/). Rust/Cargo and verified MSVC readiness were unavailable during generation/revision. **Cargo.lock is absent deliberately. JWD-001 must generate it with real Cargo and verify native compilation before product development.** Do not invent a native lockfile or native PASS.
 
 ```powershell
 bun run ui:dev
-```
-
-Open `http://127.0.0.1:1420`. Browser preview explicitly cannot verify native runtime. It is not an alternative supported Jira client.
-
-After JWD-001 establishes native prerequisites and generates Cargo.lock:
-
-```powershell
+# Browser-only diagnostics at http://127.0.0.1:1420
+# After native readiness:
 bun run desktop:dev
-cargo fmt --all -- --check
-cargo test --workspace --locked
-cargo clippy --workspace --all-targets --locked -- -D warnings
 bun run desktop:build
 ```
 
-`desktop:build` creates an unpackaged executable using `--no-bundle`. Installer production is intentionally disabled until JWD-049. Do not treat this baseline as an installable product or a successful native build.
+`desktop:build` uses `--no-bundle`; installer production remains disabled until JWD-049. Browser diagnostics cannot prove Rust IPC or product readiness.
 
-## Repository map
+## Repository and verification
 
-| Path | Responsibility |
+| Path | Role |
 | --- | --- |
-| `crates/worklog-core/` | Toolkit-independent Rust boundary; metadata only initially |
-| `src-tauri/` | Desktop application, one non-secret diagnostic command and narrow main-window capability |
-| `frontend/` | New diagnostic screen, IPC response validation and locally bundled fonts |
-| `fixtures/` | Synthetic expected business examples and notes exchange sample |
-| `tools/` | Offline repository/roadmap validators, environment discovery and their tests |
-| `.agents/skills/jira-worklog-desktop-task/` | Discoverable one-task execution skill, identical to root SKILL.md |
-| `.github/workflows/` | Baseline docs/frontend checks and separate manual native-readiness workflow |
-| `docs/evidence/` | Actual starter verification and future per-task engineering records |
+| `frontend/` | Honest presentation/IPC diagnostics |
+| `crates/worklog-core/` | UI/OS-independent Rust boundary; metadata only so far |
+| `src-tauri/` | Native composition/commands and provisional app identity |
+| `docs/` | Product agreement, architecture, contracts, backlog, decisions and evidence |
+| `.agents/skills/worklog-studio-task/` | Discoverable task skill, byte-identical to root SKILL.md |
+| `docs/history/` | Preserved initial plan/specification/decisions |
+| `tools/` | Repository, roadmap and history validators |
 
-## Scope and workflow
+The [verification record](docs/evidence/REQUIREMENTS_REVISION_VERIFICATION.md) contains exact observed checks and limitations. No product task is completed by this planning revision. Native Windows, Android and iOS builds, hosted CI, live Jira calls, signing and publication remain unverified/unperformed.
 
-The plan contains 57 tasks: 51 MVP tasks across phases 0–6 and six optional phase-7 tasks. No task is DONE. Each phase ends with a real application walk-through. Start the next task only after its prerequisites are accepted on main; passing unit tests or candidate-branch DONE alone is insufficient.
-
-See [contributing](CONTRIBUTING.md), [development workflow](docs/DEVELOPMENT_WORKFLOW.md), [test strategy](docs/TEST_STRATEGY.md), [release plan](docs/RELEASE.md) and [agent invocation](docs/AGENT_START_PROMPT.md).
-
-No remote, hosted CI run, code signing, production Jira call, product license selection or publication is included in this delivery. Future macOS/Linux packages, OAuth/scoped-token modes, offline writes, browser-data import and opt-in desktop conveniences are explicitly LATER.
+This folder is an independent checkout with the corrected original Git history. Windows blocked renaming the open prior starter; `jira-worklog-desktop` remains the unchanged prior baseline. The original `jira-time-tracker` application remains read-only reference material and is not a runtime dependency or bundled source.

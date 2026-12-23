@@ -23,3 +23,8 @@ Rules are testable without a UI and OS adapters can change later. There are two 
 ## Verification and review
 
 Only registry/docs research and baseline checks are available at generation time. Real compilation, native IPC, credentials and two-window/lifecycle gates precede product development. No product behavior is accepted by this ADR alone.
+
+
+## 2026-12-23 requirements amendment
+
+Read ADR-0004 through ADR-0006 and the current REQUIREMENTS_BRIEF/DECISIONS under docs. The owner confirmed a local provider-independent workspace, explicit pending publication, encrypted backups, tray/sleep decisions and later Android/iOS. Earlier Jira-only/immediate-save/sleep assumptions are superseded explicitly; native Rust, SQLite, unknown-outcome safety and actual per-platform verification remain.

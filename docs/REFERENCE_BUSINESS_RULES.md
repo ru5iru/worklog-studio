@@ -1,5 +1,7 @@
 # Reference business rules and evidence map
 
+The table records historical browser behavior. Worklog Studio preserves the canonical workflows but applies the owner-confirmed adaptations in PROJECT_SPECIFICATION.md and REFERENCE_PARITY.md: Save/stage is local, Publish is explicit, timer save resolves on local persistence, multiple connections are isolated, conflicts require review, and sleep gaps require an include/exclude decision. Historical immediate-Jira-save or automatic-sleep-inclusion wording is not the current native contract.
+
 Reference: local repository `jira-time-tracker`, commit `bc99b2b13779082dd39c276c3737d266677c5f9d`, inspected on 2026-12-23. Source paths below identify historical evidence, not generated-repository links or runtime dependencies. No source/history/user data from that repository is bundled here.
 
 The canonical reference is React under `src/`. `public/worklog.html` and extracted `src/worklog` are frozen historical material; do not infer required features from them. Preserve intentional workflows, not accidental implementation defects.

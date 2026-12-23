@@ -9,7 +9,7 @@ from render_roadmap import render
 
 
 def check(root):
-    errors = check_repository(root)
+    errors = check_repository(root, brownfield=True)
     plan = json.loads((root / "docs/TASKS.json").read_text(encoding="utf-8"))
     roadmap = (root / "docs/IMPLEMENTATION_ROADMAP.md").read_text(encoding="utf-8")
     if roadmap != render(plan):
@@ -25,6 +25,8 @@ def check(root):
     if any("tauri" in key for key in core.get("dependencies", {})):
         errors.append("Core must not depend on Tauri")
     for path in root.rglob("*.md"):
+        if path.is_relative_to(root / "docs/history"):
+            continue  # Archived original documents keep their original relative context.
         if any(part in ("node_modules", "target", ".git", "output", ".taste-skill") for part in path.parts):
             continue
         content = path.read_text(encoding="utf-8")

@@ -5,3 +5,5 @@
 - Store redacted screenshots/log excerpts as needed. Never store tokens, Authorization headers, private issue descriptions, real account exports or credential-store dumps.
 - Native acceptance requires a real Windows artifact. Browser screenshots are renderer evidence only.
 - A candidate record cannot approve its own integration. Owner review/accepted main history and required checks are separate evidence.
+
+Requirements-revision evidence: [REQUIREMENTS_REVISION_VERIFICATION.md](REQUIREMENTS_REVISION_VERIFICATION.md). No roadmap task is completed by that planning record.

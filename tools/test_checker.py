@@ -89,6 +89,20 @@ class BrownfieldTests(unittest.TestCase):
         plan['tasks'].append(task)
         self.assertTrue(any('duplicate numeric' in e for e in check_plan(plan, brownfield=True)))
 
+    def test_display_name_change_requires_explicit_allowance(self):
+        old = fixture(); plan = copy.deepcopy(old); plan['project'] = 'Renamed product'
+        self.assertTrue(any('Project identity changed' in e for e in check_revision(old, plan)))
+        self.assertEqual(check_revision(old, plan, allow_project_rename=True), [])
+
+    def test_display_name_allowance_cannot_change_task_namespace(self):
+        old = fixture(); plan = copy.deepcopy(old); plan['project'] = 'Renamed product'; plan['taskPrefix'] = 'NEW'
+        for task in plan['tasks']:
+            task['id'] = task['id'].replace('APP-', 'NEW-')
+            task['dependsOn'] = [d.replace('APP-', 'NEW-') for d in task['dependsOn']]
+        errors = check_revision(old, plan, allow_project_rename=True)
+        self.assertTrue(any('Task prefix changed' in e for e in errors))
+        self.assertTrue(any('historical task removed' in e for e in errors))
+
     def test_history_unchanged(self):
         old = fixture(); old['tasks'][0]['status'] = 'DONE'; plan = copy.deepcopy(old)
         self.assertEqual(check_revision(old, plan), [])

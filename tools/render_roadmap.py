@@ -5,7 +5,19 @@ from pathlib import Path
 
 
 def render(plan):
-    lines = ["# Implementation roadmap", "", "`docs/TASKS.json` is canonical for task content and state. This rendering deliberately has no duplicate status column.", "", "Run `python tools/render_roadmap.py --write` after an approved plan change. One task per invocation; prerequisites require accepted integration on main, not merely a local DONE.", "", "## Dependency overview", "", "```mermaid", "flowchart LR", '  P0["0: Native readiness"] --> P1["1: Connect/find/log"]', '  P1 --> P2["2: Timer"]', '  P2 --> P3["3: Maintenance"]', '  P3 --> P4["4: Summary"]', '  P4 --> P5["5: Personal tools"]', '  P5 --> P6["6: Release"]', '  P6 --> P7["7: Optional expansion"]', "```", "", "The per-task prerequisites below are the precise dependency graph. File order is a stable topological execution order; optional phase 7 is never selected automatically."]
+    lines = ["# Implementation roadmap", "", "`docs/TASKS.json` is canonical for task content and state. This rendering has no duplicate status column.", "", "The owner-confirmed Worklog Studio revision retains historical JWD IDs. File order is dependency order, not numeric order. All product tasks remain TODO at delivery. Use brownfield validation; later tasks are not selected automatically.", "", "Run `python tools/render_roadmap.py --write` after an approved plan change. One task per invocation; prerequisites require accepted integration, not candidate-branch DONE.", "", "## Phase dependency overview", "", "```mermaid", "flowchart LR"]
+    phases = {}
+    for task in plan["tasks"]:
+        key = int(task["phase"].split(" ", 1)[0])
+        phases.setdefault(key, task["phase"])
+    for key, label in phases.items():
+        lines.append(f'  P{key}["{label}"]')
+    for key in range(1, 7):
+        lines.append(f"  P{key-1} --> P{key}")
+    for key in (7, 8, 9):
+        if key in phases:
+            lines.append(f"  P6 --> P{key}")
+    lines += ["```", "", "Per-task prerequisites below are authoritative. Phases 0-6 comprise the complete Windows MVP. Phases 7-9 are later/owner-selected and require their own platform and release gates."]
     phase = None
     for task in plan["tasks"]:
         if phase != task["phase"]:

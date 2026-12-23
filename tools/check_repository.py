@@ -159,14 +159,16 @@ def check_plan(plan, baseline=False, brownfield=False):
     return errors
 
 
-def check_revision(previous, proposed):
+def check_revision(previous, proposed, allow_project_rename=False):
     """Compare valid canonical plans for a planning-only update; not proof of approval."""
     errors = [f'Previous plan: {e}' for e in check_plan(previous, brownfield=True)]
     errors += [f'Proposed plan: {e}' for e in check_plan(proposed, brownfield=True)]
     if errors:
         return errors
-    if (previous['project'], previous['taskPrefix']) != (proposed['project'], proposed['taskPrefix']):
-        errors.append('Project identity or task prefix changed')
+    if previous['taskPrefix'] != proposed['taskPrefix']:
+        errors.append('Task prefix changed; historical task identity must be preserved')
+    if previous['project'] != proposed['project'] and not allow_project_rename:
+        errors.append('Project identity changed; explicit --allow-project-rename is required')
     old_tasks = {t['id']: t for t in previous['tasks']}
     new_tasks = {t['id']: t for t in proposed['tasks']}
     max_id = max(int(tid.rsplit('-', 1)[1]) for tid in old_tasks)
@@ -229,7 +231,7 @@ def check_record(content, status, task=None):
 DEFAULT_SKILL_DIR = '.agents/skills'
 
 
-def check_repository(root, baseline=False, brownfield=False, previous=None, skill_dir=DEFAULT_SKILL_DIR):
+def check_repository(root, baseline=False, brownfield=False, previous=None, skill_dir=DEFAULT_SKILL_DIR, allow_project_rename=False):
     errors = []
     skill_path = Path(skill_dir)
     posix_path, windows_path = PurePosixPath(skill_dir), PureWindowsPath(skill_dir)
@@ -258,7 +260,7 @@ def check_repository(root, baseline=False, brownfield=False, previous=None, skil
         return errors + [f'Cannot load plan: {exc}']
     errors += check_plan(plan, baseline, brownfield)
     if previous is not None:
-        errors += check_revision(previous, plan)
+        errors += check_revision(previous, plan, allow_project_rename=allow_project_rename)
     if not isinstance(plan, dict) or not isinstance(plan.get('tasks'), list):
         return errors
     roadmap = root / 'docs/IMPLEMENTATION_ROADMAP.md'
@@ -285,16 +287,19 @@ def main():
     modes.add_argument('--baseline', action='store_true', help='New project; all tasks TODO')
     modes.add_argument('--brownfield', action='store_true', help='Canonical adopted project; preserve history')
     parser.add_argument('--previous-plan', type=Path, help='Compare pre-change TASKS.json (brownfield planning only)')
+    parser.add_argument('--allow-project-rename', action='store_true', help='Explicit owner-approved display-name change only; requires --previous-plan')
     parser.add_argument('--skill-dir', default=DEFAULT_SKILL_DIR,
                         help='Relative directory holding the discoverable task skill copy (default: %(default)s)')
     args = parser.parse_args()
     if args.previous_plan and not args.brownfield:
         parser.error('--previous-plan requires --brownfield')
+    if args.allow_project_rename and not args.previous_plan:
+        parser.error('--allow-project-rename requires --previous-plan')
     try:
         previous = json.loads(args.previous_plan.read_text(encoding='utf-8')) if args.previous_plan else None
         if args.previous_plan and previous is None:
             raise ValueError('Previous plan must be a JSON object')
-        errors = check_repository(args.root.resolve(), args.baseline, args.brownfield, previous, args.skill_dir)
+        errors = check_repository(args.root.resolve(), args.baseline, args.brownfield, previous, args.skill_dir, args.allow_project_rename)
     except (OSError, UnicodeError, ValueError) as exc:
         errors = [f'Cannot read repository: {exc}']
     if errors:
