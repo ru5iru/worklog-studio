@@ -1,0 +1,3258 @@
+{
+  "project": "Worklog Studio",
+  "taskPrefix": "JWD",
+  "requirements": [
+    {
+      "id": "FR-001",
+      "description": "Connect a personal Jira Cloud account using email and an API token; verify identity before persisting credentials.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-002",
+      "description": "Load the complete assigned-query result separately from shared issue entities; filter and sort issues.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-003",
+      "description": "Find an issue by key, inspect it, and open its validated Jira URL in the system browser.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-004",
+      "description": "Create a worklog from validated local date, time, duration and plain-text description.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-005",
+      "description": "Edit a worklog while preserving reference estimate-adjustment behavior.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-006",
+      "description": "Delete a worklog after confirmation and offer explicit recreation as undo.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-007",
+      "description": "Duplicate a worklog through an editable review form.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-008",
+      "description": "Split a worklog into two positive parts with the same total, keeping the original ID and requiring reconciliation for uncertain outcomes.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-009",
+      "description": "Bulk-create worklogs with at most four concurrent writes and an individual confirmed/failed/unknown outcome per issue.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-010",
+      "description": "Show available Jira transitions and refresh issue state after a confirmed transition.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-011",
+      "description": "Own one persistent timer in Rust with start, pause, resume, review, discard, cancellation and successful-save resolution.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-012",
+      "description": "Operate a floating timer window using the same Rust state and recover timer state after restart or system sleep.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-013",
+      "description": "Calculate selected-period metrics and Monday-to-Sunday grid dates in the configured IANA timezone.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-014",
+      "description": "Provide Summary list, weekly grid and project views with creation/editing actions.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-015",
+      "description": "Provide an independent three-month heatmap and a report with explicitly Jira-wide estimate totals.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-016",
+      "description": "Export the selected-period worklogs to CSV using Rust-generated content and a native save dialog.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-017",
+      "description": "Keep per-issue notes, support the reference text exchange format, and disclose local file-link behavior.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-018",
+      "description": "Create, apply and remove templates; reopen recent issues and find issues through the command palette.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-019",
+      "description": "Persist timezone, daily target, weekend-streak preference and display preferences.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-020",
+      "description": "Disconnect credentials separately from erasing all local application data, with account-scoped data isolation.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-001",
+      "description": "Keep authoritative business rules, secrets, Jira requests, persistence and exports in Rust; the webview is presentation only.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-002",
+      "description": "Support Windows 11 x64 first; keep the core portable so later platforms use replaceable OS adapters.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-003",
+      "description": "Use typed bounded IPC, least-privilege capabilities, local assets, restrictive CSP and redacted errors/logging.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-004",
+      "description": "Keep reads complete and bounded: pagination integrity, four concurrent issue-worklog reads, one month at a time, retryable partial failures and generation-safe invalidation.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-005",
+      "description": "Persist mutation intent/outcomes and never automatically replay an ambiguous mutation after timeout, crash or cancellation.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-006",
+      "description": "Support keyboard-only operation, visible focus, nested overlay ownership, labelled controls and meaningful loading/empty/error states.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-007",
+      "description": "Provide locked dependencies, meaningful automated checks, phase walk-through evidence and reproducible Windows release verification.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-008",
+      "description": "Recover local data using versioned migrations and backup/restore; preserve user data during application upgrades.",
+      "release": "MVP"
+    },
+    {
+      "id": "LFR-001",
+      "description": "Consider an offline write queue only after an approved idempotency and reconciliation design.",
+      "release": "LATER",
+      "retiredReason": "Owner selected local drafts and explicit publication for MVP (FR-024 through FR-026). Automatic publication/replay remains unapproved; see LFR-008."
+    },
+    {
+      "id": "LFR-002",
+      "description": "Add OAuth and/or scoped-token gateway support after provider and distribution requirements are agreed.",
+      "release": "LATER"
+    },
+    {
+      "id": "LFR-003",
+      "description": "Import owner-selected exports of browser local tools without reading browser profiles or automatically migrating credentials.",
+      "release": "LATER"
+    },
+    {
+      "id": "LFR-004",
+      "description": "Deliver independently verified macOS/Linux packages with platform credential adapters.",
+      "release": "LATER"
+    },
+    {
+      "id": "LFR-005",
+      "description": "Add opt-in tray behavior, global shortcuts and launch-at-login controls.",
+      "release": "LATER",
+      "retiredReason": "Owner promoted tray close/quit behavior to MVP in FR-034; global shortcuts and launch-at-login remain LATER in LFR-009."
+    },
+    {
+      "id": "FR-021",
+      "description": "Create one local personal profile per device installation without a hosted application account; providers are optional.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-022",
+      "description": "Offer an optional OS-backed application lock, enforced at Rust command boundaries while preserving the active timer safely.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-023",
+      "description": "Manage local projects and optional tasks independently of external services.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-024",
+      "description": "Create and save local worklog drafts, including entries without a project, task or provider connection, while offline.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-025",
+      "description": "Review and explicitly publish selected new worklogs; saving locally never makes a provider mutation.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-026",
+      "description": "Stage edits, splits and deletions locally, review their effects, and explicitly apply them to the connected service.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-027",
+      "description": "Connect multiple accounts/sites per provider within the same local profile, preserving connection-scoped identities and data.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-028",
+      "description": "Use a documented capability-aware Rust provider contract with bundled adapters; developers add services through app updates without changing worklog rules.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-029",
+      "description": "Allow at most one external connection/work-item publication destination per local worklog in MVP.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-030",
+      "description": "Detect available remote-baseline conflicts before publication and require explicit comparison/resolution for affected edits, splits and deletions.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-031",
+      "description": "Create encrypted automatic local backups with explicit status, retention and recovery controls.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-032",
+      "description": "Export an encrypted portable backup protected by a separate user-chosen password, excluding connection tokens and device-held secret keys.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-033",
+      "description": "Validate and restore encrypted backups without cloud recovery, reconnect provider accounts separately, and never automatically replay restored operations.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-034",
+      "description": "Hide the Windows main window to the system tray on close, keep its timer running, and provide a separate explicit Quit action.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-035",
+      "description": "On Windows wake, present a detected sleep interval for an explicit include/exclude decision and persist that decision without double-counting.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-036",
+      "description": "Report local and imported/published worklogs without counting a published local entry again when it is fetched from a provider; expose draft, pending, stale and incomplete scopes.",
+      "release": "MVP",
+      "retiredReason": "Owner replaced the permanently imported/published local ledger with durable unpublished work, minimal receipts and on-demand memory-only Jira history during the 2026-12-23 critique decisions; see FR-037 through FR-039."
+    },
+    {
+      "id": "NFR-009",
+      "description": "Keep the shared Rust business core and provider contracts portable to later Android and iOS builds through replaceable platform adapters.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-010",
+      "description": "Keep application data on the user device; only selected provider communication and user-directed file export are allowed, with no application cloud sync or hosted authentication helper in MVP.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-011",
+      "description": "Prepare a publicly downloadable individual-user Windows app; provider authentication compatibility, licensing, signing and publication require explicit release evidence.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-012",
+      "description": "Use an established authenticated backup format and maintained library, prove password/key handling and failed-restore safety, and never implement custom cryptographic primitives.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-013",
+      "description": "Derive authorization from the unlocked local profile and validated connection binding; isolate worker generations, credentials and publication IDs per connection.",
+      "release": "MVP"
+    },
+    {
+      "id": "LFR-006",
+      "description": "Deliver an independently verified Android application using the shared Rust worklog core, native platform adapters and mobile interactions.",
+      "release": "LATER"
+    },
+    {
+      "id": "LFR-007",
+      "description": "Deliver an independently verified iOS application using the shared Rust worklog core, native platform adapters and mobile interactions.",
+      "release": "LATER"
+    },
+    {
+      "id": "LFR-008",
+      "description": "Consider automatic publication or retry scheduling only after a separate owner-approved design; ambiguous mutations are never automatically replayed.",
+      "release": "LATER"
+    },
+    {
+      "id": "LFR-009",
+      "description": "Add optional global shortcuts and launch-at-login settings behind platform adapters after owner selection.",
+      "release": "LATER"
+    },
+    {
+      "id": "FR-037",
+      "description": "Retain full worklog content locally only for local-only or unpublished work and unresolved changes; after confirmed publication atomically save a minimal receipt and remove completed worklog, pending and journal payloads.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-038",
+      "description": "Fetch existing published Jira worklogs on demand into bounded session memory for reporting, inspection and verification, with last-refresh time and no automatic background polling or persistent history import.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-039",
+      "description": "Combine durable unpublished work with temporarily fetched Jira history without double-counting; when Jira coverage is unavailable show explicitly labelled local-only totals and allow an explicitly labelled local-only CSV export.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-040",
+      "description": "Retain drafts and affected operation payloads as Needs checking whenever a sent mutation may have applied without confirmation; provide guided reconciliation and never automatically resend an uncertain operation.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-041",
+      "description": "Require a separate explicit confirmation for every worklog entry and every user-requested retry before Jira publication, including bulk entries and all affected entries of a split; bind approval to the exact revision, changes and destination.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-042",
+      "description": "Enforce one Windows application instance and one durable publication owner per entry revision before the first Jira publication; a second launch brings the existing app forward.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-043",
+      "description": "Default automatic encrypted backups to daily with the latest three successful backups, let users change frequency and retention including Never, and keep manual encrypted export available.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-044",
+      "description": "On explicit Quit with an active timer offer Save locally and quit, Pause and quit, or Cancel; saving never publishes and main-window close still hides to tray.",
+      "release": "MVP"
+    },
+    {
+      "id": "FR-045",
+      "description": "Deliver the first usable internal milestone offline with local entry, a saved-entry list and daily total, and restart/reopen recovery before Jira publishing; retain the full agreed public Windows release scope.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-014",
+      "description": "Build product presentation with React and TypeScript on Vite while Rust retains authoritative rules and data; add and lock frontend dependencies only in the dedicated implementation task.",
+      "release": "MVP"
+    },
+    {
+      "id": "NFR-015",
+      "description": "Measure production Windows startup, idle resource use, local-save response and bounded-history rendering with representative synthetic workloads before accepting performance budgets; never present unmeasured size, memory or latency claims as verified.",
+      "release": "MVP"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "JWD-001",
+      "phase": "0 - Native readiness and feasibility gates",
+      "title": "Verify Windows toolchain and lock the native workspace",
+      "release": "MVP",
+      "kind": "setup",
+      "dependsOn": [],
+      "requirements": [
+        "NFR-002",
+        "NFR-007"
+      ],
+      "deliverable": "A real Cargo.lock, verified MSVC/WebView2 prerequisites, exact compatible versions and active locked native CI.",
+      "acceptance": [
+        "Rust 1.100.1 with rustfmt/clippy, MSVC C++ tools and WebView2 are verified, not inferred from a folder.",
+        "Generate and review Cargo.lock using Cargo; a clean locked build and workspace tests pass.",
+        "Move native compilation from manual readiness workflow into automatic required Windows quality checks; no skipped job is counted as native PASS."
+      ],
+      "verification": [
+        "python tools/check_environment.py --native",
+        "cargo generate-lockfile",
+        "cargo fmt --all -- --check",
+        "cargo test --workspace --locked",
+        "cargo clippy --workspace --all-targets --locked -- -D warnings",
+        "bun run desktop:build"
+      ],
+      "gate": "Native readiness blocks product work. Owner authorizes any machine-wide prerequisite installation separately; do not install system tools silently.",
+      "status": "TODO",
+      "surface": "PowerShell: bun run desktop:build"
+    },
+    {
+      "id": "JWD-002",
+      "phase": "0 - Native readiness and feasibility gates",
+      "title": "Exercise the real Rust command boundary on Windows",
+      "release": "MVP",
+      "kind": "spike",
+      "dependsOn": [
+        "JWD-001"
+      ],
+      "requirements": [
+        "NFR-001",
+        "NFR-003"
+      ],
+      "deliverable": "An evidence-producing IPC spike with real command invocation, denied invalid requests and verified production CSP.",
+      "acceptance": [
+        "The packaged diagnostic screen displays the real Rust bootstrap response.",
+        "Unexpected payloads and unauthorized window invocations are denied.",
+        "A plain-browser preview remains visibly unable to report native success."
+      ],
+      "verification": [
+        "bun run desktop:dev",
+        "Exercise Check native runtime in the built Windows executable.",
+        "Record a denied command attempt and inspect packaged CSP/network requests."
+      ],
+      "gate": "IPC and local-only asset policy must pass in a real Windows executable before credential/network features.",
+      "status": "TODO",
+      "surface": "Desktop: startup diagnostics"
+    },
+    {
+      "id": "JWD-003",
+      "phase": "0 - Native readiness and feasibility gates",
+      "title": "Prove the Windows credential adapter with synthetic secrets",
+      "release": "MVP",
+      "kind": "spike",
+      "dependsOn": [
+        "JWD-002"
+      ],
+      "requirements": [
+        "FR-001",
+        "NFR-003"
+      ],
+      "deliverable": "A replaceable credential-store adapter and evidence for create/read/replace/delete/unavailable behavior using synthetic data.",
+      "acceptance": [
+        "A synthetic credential round-trip and deletion are exercised through an explicitly labelled diagnostic command.",
+        "Secrets never appear in returned DTOs, application logs or SQLite.",
+        "A locked/unavailable credential store returns an actionable typed error without persisting plaintext."
+      ],
+      "verification": [
+        "Run adapter integration tests on Windows under a temporary application-specific credential name.",
+        "Use the native diagnostic entry point and confirm cleanup; inspect sanitized output."
+      ],
+      "gate": "Credential lifecycle must pass before storing a real Jira token; remove developer-only secret test commands from release builds.",
+      "status": "TODO",
+      "surface": "Desktop: developer credential diagnostics"
+    },
+    {
+      "id": "JWD-004",
+      "phase": "0 - Native readiness and feasibility gates",
+      "title": "Prove secondary-window events and lifecycle behavior",
+      "release": "MVP",
+      "kind": "spike",
+      "dependsOn": [
+        "JWD-002"
+      ],
+      "requirements": [
+        "FR-012",
+        "NFR-002",
+        "NFR-003"
+      ],
+      "deliverable": "A labelled diagnostic two-window spike with core-owned sequence state and window-specific permissions.",
+      "acceptance": [
+        "Both windows observe the same Rust-owned diagnostic sequence without relying on shared browser globals.",
+        "Closing and reopening the child window cleans subscriptions; unauthorized commands remain denied.",
+        "Record Windows minimize/restore and suspend/resume observations; identify support gaps before timer implementation."
+      ],
+      "verification": [
+        "Exercise the native diagnostic windows manually, including suspend/resume.",
+        "Run window/event contract tests and verify the child capability excludes credential mutations."
+      ],
+      "gate": "Owner reviews actual window behavior before the floating-timer design is finalized.",
+      "status": "TODO",
+      "surface": "Desktop: developer window diagnostics"
+    },
+    {
+      "id": "JWD-069",
+      "phase": "0 - Native readiness and feasibility gates",
+      "title": "Prove encrypted backup and recovery key handling",
+      "release": "MVP",
+      "kind": "spike",
+      "dependsOn": [
+        "JWD-002",
+        "JWD-003"
+      ],
+      "requirements": [
+        "FR-031",
+        "FR-032",
+        "FR-033",
+        "NFR-012"
+      ],
+      "deliverable": "A synthetic-data proof and ADR selecting an established encrypted format/library and local/portable key lifecycle.",
+      "acceptance": [
+        "Compare maintained library/format options without custom cryptographic primitives; record license, provenance and target constraints.",
+        "Prove unattended local-key encryption and user-password portable export/restore; tokens/device keys are excluded from portable content.",
+        "Wrong password, truncation/tampering and interrupted writes leave the original data and last good backup intact; finalize streams and avoid leftover plaintext backups."
+      ],
+      "verification": [
+        "Run synthetic round-trip and failure tests using the selected established library.",
+        "Record actual Windows behavior and mobile compatibility as verified or pending."
+      ],
+      "gate": "Owner accepts format/key/recovery trade-offs and dependency provenance before backup implementation.",
+      "status": "TODO",
+      "surface": "Windows: developer backup proof with synthetic data"
+    },
+    {
+      "id": "JWD-005",
+      "phase": "0 - Native readiness and feasibility gates",
+      "title": "Walk through the native readiness scenarios",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-003",
+        "JWD-004",
+        "JWD-069"
+      ],
+      "requirements": [
+        "NFR-002",
+        "NFR-003",
+        "NFR-007",
+        "NFR-009",
+        "NFR-012"
+      ],
+      "deliverable": "A real-entry-point phase report and stop/go decision for the selected stack.",
+      "acceptance": [
+        "Launch the built app from Explorer, exercise runtime/credential/window diagnostics and capture observations.",
+        "Dependency licenses, Rust/CLI compatibility and deferred decisions are recorded.",
+        "Remove misleading diagnostic stand-ins or tie each retained developer diagnostic to its removal task."
+      ],
+      "verification": [
+        "Walk S0 and native-boundary parts of S9 using the Windows diagnostic artifact; publication recovery is exercised later in JWD-015.",
+        "python tools/check_repository.py . --brownfield",
+        "bun run check"
+      ],
+      "gate": "Owner accepts actual native runtime, credential/window behavior and backup feasibility. JWD-073 is a standalone authentication applicability check before public Jira release, not a prerequisite for offline or native product development.",
+      "status": "TODO",
+      "surface": "Desktop: installed or unpacked Windows diagnostic executable"
+    },
+    {
+      "id": "JWD-058",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Define provider-neutral local worklog entities",
+      "release": "MVP",
+      "kind": "setup",
+      "dependsOn": [
+        "JWD-005"
+      ],
+      "requirements": [
+        "FR-021",
+        "FR-023",
+        "FR-024",
+        "FR-027",
+        "FR-029",
+        "NFR-009",
+        "NFR-013"
+      ],
+      "deliverable": "Rust domain types for local profile/project/task/worklog, external references, pending revisions and publication receipts.",
+      "acceptance": [
+        "Local IDs never depend on Jira keys; a worklog may omit a project, task and external target.",
+        "Connection IDs distinguish identical issue/worklog IDs from different accounts; allow at most one external target per entry.",
+        "The pure core has no Tauri, Windows, provider JSON, SQL or UI imports."
+      ],
+      "verification": [
+        "Run Rust entity/invariant tests with two providers and colliding remote IDs.",
+        "Review the public type dependency graph and DATA_MODEL.md."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal"
+    },
+    {
+      "id": "JWD-006",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Define Rust application ports and command result contracts",
+      "release": "MVP",
+      "kind": "setup",
+      "dependsOn": [
+        "JWD-058"
+      ],
+      "requirements": [
+        "NFR-001",
+        "NFR-003"
+      ],
+      "deliverable": "Typed profile/connection/entity IDs, bounded DTOs, safe errors and application ports independent of Tauri, OS APIs, provider JSON and SQLite.",
+      "acceptance": [
+        "Domain code has no Tauri, DOM or SQLite dependencies.",
+        "Every error includes a stable code and retry/reconcile guidance without secret/raw upstream bodies.",
+        "Document concrete callers and validation limits before adding feature commands."
+      ],
+      "verification": [
+        "cargo test --workspace --locked",
+        "Review docs/INTERFACE_CONTRACTS.md and architecture dependency boundaries."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Cargo: workspace contract tests"
+    },
+    {
+      "id": "JWD-087",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Establish React and TypeScript product presentation",
+      "release": "MVP",
+      "kind": "setup",
+      "dependsOn": [
+        "JWD-006"
+      ],
+      "requirements": [
+        "NFR-014",
+        "NFR-001",
+        "NFR-003",
+        "NFR-006"
+      ],
+      "deliverable": "A React/Vite presentation foundation with typed native bridge, scoped UI state and bundled assets; diagnostic honesty remains intact.",
+      "acceptance": [
+        "Resolve reviewed exact React and build-plugin versions using Bun, update the text lockfile and THIRD_PARTY, and keep all authoritative rules in Rust.",
+        "Render the existing honest native diagnostic through React without adding worklog features or remote scripts.",
+        "Establish reusable form/overlay/focus boundaries and narrow native DTO subscriptions; do not add a framework server or general frontend persistence.",
+        "Production bundle analysis records actual assets and sizes; no runtime or memory advantage is asserted without measurements.",
+        "Extend frontend boundary checks to React TSX/JSX sources when introducing them, so native-only networking/storage rules remain checked."
+      ],
+      "verification": [
+        "Run frozen Bun installation, frontend contract checks, typecheck and production build.",
+        "Launch the Windows artifact and exercise keyboard focus and real bootstrap IPC."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: React startup diagnostics"
+    },
+    {
+      "id": "JWD-089",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Establish single-instance startup ownership",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-005",
+        "JWD-087"
+      ],
+      "requirements": [
+        "FR-042",
+        "NFR-003"
+      ],
+      "deliverable": "A native startup guard that routes duplicate launches to the existing process before storage or publication services start.",
+      "acceptance": [
+        "A second launch focuses the existing app without creating another timer, database worker or publisher.",
+        "The main and floating windows remain supported inside the one application instance; focusing a locked app never unlocks it.",
+        "Crash/relaunch releases ownership safely; no generic local HTTP relay is introduced."
+      ],
+      "verification": [
+        "Launch twice from Explorer while main is visible, hidden and locked.",
+        "Kill/relaunch the synthetic artifact and inspect process/service ownership."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Windows: launch and duplicate launch"
+    },
+    {
+      "id": "JWD-007",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Initialize versioned SQLite application storage",
+      "release": "MVP",
+      "kind": "setup",
+      "dependsOn": [
+        "JWD-006",
+        "JWD-089"
+      ],
+      "requirements": [
+        "NFR-008",
+        "FR-019",
+        "FR-020",
+        "FR-021",
+        "FR-024",
+        "FR-027",
+        "NFR-013"
+      ],
+      "deliverable": "Versioned per-profile SQLite storage for local projects/tasks/unpublished work, connections, minimal receipts and unresolved operation payloads; no permanent published-history tables.",
+      "acceptance": [
+        "A new database initializes once and survives application restart.",
+        "Failed migration preserves the previous database and reports recovery instructions.",
+        "Diagnostics disclose actual schema status without reading business data into the frontend.",
+        "Use atomic operation claims and uniqueness constraints for connection/remote IDs and entry/revision publication ownership. Historical worklog bodies and completion caches are session memory, not SQL tables."
+      ],
+      "verification": [
+        "Run migration tests against temporary databases, including injected failure.",
+        "Restart the desktop app and inspect its storage diagnostics."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: storage diagnostics"
+    },
+    {
+      "id": "JWD-012",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Specify duration and timezone worklog input rules",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-006"
+      ],
+      "requirements": [
+        "FR-004",
+        "FR-013",
+        "FR-024"
+      ],
+      "deliverable": "Pure Rust duration/start-time validation with reference fixtures and explicit DST ambiguity policy.",
+      "acceptance": [
+        "30 means 1800 seconds; 1.5h and 1h 30m mean 5400 seconds; zero, negatives, unsupported d units and overflow are rejected.",
+        "Local date/time uses the configured IANA zone; nonexistent/ambiguous DST times require an explicit resolution instead of silent normalization.",
+        "Reference quarter-hour defaults carry date rollover correctly."
+      ],
+      "verification": [
+        "Run table-driven Rust tests using fixtures/reference-scenarios.json and added boundaries.",
+        "Document DST and rounding examples in contracts."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-014"
+    },
+    {
+      "id": "JWD-060",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Create and reopen the local personal workspace",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-007",
+        "JWD-087"
+      ],
+      "requirements": [
+        "FR-021",
+        "FR-024",
+        "NFR-010",
+        "NFR-013"
+      ],
+      "deliverable": "First-launch local profile creation and durable workspace reopening without provider setup.",
+      "acceptance": [
+        "Launch offline, create one local profile and reopen it after restart.",
+        "No hosted account, email verification or Jira connection is required.",
+        "Show genuine local storage failures without resetting existing data."
+      ],
+      "verification": [
+        "Exercise first launch/restart/offline from the real Windows artifact.",
+        "Run storage and profile-isolation tests."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: first launch -> Personal workspace"
+    },
+    {
+      "id": "JWD-061",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Add the optional Windows application lock",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-060",
+        "JWD-003"
+      ],
+      "requirements": [
+        "FR-022",
+        "NFR-013"
+      ],
+      "deliverable": "Opt-in OS-backed local app verification with Rust command authorization and explicit availability handling.",
+      "acceptance": [
+        "Enabling requires genuine Windows verification; unsupported/unavailable verification cannot be presented as an active lock.",
+        "Locking blocks available business commands and sensitive windows/events; keep authorization extensible so the later Rust timer can continue safely, verified in JWD-019.",
+        "No new hosted identity or custom local password database is introduced; disclose that app locking does not encrypt the live database."
+      ],
+      "verification": [
+        "Exercise lock/unlock/cancel/OS-verifier-unavailable through Windows.",
+        "Attempt available business commands while locked and verify denied DTO/event content; later JWD-019 extends this to the actual timer."
+      ],
+      "gate": "Verify an actual desktop-compatible Windows verification API and safe unavailable-state behavior.",
+      "status": "TODO",
+      "surface": "Desktop: Settings -> Privacy -> App lock"
+    },
+    {
+      "id": "JWD-062",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Manage local projects and optional tasks",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-060",
+        "JWD-058"
+      ],
+      "requirements": [
+        "FR-023"
+      ],
+      "deliverable": "Native-backed project/task CRUD and selection usable with no connections.",
+      "acceptance": [
+        "Create/rename/archive local projects and optional tasks and retain them after restart.",
+        "Entries without project/task remain valid; archival preserves historical worklogs.",
+        "Local operations do not create or rename external projects/issues."
+      ],
+      "verification": [
+        "Exercise project/task creation, selection and archival offline.",
+        "Test invalid hierarchy references and historical retention."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Workspace -> Projects and tasks"
+    },
+    {
+      "id": "JWD-063",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Save and reopen provider-independent worklog drafts",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-062",
+        "JWD-012"
+      ],
+      "requirements": [
+        "FR-024",
+        "FR-025",
+        "FR-029",
+        "NFR-010"
+      ],
+      "deliverable": "A durable local-entry service and quick-entry UI with shared native validation.",
+      "acceptance": [
+        "Create unassigned and project/task entries offline and recover them after restart.",
+        "Save and local edit make zero provider requests; local errors retain form values.",
+        "Expose stable IDs, revisions and draft state for later publication and timer callers."
+      ],
+      "verification": [
+        "Run local-entry transaction/revision tests.",
+        "Use quick entry on the native artifact with networking unavailable."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Quick entry -> Save locally"
+    },
+    {
+      "id": "JWD-029",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Implement timezone ranges and period metrics in Rust",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-012"
+      ],
+      "requirements": [
+        "FR-013"
+      ],
+      "deliverable": "Pure timezone ranges, daily and selected-period metrics reusable by the first offline list and later transient-history Summary.",
+      "acceptance": [
+        "Monday-Sunday, month and normalized custom ranges include the correct local dates.",
+        "Average is per logged day; on-target uses 90 percent of target and all selected weekdays including future dates.",
+        "Grid and CSV selection share the same range; timezone/DST boundaries match the characterized cases."
+      ],
+      "verification": [
+        "Run fixture parity tests for Asia/Colombo and America/New_York DST boundaries.",
+        "Compare Rust outputs to documented expected results, not browser calls."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-088"
+    },
+    {
+      "id": "JWD-088",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Display saved local entries and the daily total",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-063",
+        "JWD-029",
+        "JWD-087"
+      ],
+      "requirements": [
+        "FR-024",
+        "FR-045",
+        "FR-013",
+        "NFR-014",
+        "NFR-015"
+      ],
+      "deliverable": "A useful offline React workspace listing saved local entries and the Rust-calculated daily total.",
+      "acceptance": [
+        "Create local/project/task/unassigned entries, see saved values and the daily total, and reopen after restart without Jira setup.",
+        "Use shared Rust time/range rules and bounded list DTOs; React owns only presentation and input state.",
+        "Label local-only/unpublished work truthfully; the list never invents a published history or a zero Jira total.",
+        "Record production startup, idle resource use and local-save/list response for a documented synthetic dataset; provisional budgets await measured evidence."
+      ],
+      "verification": [
+        "Exercise offline save, list, daily total and restart on the Windows artifact.",
+        "Record build mode, hardware, dataset and observed resource/timing measurements."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Local workspace -> Saved entries and daily total"
+    },
+    {
+      "id": "JWD-090",
+      "phase": "1 - First offline workspace milestone",
+      "title": "Walk through the first offline workspace milestone",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-088",
+        "JWD-061"
+      ],
+      "requirements": [
+        "FR-021",
+        "FR-022",
+        "FR-023",
+        "FR-024",
+        "FR-045",
+        "NFR-007",
+        "NFR-015"
+      ],
+      "deliverable": "Real Windows evidence for a usable offline product before any Jira integration task becomes eligible.",
+      "acceptance": [
+        "Launch with no provider/network, create local/project/unassigned work, check list/daily total and recover after restart.",
+        "Exercise lock, invalid input, failed storage and duplicate launch without losing entered work.",
+        "Record actual performance observations and proposed budgets, including limitations; do not substitute browser mocks for native evidence."
+      ],
+      "verification": [
+        "Walk S10 and the local part of S6 on the native artifact.",
+        "Run configured quality checks and record production Windows measurements with synthetic data."
+      ],
+      "gate": "Owner accepts the offline milestone before Jira work; full public-release parity remains required.",
+      "status": "TODO",
+      "surface": "Desktop: offline workspace -> save -> list/total -> restart"
+    },
+    {
+      "id": "JWD-059",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Define and contract-test the provider adapter interface",
+      "release": "MVP",
+      "kind": "setup",
+      "dependsOn": [
+        "JWD-006",
+        "JWD-058",
+        "JWD-090"
+      ],
+      "requirements": [
+        "FR-028",
+        "NFR-009",
+        "NFR-013"
+      ],
+      "deliverable": "Capability-aware Rust provider traits, a bundled registry and a synthetic second provider used only by contract tests.",
+      "acceptance": [
+        "Define identity/verification, work-item lookup, complete worklog reads, explicit mutation outcomes and optional estimates/transitions.",
+        "A non-Jira fake adapter passes the same contract suite without Jira IDs or status assumptions in the core.",
+        "Publish developer guidance; unsupported capabilities return typed results and do not create inert product controls."
+      ],
+      "verification": [
+        "Run the adapter contract suite for Jira-shaped and non-Jira synthetic fixtures.",
+        "Check that IPC commands invoke use cases and cannot dispatch arbitrary HTTP."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal"
+    },
+    {
+      "id": "JWD-008",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Implement the bounded Jira HTTP transport",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-006",
+        "JWD-059"
+      ],
+      "requirements": [
+        "NFR-003",
+        "NFR-004",
+        "NFR-005",
+        "FR-028",
+        "NFR-010",
+        "FR-040",
+        "FR-041"
+      ],
+      "deliverable": "A bounded Rust Jira transport with endpoint validation, read-only retries, per-attempt write authorization and redaction.",
+      "acceptance": [
+        "Validate tenant/gateway policy, HTTPS, path, redirects, timeout, response size and cancellation through the provider contract.",
+        "Read retries retain bounded reference 429/5xx behavior and complete pagination. A write is sent only under its exact per-entry confirmation; even a known 429 rejection requires explicit confirmation before a later write attempt.",
+        "Never automatically replay a mutation after timeout, disconnect or cancellation after send; preserve Needs checking outcomes.",
+        "Bound global reads/bulk writes to four and serialize conflicting same-connection/issue estimate writes; no credential/raw-body logging."
+      ],
+      "verification": [
+        "Run local synthetic HTTP integration tests for 429, 5xx, timeout, redirects and oversized responses.",
+        "Capture redacted results through the developer transport diagnostic entry point."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: developer transport diagnostics"
+    },
+    {
+      "id": "JWD-009",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Connect and verify multiple Jira accounts from Connections",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-003",
+        "JWD-007",
+        "JWD-008",
+        "JWD-059",
+        "JWD-060"
+      ],
+      "requirements": [
+        "FR-001",
+        "FR-019",
+        "NFR-001",
+        "NFR-003",
+        "FR-027",
+        "FR-028",
+        "NFR-013"
+      ],
+      "deliverable": "Profile-owned connection management with independent Jira site/account identities and OS-held API tokens.",
+      "acceptance": [
+        "The app remains usable with zero connections; add two distinct synthetic Jira accounts/sites and retain both across restart.",
+        "Verify /myself before saving each connection; rejected credentials cannot replace another connection or an existing working token.",
+        "Disclose API-token mode, never return stored tokens to the webview, and scope all requests/entities to a trusted connection ID.",
+        "Detect duplicate provider/resource/verified-account connections within the profile; update the existing connection explicitly rather than importing the same identity twice."
+      ],
+      "verification": [
+        "Exercise setup against the synthetic Jira server and restart the desktop app.",
+        "With separately supplied sandbox credentials, verify identity only; never include credentials in evidence."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: local workspace -> Connections -> Add Jira / Test connection"
+    },
+    {
+      "id": "JWD-010",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Load and browse the complete assigned issue query",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-009"
+      ],
+      "requirements": [
+        "FR-002",
+        "NFR-004"
+      ],
+      "deliverable": "A Rust issue service and Issues view with complete search pagination, account membership, sorting/filtering and retry.",
+      "acceptance": [
+        "The reference due-date-filtered JQL is explicit and complete across cursor pages.",
+        "Assigned membership is separate from shared issue entities and a valid empty list remains complete.",
+        "Repeated/missing cursors surface an incomplete-load error; UI focus survives filtering."
+      ],
+      "verification": [
+        "Exercise Issues against multi-page/empty/error fixtures.",
+        "Verify key, updated, due-date and priority sorting plus keyboard text filtering."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Issues"
+    },
+    {
+      "id": "JWD-011",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Find and inspect an issue by key",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-010"
+      ],
+      "requirements": [
+        "FR-003"
+      ],
+      "deliverable": "Direct lookup, issue inspector and validated external Jira navigation.",
+      "acceptance": [
+        "Assigned and unassigned issues can be inspected without redefining the assigned list.",
+        "Invalid keys fail in Rust without an outgoing Jira call.",
+        "Only a validated HTTPS Jira issue URL opens in the system browser."
+      ],
+      "verification": [
+        "Exercise valid, absent and malformed keys through Find by key.",
+        "Check assigned membership before and after lookup, and inspect external-navigation denial cases."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Issues > Find by key and inspector"
+    },
+    {
+      "id": "JWD-064",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Bind drafts to one verified external destination",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-011",
+        "JWD-063"
+      ],
+      "requirements": [
+        "FR-027",
+        "FR-029",
+        "NFR-013"
+      ],
+      "deliverable": "Rust target-binding service shared by the issue inspector and local draft editor.",
+      "acceptance": [
+        "Selecting a target validates profile ownership, connection and external work item.",
+        "A draft may have zero or one destination; reject forged/cross-account targets.",
+        "Changing a target never silently moves an already published remote record or retargets an unknown operation."
+      ],
+      "verification": [
+        "Run destination/revision tests with colliding external IDs.",
+        "Exercise both entry points through JWD-014."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-014"
+    },
+    {
+      "id": "JWD-066",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Fetch worklogs into bounded session memory",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-011",
+        "JWD-059"
+      ],
+      "requirements": [
+        "FR-004",
+        "FR-027",
+        "FR-038"
+      ],
+      "deliverable": "Provider worklog readers returning complete or explicitly incomplete, connection-scoped in-memory collections without inserting historical worklog content into SQLite.",
+      "acceptance": [
+        "Fetch existing and just-published worklogs through the same bounded read service; preserve author identity and collision-safe remote IDs.",
+        "Reporting uses verified-user worklogs; all-author inspector data remains read-only and outside personal totals.",
+        "Fetch and confirmation-refresh never create a durable imported row, raw history snapshot, persistent month cache or automatic backup payload.",
+        "Apply generation/revision checks and purge transient history on lock, disconnect, erase and app termination. An explicitly staged edit/duplicate may persist its necessary unpublished payload.",
+        "Expose strong provider correlation evidence where available for reconciliation; content similarity alone cannot prove two records are the same."
+      ],
+      "verification": [
+        "Run two-account collision, pagination, bounded-memory and generation-race tests with synthetic provider history.",
+        "Exercise the read path through JWD-065 and inspect a temporary database/backup payload for absence of fetched history."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-065"
+    },
+    {
+      "id": "JWD-013",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Execute an explicitly selected draft publication intent",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-007",
+        "JWD-008",
+        "JWD-012",
+        "JWD-063",
+        "JWD-064",
+        "JWD-089"
+      ],
+      "requirements": [
+        "FR-004",
+        "NFR-005",
+        "FR-025",
+        "FR-029",
+        "NFR-010",
+        "NFR-013",
+        "FR-037",
+        "FR-040",
+        "FR-041",
+        "FR-042"
+      ],
+      "deliverable": "A per-entry confirmed publication executor with atomic durable ownership, minimal receipts and confirmed payload cleanup.",
+      "acceptance": [
+        "Local save makes zero mutations; each send consumes the matching explicit entry confirmation bound to revision, connection, destination and changes.",
+        "Atomically claim an entry/revision before send. Repeating the same intent returns its existing outcome; another process/caller cannot send it concurrently.",
+        "After remote confirmation, one local transaction saves the minimal receipt/associations and removes completed worklog, pending, base/conflict and operation payloads. Never leave a full published copy in another table.",
+        "If send may have applied but confirmation is lost, retain the full draft and operation as Needs checking. Definite rejections retain the draft with the known error.",
+        "A failed local receipt/cleanup commit cannot discard the only recovery data; restart reconciles uncertain sending records. A later refresh failure cannot undo durable confirmed success."
+      ],
+      "verification": [
+        "Run synthetic Jira tests for success, known rejection, committed-then-disconnected and crash recovery.",
+        "Inspect resulting temporary-database journal entries without tokens.",
+        "Measure SQLite/WAL growth and free-page reuse across repeated synthetic publish/cleanup cycles; document checkpoint/compaction trade-offs without an immediate-shrink or forensic-erasure promise."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-065"
+    },
+    {
+      "id": "JWD-014",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Save local drafts from quick entry and the issue inspector",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-011",
+        "JWD-012",
+        "JWD-063",
+        "JWD-064"
+      ],
+      "requirements": [
+        "FR-004",
+        "NFR-001",
+        "NFR-005",
+        "NFR-006",
+        "FR-024",
+        "FR-025",
+        "FR-029"
+      ],
+      "deliverable": "One reviewed form for local/unassigned entries and externally linked entries, with Rust validation and durable local save.",
+      "acceptance": [
+        "Local quick entry works without Jira or a network connection; externally linked entry pre-fills a trusted destination.",
+        "Saving commits the local draft and gives local-save feedback; no Jira write or published badge appears.",
+        "Failed local save retains entered values; the Publish review entry point remains separate and keyboard reachable."
+      ],
+      "verification": [
+        "Exercise the shared local draft form through the native issue inspector and quick-entry UI.",
+        "Record the local draft ID; inject local storage failure and verify values/session remain without any Jira mutation."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Issue inspector > Log work"
+    },
+    {
+      "id": "JWD-065",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Confirm each entry and publish with minimal receipts",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-013",
+        "JWD-014",
+        "JWD-066"
+      ],
+      "requirements": [
+        "FR-025",
+        "FR-027",
+        "FR-029",
+        "NFR-010",
+        "NFR-013",
+        "FR-037",
+        "FR-038",
+        "FR-041",
+        "NFR-014"
+      ],
+      "deliverable": "Per-entry confirmation UI showing exact content, changes and destination, then confirmed/rejected/Needs checking results.",
+      "acceptance": [
+        "Each worklog has its own final confirmation; one batch approval never authorizes all selected entries. Cancellation makes zero writes for the unapproved entry.",
+        "Changed revisions/destinations invalidate approval. Every later retry needs a fresh per-entry confirmation, and unresolved unknown intents cannot retry.",
+        "After success show the durable receipt, remove local worklog content, fetch the published record temporarily and observe one counted entry.",
+        "Unlinked local entries remain local. Disconnected entries remain pending. Reports/read-only recovery checks never publish.",
+        "The confirmation and result flow is React-rendered, keyboard operable and specific about which account receives the change."
+      ],
+      "verification": [
+        "Use the native UI and a recording synthetic provider: saving and cancelled confirmations make zero writes; each approved entry sends only its exact intent.",
+        "Publish then refresh, inspect SQL payload cleanup and confirm temporary history is not persisted."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Pending changes -> Review -> Publish"
+    },
+    {
+      "id": "JWD-091",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Reconcile uncertain publication identities without replay",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-013",
+        "JWD-066"
+      ],
+      "requirements": [
+        "FR-040",
+        "NFR-005",
+        "FR-037"
+      ],
+      "deliverable": "A native reconciliation service preserving unresolved payloads and associating an observed remote outcome only with sufficient evidence.",
+      "acceptance": [
+        "Timeout, lost connection, crash, or cancellation after send retains Needs checking; failures known to occur before send remain unsent.",
+        "For lost create acknowledgements with no remote ID, inspect bounded recent remote candidates in memory. Use a supported operation marker/known ID when available; never automatically match by description/time/duration alone.",
+        "An explicit evidence-backed link records the remote ID and completes the same atomic receipt/cleanup transaction; uncertainty remains unresolved if evidence is insufficient.",
+        "Explicit resolution that a send did not apply returns a draft to review; a fresh per-entry confirmation is still required. Local SQL cannot establish exactly-once provider writes.",
+        "Restored older provider-bound drafts require remote reconciliation before any publish, including drafts backed up before a later successful send."
+      ],
+      "verification": [
+        "Inject commit-before-disconnect and process-crash boundaries, with and without provider correlation support.",
+        "Verify no reconciliation action sends a mutation and no ambiguous content match cleans the draft."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-092"
+    },
+    {
+      "id": "JWD-092",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Guide users through Needs checking recovery",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-091",
+        "JWD-065"
+      ],
+      "requirements": [
+        "FR-040",
+        "FR-041",
+        "FR-037",
+        "NFR-006"
+      ],
+      "deliverable": "A guided native-backed comparison screen for uncertain sends, separate from remote-edit conflict resolution.",
+      "acceptance": [
+        "Show retained local work, target account, known IDs and safe outcome evidence beside temporarily fetched recent Jira entries.",
+        "Let the user select a supported matching remote record or keep the case unresolved; require explicit evidence/decision before marking not applied.",
+        "Linking confirmed work saves a minimal receipt and removes completed payloads; it never publishes or counts local and remote candidates twice.",
+        "Keep unresolved amounts separate from verified combined totals and clearly label their uncertainty; no automatic resend button path.",
+        "After explicit resolution to an unsent draft, require normal per-entry confirmation before publishing."
+      ],
+      "verification": [
+        "Use the Windows UI for lost create/update/delete acknowledgements, no-ID matches, cancellation and unavailable Jira.",
+        "Restart in Needs checking and verify the draft survives without network writes."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Pending changes -> Needs checking -> Check publication"
+    },
+    {
+      "id": "JWD-015",
+      "phase": "2 - Jira publication and guided recovery",
+      "title": "Walk through first Jira publication and recovery",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-014",
+        "JWD-065",
+        "JWD-092",
+        "JWD-090"
+      ],
+      "requirements": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "NFR-007",
+        "NFR-008",
+        "FR-021",
+        "FR-022",
+        "FR-023",
+        "FR-024",
+        "FR-025",
+        "FR-027",
+        "FR-028",
+        "FR-029",
+        "NFR-009",
+        "NFR-010",
+        "NFR-013",
+        "FR-037",
+        "FR-038",
+        "FR-040",
+        "FR-041",
+        "FR-042"
+      ],
+      "deliverable": "Real Windows evidence for two connections, per-entry publication, receipt cleanup, temporary refresh and unknown-outcome recovery.",
+      "acceptance": [
+        "Complete S1/S2/S9 after the accepted offline milestone: verify two synthetic accounts and publish only individually confirmed entries.",
+        "Inspect confirmed receipt/atomic content cleanup; refresh the new record into memory with one contribution and no historical SQL rows.",
+        "Drop a response after remote commit; retain Needs checking across restart and resolve through the guided screen without a duplicate send.",
+        "Exercise cancelled confirmation, changed revision, known rejection, duplicate launch and follow-up refresh failure."
+      ],
+      "verification": [
+        "Walk S1/S2/S9 from the specification; use synthetic Jira first.",
+        "Run the full configured quality gate and attach redacted native evidence."
+      ],
+      "gate": "Owner accepts publication, cleanup and guided recovery before timer expansion.",
+      "status": "TODO",
+      "surface": "Desktop: Setup -> Issues -> Log work"
+    },
+    {
+      "id": "JWD-016",
+      "phase": "3 - Persistent timer and Windows lifecycle",
+      "title": "Build the persistent Rust timer state machine",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-015"
+      ],
+      "requirements": [
+        "FR-011",
+        "FR-012",
+        "NFR-005",
+        "FR-021",
+        "FR-024"
+      ],
+      "deliverable": "One profile/device-scoped Rust timer supporting local, unassigned or externally linked work with durable revisions and an injected clock.",
+      "acceptance": [
+        "Repeated pause/resume is idempotent and paused intervals never add elapsed work.",
+        "Elapsed time is derived from state/clock, not UI tick count; one authoritative writer updates state atomically.",
+        "Restart recovers state and opening review does not finalize the timer."
+      ],
+      "verification": [
+        "Run deterministic clock/state transition tests for pause/resume/restart/races.",
+        "Inspect persisted timer state via the integration harness."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-017"
+    },
+    {
+      "id": "JWD-017",
+      "phase": "3 - Persistent timer and Windows lifecycle",
+      "title": "Wire timer controls and review-before-resolution",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-016"
+      ],
+      "requirements": [
+        "FR-011",
+        "NFR-006",
+        "FR-024",
+        "FR-025"
+      ],
+      "deliverable": "Main-window start/pause/resume/stop-review/switch/discard interactions backed by the timer service.",
+      "acceptance": [
+        "Cancel or failed local save preserves the exact current session.",
+        "Successful LOCAL draft save resolves the reviewed timer and starts any selected next task exactly once; publication is a later explicit action.",
+        "Discard requires confirmation and creates neither a local worklog nor a provider write; reject stale revisions."
+      ],
+      "verification": [
+        "Exercise S3 using the real UI and synthetic Jira failures.",
+        "Race a stale review against pause/resume and verify actionable conflict handling."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Issues and active timer review"
+    },
+    {
+      "id": "JWD-018",
+      "phase": "3 - Persistent timer and Windows lifecycle",
+      "title": "Connect a floating timer to shared Rust state",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-004",
+        "JWD-017"
+      ],
+      "requirements": [
+        "FR-012",
+        "NFR-003"
+      ],
+      "deliverable": "A native secondary timer window with revisioned subscriptions and restricted commands.",
+      "acceptance": [
+        "Pause/resume in either window changes the same persisted session.",
+        "Main/child close and reopen clean subscriptions and never fork a second timer.",
+        "The child cannot access credentials, arbitrary files or unrelated mutations."
+      ],
+      "verification": [
+        "Exercise main/floating window synchronization and denied capabilities.",
+        "Verify pause and elapsed values across repeated open/close cycles."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Timer > Pop out"
+    },
+    {
+      "id": "JWD-074",
+      "phase": "3 - Persistent timer and Windows lifecycle",
+      "title": "Keep the Windows timer running in the system tray",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-017",
+        "JWD-018"
+      ],
+      "requirements": [
+        "FR-034",
+        "FR-044",
+        "FR-042"
+      ],
+      "deliverable": "Main-window close-to-tray behavior and explicit Show/Pause/Resume/Quit actions over the same timer owner.",
+      "acceptance": [
+        "Closing main hides to tray without stopping the timer; Show and duplicate launch focus the existing instance.",
+        "Tray actions respect locking and expose safe status; no unnecessary work content in notifications.",
+        "Explicit Quit with an active session offers Save locally and quit, Pause and quit, or Cancel. Failed local save prevents exit and preserves the session; saving makes zero Jira writes."
+      ],
+      "verification": [
+        "Close/reopen main and floating windows while timing, then pause from the tray.",
+        "Exercise explicit Quit/restart, locked state and duplicate launch."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Windows: Close main window -> system tray -> Show / Quit"
+    },
+    {
+      "id": "JWD-019",
+      "phase": "3 - Persistent timer and Windows lifecycle",
+      "title": "Verify timer recovery across desktop lifecycle changes",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-018",
+        "JWD-074"
+      ],
+      "requirements": [
+        "FR-011",
+        "FR-012",
+        "NFR-002",
+        "NFR-008",
+        "FR-034",
+        "FR-035"
+      ],
+      "deliverable": "Restart, quit, sleep/resume and duplicate-instance policy with recovery evidence.",
+      "acceptance": [
+        "Restart recovers local profile, destination and paused accounting; handle clock changes without negative elapsed time.",
+        "On wake, show the detected sleep interval and persist the include/exclude decision exactly once; never equate screen lock with sleep.",
+        "Main-window close keeps the same timer in the tray; explicit Quit, crash/restart and duplicate-instance behavior follow documented recovery rules."
+      ],
+      "verification": [
+        "Exercise Windows suspend/resume, kill/relaunch, normal quit and second launch.",
+        "Run persistence/concurrency tests and document any intentional behavioral change for owner review."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: launch, quit, restore and timer recovery"
+    },
+    {
+      "id": "JWD-020",
+      "phase": "3 - Persistent timer and Windows lifecycle",
+      "title": "Walk through timer review and two-window recovery",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-019"
+      ],
+      "requirements": [
+        "FR-011",
+        "FR-012",
+        "NFR-007",
+        "FR-034",
+        "FR-035"
+      ],
+      "deliverable": "Phase 2 real-entry-point evidence for S3 and S4.",
+      "acceptance": [
+        "Run start, multiple pauses, review cancellation, failed save, confirmed save and switch.",
+        "Repeat across floating-window reopen and app restart without duplicate logging.",
+        "Document native support limitations with screenshots and observed state."
+      ],
+      "verification": [
+        "Walk S3/S4 on the built Windows artifact.",
+        "Run full quality gate."
+      ],
+      "gate": "Owner accepts timer lifecycle behavior before worklog expansion.",
+      "status": "TODO",
+      "surface": "Desktop: main and floating timer"
+    },
+    {
+      "id": "JWD-026",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Create bulk drafts and publish with bounded per-item outcomes",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-020",
+        "JWD-063",
+        "JWD-065"
+      ],
+      "requirements": [
+        "FR-009",
+        "NFR-005",
+        "FR-024",
+        "FR-025",
+        "FR-027",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "Rust bulk operation orchestration and a UI reporting each selected issue outcome.",
+      "acceptance": [
+        "Bulk entry creates local drafts with separate trusted targets; it performs zero POSTs until the user publishes selected drafts.",
+        "At explicit publication at most four writes are in flight globally; serialize estimate-changing writes for the same connection/issue.",
+        "Do not replay confirmed items; distinguish known rejections from unknown outcomes and preserve each result after restart.",
+        "Require individual confirmation for every selected entry and every retry; a blanket bulk confirmation cannot authorize writes."
+      ],
+      "verification": [
+        "Exercise mixed success/rejection/unknown responses with more than four issues.",
+        "Assert observed peak concurrency and per-item intent counts."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Issues > Bulk log"
+    },
+    {
+      "id": "JWD-027",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Transition issue status through current Jira options",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-020"
+      ],
+      "requirements": [
+        "FR-010",
+        "FR-027",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "Rust transition discovery/execution and searchable UI destinations.",
+      "acceptance": [
+        "Display only the current Jira-offered transitions for the selected connection and issue.",
+        "A status transition is a distinct explicit online action, outside the worklog Publish queue; show destination before execution.",
+        "Retain typed confirmed/rejected/unknown outcomes and refresh the same connection after success.",
+        "Use a separate per-issue confirmation for this explicit status action; never include it implicitly in a worklog Publish."
+      ],
+      "verification": [
+        "Exercise transitions with duplicate names, changed permissions and lost response.",
+        "Check subsequent reopen uses fresh Jira options."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Issue inspector > Status"
+    },
+    {
+      "id": "JWD-067",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Preflight pending changes against remote baselines",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-066",
+        "JWD-092",
+        "JWD-020"
+      ],
+      "requirements": [
+        "FR-026",
+        "FR-030",
+        "NFR-005",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "Fresh provider comparison and active pending-change baselines without maintaining a durable remote history mirror.",
+      "acceptance": [
+        "Keep base, local desired and latest available remote representations separately.",
+        "A detected concurrent change/deletion blocks that mutation and produces a bounded conflict DTO.",
+        "Use provider conditional revisions where available; document the remaining race when comparison and send cannot be atomic."
+      ],
+      "verification": [
+        "Test remote changes/deletion, stale local revisions, no conditional-write support and unknown previous outcomes.",
+        "Verify no rejected preflight case sends a provider mutation."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-068"
+    },
+    {
+      "id": "JWD-021",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Stage edits and publish with the reference estimate policy",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-020",
+        "JWD-067"
+      ],
+      "requirements": [
+        "FR-005",
+        "NFR-005",
+        "FR-026",
+        "FR-030",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "Local edit staging plus provider update execution through the shared publishing flow.",
+      "acceptance": [
+        "Save edit changes only the local working copy and keeps its original provider baseline; show a pending-update badge.",
+        "Explicit publication checks the latest available remote snapshot; detected conflicts prevent that update until resolved.",
+        "At send time use fresh Jira totals for the reference remaining-estimate formula; unknown PUT remains unresolved and cannot be blindly retried.",
+        "Stage from an on-demand remote record; persist only the active change/base. Confirmed publication removes completed payloads and leaves a minimal receipt."
+      ],
+      "verification": [
+        "Use edit through the desktop on estimated/no-estimate synthetic issues.",
+        "Run estimate-boundary and unknown-response integration cases."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Worklog details > Edit"
+    },
+    {
+      "id": "JWD-022",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Stage deletion and provide state-aware undo",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-021"
+      ],
+      "requirements": [
+        "FR-006",
+        "NFR-005",
+        "NFR-006",
+        "FR-026",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "Focus-managed deletion review with pending-delete cancellation and explicit post-publication recreation.",
+      "acceptance": [
+        "Staging deletion persists only its unresolved payload/base and makes no provider call; undo before send cancels that pending change.",
+        "A separate entry confirmation and fresh preflight precede deletion. After durable confirmation remove full operation/worklog content.",
+        "Post-delete recreation requires a new local draft and later per-entry confirmation. Any deleted-content Undo buffer is transient, explicitly time/session limited and cleared on lock/quit; restart cannot promise recreation from a minimal receipt.",
+        "Retain uncertain delete/recreation payloads as Needs checking. Do not infer remote deletion solely from a permission-dependent missing record."
+      ],
+      "verification": [
+        "Exercise cancel, delete, undo success, permission failure and lost-response cases through UI.",
+        "Verify keyboard focus restoration and Jira ID changes."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Worklog details > Delete and Undo"
+    },
+    {
+      "id": "JWD-023",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Duplicate a worklog through an editable review",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-021"
+      ],
+      "requirements": [
+        "FR-007",
+        "FR-024",
+        "FR-025",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "Duplicate into a new editable local draft while preserving the source worklog.",
+      "acceptance": [
+        "The original remains untouched and saving the duplicate only creates a new local ID.",
+        "Use shared duration/timezone validation; allow users to review or clear the proposed external destination.",
+        "Only a subsequent explicit Publish creates a remote ID; cancellation preserves the original and active timer."
+      ],
+      "verification": [
+        "Exercise duplicate/edit/cancel/save through the native form.",
+        "Inspect one creation intent and unchanged original fixture."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Worklog details > Duplicate"
+    },
+    {
+      "id": "JWD-024",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Stage and execute a split with explicit partial outcomes",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-021"
+      ],
+      "requirements": [
+        "FR-008",
+        "NFR-005",
+        "FR-026",
+        "FR-030",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "A Rust split coordinator preserving the original ID and persisting known new IDs and unknown steps.",
+      "acceptance": [
+        "Validate two positive parts summing to the source and persist a pending split group without calling Jira.",
+        "At explicit publication preflight the original, create the second part, then update the original while leaving estimates unchanged and retaining its remote ID.",
+        "Persist per-step results; unknown steps block repeat split/compensation until reviewed. Local SQL transactions never imply remote atomicity.",
+        "Obtain separate confirmations for both affected result entries before the first split request. Keep known IDs and unfinished/unknown payloads for a partial group; never automatically replay or compensate."
+      ],
+      "verification": [
+        "Run synthetic committed-then-disconnected cases for each split step.",
+        "Restart between steps and inspect reconciliation metadata."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-025"
+    },
+    {
+      "id": "JWD-025",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Expose split review and reconciliation guidance",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-024"
+      ],
+      "requirements": [
+        "FR-008",
+        "NFR-005",
+        "FR-026",
+        "FR-030",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "A split review form showing the two parts and explicit reconciliation states.",
+      "acceptance": [
+        "The form previews both parts and saves a pending split for review without network mutation.",
+        "Publish review identifies the split as an ordered group; stale source revisions/invalid totals are rejected in Rust.",
+        "After partial/unknown publication show known IDs and reconciliation guidance; reopening uses durable operation details.",
+        "Review each resulting entry separately before authorizing the group; cancellation before full approval sends neither step."
+      ],
+      "verification": [
+        "Exercise split success and both ambiguous failure positions through UI.",
+        "Verify original ID retention and no destructive retry."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Worklog details > Split and operation review"
+    },
+    {
+      "id": "JWD-068",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Resolve detected conflicts from publishing review",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-021",
+        "JWD-067",
+        "JWD-065"
+      ],
+      "requirements": [
+        "FR-030",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "User-facing comparison and explicit per-entry resolution, followed by a fresh publication review.",
+      "acceptance": [
+        "Show local versus latest service content and identify the affected connection.",
+        "Let the user keep remote or revise local content explicitly; do not silently force an overwrite.",
+        "Refresh the accepted baseline and revalidate before sending; preserve unresolved/unknown operation evidence."
+      ],
+      "verification": [
+        "Create a synthetic external edit between local save and Publish; resolve through the native screen.",
+        "Test remote deletion, cancellation and a second remote change after initial review."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Pending changes -> Conflict -> Compare and resolve"
+    },
+    {
+      "id": "JWD-028",
+      "phase": "4 - Pending maintenance, conflicts and transitions",
+      "title": "Walk through worklog maintenance and transitions",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-022",
+        "JWD-023",
+        "JWD-025",
+        "JWD-026",
+        "JWD-027",
+        "JWD-068"
+      ],
+      "requirements": [
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010",
+        "NFR-007",
+        "FR-026",
+        "FR-030",
+        "FR-041",
+        "FR-037"
+      ],
+      "deliverable": "Phase 3 evidence covering S5 and all mutation recovery paths.",
+      "acceptance": [
+        "Use edit/delete/undo/duplicate/split/bulk through the real app; local saves cause no external mutations.",
+        "Use Publish review to apply selected changes, resolve a detected remote conflict, and reconcile a committed-but-disconnected synthetic operation without duplication.",
+        "Exercise a direct explicit Jira status transition separately and record permissions, estimate outcomes and connection isolation."
+      ],
+      "verification": [
+        "Walk S5 using a synthetic Jira server; separately authorize live sandbox mutation checks.",
+        "Run full quality gate."
+      ],
+      "gate": "Owner accepts mutation and reconciliation behavior before summary rollout.",
+      "status": "TODO",
+      "surface": "Desktop: worklog maintenance and operation review"
+    },
+    {
+      "id": "JWD-030",
+      "phase": "5 - On-demand Summary and export",
+      "title": "Load complete requested history ranges on demand",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-007",
+        "JWD-008",
+        "JWD-028",
+        "JWD-066"
+      ],
+      "requirements": [
+        "NFR-004",
+        "FR-013",
+        "FR-020",
+        "FR-027",
+        "NFR-013",
+        "FR-038",
+        "FR-039",
+        "NFR-015"
+      ],
+      "deliverable": "Rust range/month loading into bounded session memory with complete coverage, progress, last-refresh time and generation-safe invalidation.",
+      "acceptance": [
+        "Load only requested report/heatmap ranges on opening a report, explicit refresh, or affected confirmed publication; there is no periodic/tray background Jira polling.",
+        "Use complete pagination, verified-user filtering, at most four global reads and one month at a time; only all-success requested coverage enables combined totals.",
+        "Keep remote worklog content and month completeness exclusively in session memory. Bound large custom ranges with progress/cancellation or explicit incomplete results instead of silently truncating.",
+        "On Jira unavailability or incomplete requested coverage, present local-only totals with the exact unavailable scope and last-success time, without a misleading complete Jira zero.",
+        "Lock/disconnect/erase/quit clear the affected transient data and prevent late worker repopulation. A normal refresh updates or removes clean remote records from the in-memory view without touching active local changes."
+      ],
+      "verification": [
+        "Run partial-month, empty-month, repeated-page, generation-race and account-switch tests.",
+        "Inspect actual progress/completeness through the Summary load path in JWD-031."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "internal",
+      "wiredBy": "JWD-031"
+    },
+    {
+      "id": "JWD-031",
+      "phase": "5 - On-demand Summary and export",
+      "title": "Display selected-period Summary metrics and list",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-029",
+        "JWD-030",
+        "JWD-088"
+      ],
+      "requirements": [
+        "FR-013",
+        "FR-014",
+        "NFR-004",
+        "NFR-006",
+        "FR-039",
+        "FR-038",
+        "FR-040",
+        "NFR-014",
+        "NFR-015"
+      ],
+      "deliverable": "React Summary combining durable unpublished work and on-demand in-memory Jira records, with explicit scope/completeness and last-refresh state.",
+      "acceptance": [
+        "Rust merges local-only/unpublished work with verified-user remote records by trusted connection/remote identity, using active pending overlays once and never counting receipt rows as work.",
+        "Unknown creates without a reliable remote match remain separately labelled Needs checking; their minutes are not silently added to verified combined totals.",
+        "Show complete combined totals only for successfully fetched coverage. Jira failure/offline mode shows Local entries only; Jira history unavailable, with unpublished/local-only entries still usable.",
+        "Preserve focus while loading, filtering and retrying; refresh makes zero mutations. Existing Jira edits/deletions appear on the next successful on-demand read.",
+        "Record representative production UI/resource measurements; no full ledger is repeatedly copied through IPC for display ticks."
+      ],
+      "verification": [
+        "Exercise period selection, query filtering and per-month retry in the real desktop app.",
+        "Verify displayed totals against synthetic fixtures."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Summary > List"
+    },
+    {
+      "id": "JWD-032",
+      "phase": "5 - On-demand Summary and export",
+      "title": "Display the weekly grid with logging entry points",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-031"
+      ],
+      "requirements": [
+        "FR-014",
+        "FR-004"
+      ],
+      "deliverable": "A keyboard-accessible seven-local-date worklog grid using Rust-provided dates and totals.",
+      "acceptance": [
+        "Navigation uses the backend selected-week contract.",
+        "A grid date opens the shared logging form and uses the selected local day.",
+        "Cell/issue details retain edit, duplicate, split and delete actions.",
+        "Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records."
+      ],
+      "verification": [
+        "Exercise week navigation and cell creation across a DST week.",
+        "Check keyboard selection and actions against the shared worklog flow."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Summary > Week"
+    },
+    {
+      "id": "JWD-033",
+      "phase": "5 - On-demand Summary and export",
+      "title": "Display project totals for the selected range",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-031"
+      ],
+      "requirements": [
+        "FR-014"
+      ],
+      "deliverable": "A project grouping view driven by Rust aggregation and shared range selection.",
+      "acceptance": [
+        "Project totals reconcile with selected-period total and the list rows.",
+        "Missing project data is explicit and grouping is deterministic.",
+        "An empty range displays a real zero/empty state without fake data.",
+        "Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records."
+      ],
+      "verification": [
+        "Use project view with mixed projects, missing metadata and empty fixtures.",
+        "Assert shown totals sum to the backend selected-period total."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Summary > Projects"
+    },
+    {
+      "id": "JWD-034",
+      "phase": "5 - On-demand Summary and export",
+      "title": "Display the independent three-month heatmap",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-031"
+      ],
+      "requirements": [
+        "FR-015"
+      ],
+      "deliverable": "A three-month heatmap using Rust day summaries, target thresholds and distinct-issue counts.",
+      "acceptance": [
+        "Moving its window changes only the independent heatmap period.",
+        "Hours/issue-count modes use the reference thresholds and keyboard-accessible day details.",
+        "Zero, missing and failed-load states remain distinguishable.",
+        "Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.",
+        "Request the independent heatmap window on demand into bounded memory; do not turn navigation into persistent history import or background polling."
+      ],
+      "verification": [
+        "Exercise month navigation, both modes, day details and failed-load retry.",
+        "Compare all threshold edges to fixtures."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Summary > Heatmap"
+    },
+    {
+      "id": "JWD-035",
+      "phase": "5 - On-demand Summary and export",
+      "title": "Display report rows with Jira-wide estimate totals",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-031"
+      ],
+      "requirements": [
+        "FR-015"
+      ],
+      "deliverable": "Estimate report with explicit distinction between selected-period row membership and Jira-wide issue totals.",
+      "acceptance": [
+        "Selected worklogs determine eligible rows according to the reference behavior.",
+        "Original/spent/remaining fields use Jira issue totals with clear labels.",
+        "No frontend calculation substitutes selected-period hours for Jira-wide totals.",
+        "Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.",
+        "Provider-wide totals require a successful on-demand read; unavailable totals are labelled unavailable rather than inferred from local drafts."
+      ],
+      "verification": [
+        "Exercise report with issue totals larger than selected-period worklogs.",
+        "Verify labels and zero-estimate handling through the UI."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Summary > Report"
+    },
+    {
+      "id": "JWD-036",
+      "phase": "5 - On-demand Summary and export",
+      "title": "Export selected-period CSV through Rust and a native dialog",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-031"
+      ],
+      "requirements": [
+        "FR-016",
+        "NFR-003",
+        "FR-039"
+      ],
+      "deliverable": "Rust CSV serialization and a user-selected native save flow.",
+      "acceptance": [
+        "Only the selected-period dataset is exported, with correct timezone dates and escaped content.",
+        "CSV spreadsheet-formula handling is explicit and tested; cancellation writes no file.",
+        "The frontend cannot request arbitrary filesystem paths or write arbitrary content.",
+        "Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.",
+        "Offer explicitly labelled local-only export when Jira coverage is unavailable. Scope/state/source fields and filename distinguish it from a complete combined export; exclude unresolved amounts from verified totals or label them explicitly.",
+        "CSV is an intentional user-directed persistent export and may include fetched history; this does not authorize SQL caching or automatic backup of that history."
+      ],
+      "verification": [
+        "Save CSV from Summary, inspect selected fixtures and cancellation behavior.",
+        "Test quotes/newlines/formula-leading values, denied path input and file errors."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Summary > Export CSV"
+    },
+    {
+      "id": "JWD-037",
+      "phase": "5 - On-demand Summary and export",
+      "title": "Walk through Summary scopes and exports",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-032",
+        "JWD-033",
+        "JWD-034",
+        "JWD-035",
+        "JWD-036"
+      ],
+      "requirements": [
+        "FR-013",
+        "FR-014",
+        "FR-015",
+        "FR-016",
+        "NFR-007",
+        "FR-038",
+        "FR-039",
+        "NFR-015"
+      ],
+      "deliverable": "Phase 4 evidence for S6 using real date controls, view switching and exported files.",
+      "acceptance": [
+        "All views reconcile to their documented scope across UTC, Colombo and a DST fixture.",
+        "List/grid/create/maintenance remain connected and keyboard usable.",
+        "CSV is opened and inspected as a real saved artifact.",
+        "Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.",
+        "Walk online combined reports, offline local-only reports/CSV, remote edits/deletions, partial coverage and unknown identities without permanent history rows."
+      ],
+      "verification": [
+        "Walk S6 on the native artifact, including partial-load recovery.",
+        "Run full quality gate and record the exported file checksum."
+      ],
+      "gate": "Owner accepts metrics/scoping and actual export behavior.",
+      "status": "TODO",
+      "surface": "Desktop: Summary and saved CSV"
+    },
+    {
+      "id": "JWD-038",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Persist and edit per-issue notes",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-037"
+      ],
+      "requirements": [
+        "FR-017",
+        "NFR-008",
+        "FR-023",
+        "FR-027"
+      ],
+      "deliverable": "Profile-owned local project/task notes and connection-scoped external-item notes, with durable save/error states.",
+      "acceptance": [
+        "Notes survive restart and do not leak across accounts.",
+        "Input limits and transaction failures are enforced by Rust.",
+        "Dirty state and save failure are visible without losing typed text."
+      ],
+      "verification": [
+        "Edit/reopen notes through the desktop; restart and switch synthetic accounts.",
+        "Inject storage failures and inspect recovery."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Issue inspector > Notes"
+    },
+    {
+      "id": "JWD-039",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Exchange notes through selected native files",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-038"
+      ],
+      "requirements": [
+        "FR-017",
+        "NFR-003"
+      ],
+      "deliverable": "Native notes import/export and explicit linked-file update behavior matching the reference format.",
+      "acceptance": [
+        "Import parses the reference section format with bounded size and validated issue keys.",
+        "Export/link/write failure/cancel flows disclose exactly which local file is affected.",
+        "No arbitrary frontend path access or automatic browser profile reads are introduced.",
+        "Bind legacy issue-key notes files to an explicitly selected connection; never merge equal keys from different accounts. Version any local-ID-aware notes extension separately."
+      ],
+      "verification": [
+        "Import fixtures/reference-notes.txt, export and reimport through native dialogs.",
+        "Exercise malformed input, missing linked file, denied writes and cancellation."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Notes > Import, Export and Link file"
+    },
+    {
+      "id": "JWD-040",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Create and apply reusable worklog templates",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-037"
+      ],
+      "requirements": [
+        "FR-018",
+        "FR-023",
+        "FR-024",
+        "FR-025"
+      ],
+      "deliverable": "Rust template CRUD plus apply-to-reviewed-log workflow.",
+      "acceptance": [
+        "Create/update templates for local/unassigned or externally linked work using the shared validator.",
+        "Applying a template opens review without saving or publishing; missing external items resolve only within their verified connection.",
+        "Deletion/cancellation preserves unrelated records and the active timer; templates survive restart."
+      ],
+      "verification": [
+        "Create/apply/edit/delete a synthetic template through the UI.",
+        "Verify stale/missing issue and lookup failure handling."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Templates"
+    },
+    {
+      "id": "JWD-041",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Reopen recent issues through the issue service",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-037"
+      ],
+      "requirements": [
+        "FR-018",
+        "FR-023",
+        "FR-027"
+      ],
+      "deliverable": "Bounded, deduplicated recent issue history with Rust-owned persistence and lookup.",
+      "acceptance": [
+        "Keep bounded, deduplicated recent local tasks and external items with explicit connection identity.",
+        "A successful local draft save updates recency; cancellation does not publish or change unrelated recents.",
+        "Resolve external cache misses within the correct connection; offline local shortcuts remain keyboard reachable."
+      ],
+      "verification": [
+        "Log/reopen/restart with fixtures and verify recency order.",
+        "Exercise missing issue and account switch."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Issues > Recent issues"
+    },
+    {
+      "id": "JWD-042",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Expose existing actions through a command palette",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-040",
+        "JWD-041"
+      ],
+      "requirements": [
+        "FR-018",
+        "NFR-006"
+      ],
+      "deliverable": "A keyboard palette invoking existing Rust-backed lookup/log/template actions.",
+      "acceptance": [
+        "The slash shortcut ignores editable fields and existing overlays.",
+        "Empty/error results are labelled and keyboard focus remains contained/restored.",
+        "Palette actions preserve the exact timer review/logging workflows.",
+        "Expose local quick-entry/project/task actions and connection-qualified external items; applying actions never bypasses local review or explicitly selected publication."
+      ],
+      "verification": [
+        "Use only the keyboard for lookup and logging via the palette.",
+        "Verify nested-overlay Escape ownership and cancellation."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: command palette"
+    },
+    {
+      "id": "JWD-043",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Persist reporting and display preferences",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-037"
+      ],
+      "requirements": [
+        "FR-019"
+      ],
+      "deliverable": "Native settings commands for IANA timezone, daily target, weekend streak and display preferences.",
+      "acceptance": [
+        "Invalid values are rejected in Rust and previous valid preferences remain intact.",
+        "Changes propagate to windows and recompute reports using one native rule set.",
+        "Preferences survive restart. Reporting timezone/daily target/weekend rule are profile-wide; connection-specific API metadata cannot redefine the combined personal calendar."
+      ],
+      "verification": [
+        "Change each preference in Settings and inspect corresponding UI behavior after restart.",
+        "Test timezone boundary and target validation failures."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Settings > Preferences"
+    },
+    {
+      "id": "JWD-070",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Create encrypted automatic local backups",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-038",
+        "JWD-040",
+        "JWD-041",
+        "JWD-043",
+        "JWD-069"
+      ],
+      "requirements": [
+        "FR-031",
+        "NFR-008",
+        "NFR-012",
+        "FR-043",
+        "FR-037",
+        "FR-038"
+      ],
+      "deliverable": "Encrypted automatic local recovery snapshots with daily default, configurable frequency including Never, and configurable retention defaulting to three successful backups.",
+      "acceptance": [
+        "Default to Daily after local changes and retain the latest three successful automatic backups. Users can change both frequency and retention; frequency includes Never.",
+        "Never disables automatic backup creation without disabling manual encrypted export or silently deleting existing backups.",
+        "Persist scheduling/preferences locally; while running, expose last-success/error/disabled status and handle missed due work on reopening without adding a Windows service.",
+        "Take a consistent local snapshot of unpublished work, active unresolved payloads, receipts and local tools; exclude transient Jira history, secrets, plaintext backup artifacts and device keys.",
+        "Only prune old owned automatic snapshots after a new encrypted snapshot completes successfully. Never delete manual exports; failed output/key retrieval preserves the last good copies.",
+        "Disclose device-key recovery limits and that older encrypted snapshots can retain draft content until retention rotates them, even after active-database publication cleanup.",
+        "Serialize only allowed logical records from a consistent snapshot; raw free-page/WAL remnants of completed payloads cannot enter a new backup. Prove exclusion with synthetic marker data without leaving plaintext artifacts."
+      ],
+      "verification": [
+        "Exercise backup status, disk-full, locked-key and interrupted-write scenarios.",
+        "Decrypt/inspect a synthetic snapshot through the established-library integration harness; verify durable local records and absence of transient history. Native restore UI is accepted in JWD-072."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Settings -> Backups -> Automatic local backups"
+    },
+    {
+      "id": "JWD-071",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Export password-protected portable backups",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-070"
+      ],
+      "requirements": [
+        "FR-032",
+        "NFR-012"
+      ],
+      "deliverable": "Native-dialog export of a versioned encrypted workspace archive using a separately entered backup password.",
+      "acceptance": [
+        "Confirm a user-chosen backup password for export; never persist/log it or send it to a provider.",
+        "Include local data, pending changes and publication references; exclude connection tokens, OS keys and app-unlock material.",
+        "Show success only after encryption finalization and durable file completion; cancelled/failed exports leave no successful-looking artifact.",
+        "Manual export remains available with automatic frequency Never and excludes memory-only Jira history. Older exported drafts are not evidence that their remote work was never published."
+      ],
+      "verification": [
+        "Export synthetic data, inspect that payload metadata/content are encrypted, and restore on a clean test profile.",
+        "Test cancellation, unwritable paths and interrupted output."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Settings -> Backups -> Export encrypted backup"
+    },
+    {
+      "id": "JWD-072",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Validate and safely restore encrypted backups",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-071"
+      ],
+      "requirements": [
+        "FR-033",
+        "NFR-008",
+        "NFR-012"
+      ],
+      "deliverable": "Password/decryption validation, import preview and recoverable workspace replacement without automatic remote writes.",
+      "acceptance": [
+        "Wrong password, corrupt payload, invalid references, traversal and unsupported schemas cannot change the live workspace.",
+        "Take an encrypted recovery snapshot before replacement; preserve data if restore is interrupted.",
+        "Restore connections as disconnected; require identity-matched reconnection and fresh preflight. Preserve unknown operations without replay, and never resume a restored timer silently.",
+        "Never is not silently overridden: offer an explicitly approved one-off encrypted recovery copy before replacement, or cancel safely if no approved recovery point is available.",
+        "Restore provider-bound pending drafts into a held Needs checking state until remote reconciliation, including apparently unsent drafts from a snapshot predating later publication."
+      ],
+      "verification": [
+        "Walk same-device and clean-profile restores plus every rejection path.",
+        "Record zero outbound mutations during export/restore/reconnection."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Settings -> Backups -> Restore and review"
+    },
+    {
+      "id": "JWD-044",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Disconnect connections and erase local data without losing unrelated work",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-038",
+        "JWD-040",
+        "JWD-041",
+        "JWD-043",
+        "JWD-061",
+        "JWD-072"
+      ],
+      "requirements": [
+        "FR-020",
+        "NFR-003",
+        "NFR-004",
+        "NFR-008",
+        "FR-021",
+        "FR-027",
+        "FR-031",
+        "FR-033",
+        "NFR-013"
+      ],
+      "deliverable": "Distinct disconnect/erase workflows, credential cleanup and generation-safe cross-window invalidation.",
+      "acceptance": [
+        "Disconnect removes only the selected connection token, advances generation, clears its memory-only history, and retains its unpublished work, minimal receipts and other connections.",
+        "Explain pending/Needs checking operations before removal; never retarget saved changes to another identity or delete remote records.",
+        "Explicit local erasure handles owned data/backups/keys according to BACKUP_RECOVERY, reports partial cleanup, and preserves manual backup/CSV/notes exports."
+      ],
+      "verification": [
+        "Exercise S8 with pending network requests and a floating timer.",
+        "Restart and inspect only application-owned records; verify synthetic other-account isolation."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Settings > Disconnect and Erase local data"
+    },
+    {
+      "id": "JWD-045",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Verify keyboard focus, overlays and feedback across screens",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-039",
+        "JWD-042",
+        "JWD-044"
+      ],
+      "requirements": [
+        "NFR-006"
+      ],
+      "deliverable": "Accessible navigation and consistent focus-managed confirmation/error feedback.",
+      "acceptance": [
+        "Nested overlays route Escape to the topmost and restore the correct focus.",
+        "All controls have names, visible focus and keyboard activation at supported window sizes.",
+        "Destructive actions use app dialogs; transient failures remain visible without blocking browser dialogs."
+      ],
+      "verification": [
+        "Walk keyboard-only setup/issues/logging/timer/summary/settings with a screen reader spot check.",
+        "Capture focus, resize, high-DPI and reduced-motion findings."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: all MVP screens"
+    },
+    {
+      "id": "JWD-046",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Walk through personal tools and account lifecycle",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-045",
+        "JWD-070",
+        "JWD-071",
+        "JWD-072"
+      ],
+      "requirements": [
+        "FR-017",
+        "FR-018",
+        "FR-019",
+        "FR-020",
+        "NFR-006",
+        "NFR-007",
+        "FR-031",
+        "FR-032",
+        "FR-033",
+        "NFR-012"
+      ],
+      "deliverable": "Phase 5 evidence for S7 and S8 with local files and restarted application state.",
+      "acceptance": [
+        "Use notes exchange, templates, recents, palette and preferences through the real UI.",
+        "Verify disconnect versus erase and late-request boundaries.",
+        "Update product instructions and evidence from actual behavior."
+      ],
+      "verification": [
+        "Walk S7/S8 in the built Windows app.",
+        "Run full quality gate and sanitized file checks."
+      ],
+      "gate": "Owner accepts the complete reference workflow before release preparation.",
+      "status": "TODO",
+      "surface": "Desktop: personal tools and account lifecycle"
+    },
+    {
+      "id": "JWD-073",
+      "phase": "7 - Public Windows release readiness",
+      "title": "Clarify authentication applicability for the standalone desktop release",
+      "release": "MVP",
+      "kind": "spike",
+      "dependsOn": [],
+      "requirements": [
+        "FR-001",
+        "NFR-010",
+        "NFR-011"
+      ],
+      "deliverable": "Dated primary-source assessment of API-token guidance for an independently distributed desktop client using device-local credentials and direct Jira HTTPS.",
+      "acceptance": [
+        "Distinguish Marketplace listing requirements, broader REST authentication guidance, and unconfirmed applicability to this exact local desktop model; do not declare either vendor approval or a proven prohibition without evidence.",
+        "Document direct tenant/scoped-token endpoint modes, identity verification, expiry and reconnect behavior without real credentials.",
+        "Keep API-token authentication as the MVP plan; unresolved applicability is a public-release decision, not a claim that Rust/Tauri or local development is blocked.",
+        "Record supported, unsupported or unresolved evidence and the owner release disposition. Do not introduce OAuth, a hosted helper, Marketplace registration or provider contact without authorization."
+      ],
+      "verification": [
+        "Review current primary Atlassian documentation and seek provider clarification through owner-authorized channels if needed.",
+        "Use synthetic transport fixtures for URL/auth contracts; live sandbox verification remains separately authorized."
+      ],
+      "gate": "Before public Jira distribution, owner reviews the applicability evidence and resolves remaining release risk. A provider prohibition requires a new owner decision; it cannot be silently waived or replaced with OAuth.",
+      "status": "TODO",
+      "surface": "Public Jira connector feasibility evidence"
+    },
+    {
+      "id": "JWD-047",
+      "phase": "7 - Public Windows release readiness",
+      "title": "Review dependency licenses and desktop trust boundaries",
+      "release": "MVP",
+      "kind": "security",
+      "dependsOn": [
+        "JWD-046"
+      ],
+      "requirements": [
+        "NFR-003",
+        "NFR-007",
+        "FR-028",
+        "NFR-010",
+        "NFR-011",
+        "NFR-012",
+        "NFR-013"
+      ],
+      "deliverable": "Locked dependency/license inventory, vulnerability findings and negative capability/CSP tests.",
+      "acceptance": [
+        "Inventory direct/transitive dependencies and bundled font notices using actual lockfiles.",
+        "Production build has no developer secret/mock IPC commands, remote executable code or broad OS access.",
+        "Owner resolves product license and any dependency/security exceptions before distribution."
+      ],
+      "verification": [
+        "Run available Rust/Bun dependency audit tools with exact versions recorded.",
+        "Attempt unauthorized IPC/navigation/file/network actions on the release candidate."
+      ],
+      "gate": "Owner approval is required for license choice and any unresolved high-impact security exception.",
+      "status": "TODO",
+      "surface": "Windows release candidate: permission and dependency audit"
+    },
+    {
+      "id": "JWD-048",
+      "phase": "7 - Public Windows release readiness",
+      "title": "Rehearse local database upgrade and recovery",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-046",
+        "JWD-072"
+      ],
+      "requirements": [
+        "NFR-008",
+        "FR-031",
+        "FR-032",
+        "FR-033",
+        "NFR-012"
+      ],
+      "deliverable": "Verified backup/restore, failed-upgrade recovery and downgrade compatibility policy.",
+      "acceptance": [
+        "Upgrade a prior synthetic schema without losing the profile, local drafts, remote receipts, pending operations, notes, templates or timer.",
+        "Rehearse wrong-password/corrupt/newer-schema backup rejection and interrupted restore without changing the live workspace.",
+        "Restore on a clean Windows profile, reconnect accounts separately, and preflight restored work without automatic publication.",
+        "Restore a backup containing a draft that was published after the snapshot; reconciliation and fresh per-entry confirmation must prevent silent replay."
+      ],
+      "verification": [
+        "Run migration fault-injection tests and manually restore a synthetic backup through the documented entry point.",
+        "Verify old executable behavior against newer schema is a safe refusal when unsupported."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: startup recovery and backup/restore procedure"
+    },
+    {
+      "id": "JWD-049",
+      "phase": "7 - Public Windows release readiness",
+      "title": "Prepare and install a Windows NSIS candidate",
+      "release": "MVP",
+      "kind": "release",
+      "dependsOn": [
+        "JWD-047",
+        "JWD-048",
+        "JWD-073"
+      ],
+      "requirements": [
+        "NFR-002",
+        "NFR-007",
+        "NFR-011"
+      ],
+      "deliverable": "Product icon/identifier, NSIS configuration and clean-machine install/upgrade/uninstall evidence.",
+      "acceptance": [
+        "Bundling is explicitly enabled only after readiness and packaging review.",
+        "A clean Windows machine launches the installed app and handles WebView2 prerequisites.",
+        "Signing/public update channels remain gated; uninstall data behavior is explicit.",
+        "Update the packaging command/configuration deliberately to produce NSIS; the starter desktop:build --no-bundle command alone cannot produce installer evidence."
+      ],
+      "verification": [
+        "bun run desktop:build",
+        "Install/upgrade/uninstall the NSIS artifact on a clean Windows test system and inspect retained data."
+      ],
+      "gate": "Owner accepts the API-token distribution evidence from JWD-073, product license, final identifiers and installer/signing plan before a public candidate. No hosted auth service or OAuth may be silently added.",
+      "status": "TODO",
+      "surface": "Windows: NSIS installer and installed application"
+    },
+    {
+      "id": "JWD-050",
+      "phase": "7 - Public Windows release readiness",
+      "title": "Run release acceptance against synthetic and sandbox Jira",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-049"
+      ],
+      "requirements": [
+        "NFR-004",
+        "NFR-005",
+        "NFR-006",
+        "NFR-007",
+        "FR-021",
+        "FR-022",
+        "FR-023",
+        "FR-024",
+        "FR-025",
+        "FR-026",
+        "FR-027",
+        "FR-029",
+        "FR-030",
+        "FR-031",
+        "FR-032",
+        "FR-033",
+        "FR-034",
+        "FR-035",
+        "NFR-010",
+        "NFR-011",
+        "NFR-012",
+        "NFR-013",
+        "FR-037",
+        "FR-038",
+        "FR-039",
+        "FR-040",
+        "FR-041",
+        "FR-042",
+        "FR-043",
+        "FR-044",
+        "FR-045",
+        "NFR-014",
+        "NFR-015"
+      ],
+      "deliverable": "Scenario-complete native acceptance and separately authorized live Jira compatibility evidence.",
+      "acceptance": [
+        "Exercise S0-S11 on the native artifact, including per-entry confirmations, memory-only history, local-only CSV, receipt cleanup, Needs checking, Never/daily/three-backup settings, and Quit choices.",
+        "Live writes use an owner-selected disposable Jira sandbox only with explicit test authorization; any exception needs a release decision.",
+        "No test-only webview automation backend ships in production; record actual resource measurements and disposition of unmet performance targets."
+      ],
+      "verification": [
+        "Execute the native E2E suite and manual high-DPI/keyboard/sleep scenarios.",
+        "Run the owner-approved sandbox script and record redacted IDs/outcomes; otherwise mark live compatibility NOT RUN."
+      ],
+      "gate": "Unverified live compatibility cannot be declared PASS or silently waived.",
+      "status": "TODO",
+      "surface": "Windows release candidate and authorized Jira sandbox"
+    },
+    {
+      "id": "JWD-051",
+      "phase": "7 - Public Windows release readiness",
+      "title": "Walk through final release readiness and hand off",
+      "release": "MVP",
+      "kind": "release",
+      "dependsOn": [
+        "JWD-050"
+      ],
+      "requirements": [
+        "NFR-007",
+        "NFR-008",
+        "NFR-011"
+      ],
+      "deliverable": "A release-readiness report, recovery instructions and owner-reviewed exact artifact hashes.",
+      "acceptance": [
+        "All MVP requirements have actual user-entry-point acceptance evidence.",
+        "Install/recovery/erase/export docs match the executable and no fake completion remains.",
+        "Remote publishing/updater/signing are performed only under separate explicit authorization."
+      ],
+      "verification": [
+        "Walk the complete installed-app journey from an empty profile.",
+        "Run all configured quality checks, verify archive contents and record artifact checksums."
+      ],
+      "gate": "Owner controls release approval and distribution; this task alone does not authorize publishing.",
+      "status": "TODO",
+      "surface": "Windows: installed release candidate and release checklist"
+    },
+    {
+      "id": "JWD-052",
+      "phase": "8 - Optional desktop and authentication expansion",
+      "title": "Gate any optional automatic publication proposal",
+      "release": "LATER",
+      "kind": "spike",
+      "dependsOn": [
+        "JWD-051"
+      ],
+      "requirements": [
+        "LFR-008",
+        "NFR-005"
+      ],
+      "deliverable": "A separately owner-approved assessment of automatic publication/scheduling beyond the MVP manual draft workflow.",
+      "acceptance": [
+        "MVP local drafts and offline editing already work and are not deferred by this task.",
+        "Automatic publishing is disabled unless separately approved; never automatically replay an ambiguous mutation.",
+        "Document provider constraints and a stop/go decision using synthetic data before proposing implementation."
+      ],
+      "verification": [
+        "Exercise disconnected/committed-then-disconnected recovery scenarios.",
+        "Record owner decision and acceptance or defer implementation."
+      ],
+      "gate": "Owner approval of write semantics before implementation.",
+      "status": "TODO",
+      "surface": "Desktop: explicitly labelled offline prototype"
+    },
+    {
+      "id": "JWD-053",
+      "phase": "8 - Optional desktop and authentication expansion",
+      "title": "Add a separately reviewed browser-based Jira sign-in mode",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-051"
+      ],
+      "requirements": [
+        "LFR-002"
+      ],
+      "deliverable": "A separate authentication adapter with provider registration, host policy and expiry/reconnection UX.",
+      "acceptance": [
+        "Provider requirements and credential lifecycle are verified with current official documentation.",
+        "Redirect/token/scoped gateway behavior does not broaden arbitrary destination access.",
+        "Existing supported token mode remains functional."
+      ],
+      "verification": [
+        "Exercise the selected flow in an explicitly authorized provider sandbox.",
+        "Run auth expiry/cancellation/account isolation tests."
+      ],
+      "gate": "Owner approves provider registration and any required hosted authentication boundary before implementation; local-only data remains the default.",
+      "status": "TODO",
+      "surface": "Desktop: Setup > approved authentication mode"
+    },
+    {
+      "id": "JWD-054",
+      "phase": "8 - Optional desktop and authentication expansion",
+      "title": "Import selected browser-data exports",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-051"
+      ],
+      "requirements": [
+        "LFR-003"
+      ],
+      "deliverable": "A bounded preview/import flow for documented user-selected local-tool exports.",
+      "acceptance": [
+        "No browser profile, stored token or unrelated filesystem data is read.",
+        "Preview reports conflicts and imported account scope before confirmation.",
+        "Cancellation/import failure leaves the local database unchanged."
+      ],
+      "verification": [
+        "Exercise synthetic export files through native import and preview.",
+        "Test malformed/oversized/cross-account inputs and rollback."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Settings > Import reference-app export"
+    },
+    {
+      "id": "JWD-055",
+      "phase": "8 - Optional desktop and authentication expansion",
+      "title": "Verify macOS and Linux platform adapters and packages",
+      "release": "LATER",
+      "kind": "release",
+      "dependsOn": [
+        "JWD-051"
+      ],
+      "requirements": [
+        "LFR-004",
+        "NFR-002"
+      ],
+      "deliverable": "Platform credential/file/window adapters and independently verified packages.",
+      "acceptance": [
+        "The existing Rust core is reused and OS behavior is isolated to adapters.",
+        "Native timer, credential, export, accessibility and update/recovery behavior are verified per target OS.",
+        "Unsigned/unnotarized artifacts and unsupported environments are disclosed."
+      ],
+      "verification": [
+        "Run OS-specific builds and real installed-app acceptance scenarios.",
+        "Record each platform/architecture result independently."
+      ],
+      "gate": "Owner selects actual supported platforms and authorizes signing/notarization/publication separately.",
+      "status": "TODO",
+      "surface": "macOS/Linux: installed application"
+    },
+    {
+      "id": "JWD-056",
+      "phase": "8 - Optional desktop and authentication expansion",
+      "title": "Add optional global shortcuts and launch-at-login",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-051"
+      ],
+      "requirements": [
+        "LFR-009"
+      ],
+      "deliverable": "Explicit desktop convenience settings behind OS adapters.",
+      "acceptance": [
+        "MVP tray close/quit behavior already exists through JWD-074 and is retained.",
+        "No startup registration or global shortcut is enabled without explicit user choice.",
+        "Disabling/uninstalling removes only owned registrations."
+      ],
+      "verification": [
+        "Exercise opt-in/disable/conflict/uninstall paths on Windows.",
+        "Verify main/floating/tray timer state convergence."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Desktop: Settings > Desktop integration and tray"
+    },
+    {
+      "id": "JWD-057",
+      "phase": "8 - Optional desktop and authentication expansion",
+      "title": "Walk through the owner-selected expansion scope",
+      "release": "LATER",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-052",
+        "JWD-053",
+        "JWD-054",
+        "JWD-055",
+        "JWD-056"
+      ],
+      "requirements": [
+        "LFR-008",
+        "LFR-002",
+        "LFR-003",
+        "LFR-004",
+        "LFR-009"
+      ],
+      "deliverable": "Scenario evidence only for explicitly selected and accepted optional features.",
+      "acceptance": [
+        "Owner replans dependencies before this task if only a subset of optional work is selected.",
+        "Each enabled feature is used through its actual entry point on its supported platform.",
+        "Deferred work remains honestly deferred and never acquires fabricated completion."
+      ],
+      "verification": [
+        "Run the agreed optional scenarios and platform gates.",
+        "Update requirements, compatibility matrix and release notes together."
+      ],
+      "gate": "Optional scope requires explicit owner selection/replanning; do not execute phase 7 by default.",
+      "status": "TODO",
+      "surface": "Installed application: owner-selected expansion scenarios"
+    },
+    {
+      "id": "JWD-075",
+      "phase": "9 - Android application (later)",
+      "title": "Prove the Android target and native adapter boundaries",
+      "release": "LATER",
+      "kind": "spike",
+      "dependsOn": [
+        "JWD-051",
+        "JWD-059",
+        "JWD-072"
+      ],
+      "requirements": [
+        "LFR-006",
+        "NFR-009"
+      ],
+      "deliverable": "A real Android diagnostic artifact, shared-core build and platform capability inventory.",
+      "acceptance": [
+        "Build and launch on a real/emulated Android target with genuine Rust IPC.",
+        "Record secure-storage, files, lifecycle, notifications and dependency support; label missing capabilities honestly.",
+        "Agree mobile equivalents for desktop tray/floating controls before expanding product screens."
+      ],
+      "verification": [
+        "Run target-specific toolchain/build checks; use macOS/Xcode for iOS.",
+        "Exercise native diagnostics and record exact target/device evidence."
+      ],
+      "gate": "Owner accepts target feasibility and the mobile interaction plan before mobile product work.",
+      "status": "TODO",
+      "surface": "Android: native diagnostic launch"
+    },
+    {
+      "id": "JWD-076",
+      "phase": "9 - Android application (later)",
+      "title": "Open the local workspace and save work on Android",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-075"
+      ],
+      "requirements": [
+        "LFR-006",
+        "FR-021",
+        "FR-023",
+        "FR-024",
+        "NFR-009"
+      ],
+      "deliverable": "Android profile/storage/credential adapters and a touch-first local-entry vertical slice.",
+      "acceptance": [
+        "Create and reopen a device-local profile with zero providers.",
+        "Create local projects/tasks and unassigned drafts offline through the shared Rust use cases.",
+        "Verify OS storage, interruption recovery, touch navigation and screen-reader labels."
+      ],
+      "verification": [
+        "Exercise first launch, local save and restart on Android.",
+        "Run shared domain tests and platform storage/lock checks."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Android: workspace -> Quick entry -> local save"
+    },
+    {
+      "id": "JWD-077",
+      "phase": "9 - Android application (later)",
+      "title": "Adapt timer lifecycle and controls for Android",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-076",
+        "JWD-019"
+      ],
+      "requirements": [
+        "LFR-006",
+        "FR-011",
+        "FR-012",
+        "NFR-009"
+      ],
+      "deliverable": "Mobile timer controls and lifecycle recovery using the shared persistent session model.",
+      "acceptance": [
+        "Start/pause/review/save local time without assuming continuous webview/background execution.",
+        "Handle OS suspension, process termination and clock discontinuities without duplicate sessions or lost pause state.",
+        "Use platform-appropriate notifications/controls and permissions; do not promise desktop floating-window/tray behavior."
+      ],
+      "verification": [
+        "Exercise background/foreground, lock, OS termination and restart on Android.",
+        "Verify no publication occurs from timer recovery."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Android: Timer and lifecycle recovery"
+    },
+    {
+      "id": "JWD-078",
+      "phase": "9 - Android application (later)",
+      "title": "Connect providers and publish reviewed work on Android",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-077",
+        "JWD-065",
+        "JWD-068"
+      ],
+      "requirements": [
+        "LFR-006",
+        "FR-025",
+        "FR-026",
+        "FR-027",
+        "FR-030",
+        "FR-037",
+        "FR-038",
+        "FR-039",
+        "FR-040",
+        "FR-041"
+      ],
+      "deliverable": "Mobile connection, issue lookup and pending-change/conflict review through existing Rust provider contracts.",
+      "acceptance": [
+        "Connect multiple verified accounts with the authentication modes approved for this release.",
+        "Review and publish selected work; editing/importing never silently sends mutations.",
+        "Resolve conflicts and unknown outcomes with the same service semantics and separate per-device local state.",
+        "Preserve per-entry confirmations, confirmed-payload cleanup/minimal receipts, Needs checking recovery and on-demand memory-only history with labelled offline local-only reporting."
+      ],
+      "verification": [
+        "Walk connect/find/save/publish/conflict using a synthetic provider on Android.",
+        "Run provider/IPC isolation and revision tests."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Android: Connections -> Work -> Pending changes"
+    },
+    {
+      "id": "JWD-079",
+      "phase": "9 - Android application (later)",
+      "title": "Exchange encrypted backups and files on Android",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-078",
+        "JWD-072"
+      ],
+      "requirements": [
+        "LFR-006",
+        "FR-031",
+        "FR-032",
+        "FR-033"
+      ],
+      "deliverable": "Mobile document-picker/secure-storage integration for established backup, restore, notes and CSV contracts.",
+      "acceptance": [
+        "Export/restore portable encrypted data using the same supported schema and backup password.",
+        "Reconnect accounts after restore and retain zero automatic mutation behavior.",
+        "Handle platform file permissions, cancellation and interrupted output without data loss."
+      ],
+      "verification": [
+        "Exchange a synthetic password-protected backup between Windows and Android.",
+        "Test wrong passwords, permissions and cancellation through native file selection."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "Android: Settings -> Backups; Notes / CSV export"
+    },
+    {
+      "id": "JWD-080",
+      "phase": "9 - Android application (later)",
+      "title": "Walk through Android feature parity and release readiness",
+      "release": "LATER",
+      "kind": "release",
+      "dependsOn": [
+        "JWD-079",
+        "JWD-046",
+        "JWD-050"
+      ],
+      "requirements": [
+        "LFR-006",
+        "NFR-007",
+        "NFR-009",
+        "NFR-011"
+      ],
+      "deliverable": "Observed mobile parity matrix and a reviewed Android release candidate with remaining platform differences disclosed.",
+      "acceptance": [
+        "Exercise every applicable reference and local-first scenario, including Summary, templates, notes, shortcuts equivalents and accessibility.",
+        "Resolve missing mobile surfaces before acceptance; shared unit tests alone are insufficient.",
+        "Review platform distribution/signing/provider requirements and local-data behavior; publishing needs separate owner authorization."
+      ],
+      "verification": [
+        "Use a clean Android install for the full scenario walkthrough and upgrade/restore rehearsal.",
+        "Record artifact hashes, target versions and actual PASS/FAIL/NOT RUN."
+      ],
+      "gate": "Owner reviews target-specific parity, distribution and recovery evidence before publication.",
+      "status": "TODO",
+      "surface": "Android: installed candidate scenario walkthrough"
+    },
+    {
+      "id": "JWD-081",
+      "phase": "10 - iOS application (later)",
+      "title": "Prove the iOS target and native adapter boundaries",
+      "release": "LATER",
+      "kind": "spike",
+      "dependsOn": [
+        "JWD-051",
+        "JWD-059",
+        "JWD-072"
+      ],
+      "requirements": [
+        "LFR-007",
+        "NFR-009"
+      ],
+      "deliverable": "A real iOS diagnostic artifact, shared-core build and platform capability inventory.",
+      "acceptance": [
+        "Build and launch on a real/emulated iOS target with genuine Rust IPC.",
+        "Record secure-storage, files, lifecycle, notifications and dependency support; label missing capabilities honestly.",
+        "Agree mobile equivalents for desktop tray/floating controls before expanding product screens."
+      ],
+      "verification": [
+        "Run target-specific toolchain/build checks; use macOS/Xcode for iOS.",
+        "Exercise native diagnostics and record exact target/device evidence."
+      ],
+      "gate": "Owner accepts target feasibility and the mobile interaction plan before mobile product work.",
+      "status": "TODO",
+      "surface": "iOS: native diagnostic launch"
+    },
+    {
+      "id": "JWD-082",
+      "phase": "10 - iOS application (later)",
+      "title": "Open the local workspace and save work on iOS",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-081"
+      ],
+      "requirements": [
+        "LFR-007",
+        "FR-021",
+        "FR-023",
+        "FR-024",
+        "NFR-009"
+      ],
+      "deliverable": "iOS profile/storage/credential adapters and a touch-first local-entry vertical slice.",
+      "acceptance": [
+        "Create and reopen a device-local profile with zero providers.",
+        "Create local projects/tasks and unassigned drafts offline through the shared Rust use cases.",
+        "Verify OS storage, interruption recovery, touch navigation and screen-reader labels."
+      ],
+      "verification": [
+        "Exercise first launch, local save and restart on iOS.",
+        "Run shared domain tests and platform storage/lock checks."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "iOS: workspace -> Quick entry -> local save"
+    },
+    {
+      "id": "JWD-083",
+      "phase": "10 - iOS application (later)",
+      "title": "Adapt timer lifecycle and controls for iOS",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-082",
+        "JWD-019"
+      ],
+      "requirements": [
+        "LFR-007",
+        "FR-011",
+        "FR-012",
+        "NFR-009"
+      ],
+      "deliverable": "Mobile timer controls and lifecycle recovery using the shared persistent session model.",
+      "acceptance": [
+        "Start/pause/review/save local time without assuming continuous webview/background execution.",
+        "Handle OS suspension, process termination and clock discontinuities without duplicate sessions or lost pause state.",
+        "Use platform-appropriate notifications/controls and permissions; do not promise desktop floating-window/tray behavior."
+      ],
+      "verification": [
+        "Exercise background/foreground, lock, OS termination and restart on iOS.",
+        "Verify no publication occurs from timer recovery."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "iOS: Timer and lifecycle recovery"
+    },
+    {
+      "id": "JWD-084",
+      "phase": "10 - iOS application (later)",
+      "title": "Connect providers and publish reviewed work on iOS",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-083",
+        "JWD-065",
+        "JWD-068"
+      ],
+      "requirements": [
+        "LFR-007",
+        "FR-025",
+        "FR-026",
+        "FR-027",
+        "FR-030",
+        "FR-037",
+        "FR-038",
+        "FR-039",
+        "FR-040",
+        "FR-041"
+      ],
+      "deliverable": "Mobile connection, issue lookup and pending-change/conflict review through existing Rust provider contracts.",
+      "acceptance": [
+        "Connect multiple verified accounts with the authentication modes approved for this release.",
+        "Review and publish selected work; editing/importing never silently sends mutations.",
+        "Resolve conflicts and unknown outcomes with the same service semantics and separate per-device local state.",
+        "Preserve per-entry confirmations, confirmed-payload cleanup/minimal receipts, Needs checking recovery and on-demand memory-only history with labelled offline local-only reporting."
+      ],
+      "verification": [
+        "Walk connect/find/save/publish/conflict using a synthetic provider on iOS.",
+        "Run provider/IPC isolation and revision tests."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "iOS: Connections -> Work -> Pending changes"
+    },
+    {
+      "id": "JWD-085",
+      "phase": "10 - iOS application (later)",
+      "title": "Exchange encrypted backups and files on iOS",
+      "release": "LATER",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-084",
+        "JWD-072"
+      ],
+      "requirements": [
+        "LFR-007",
+        "FR-031",
+        "FR-032",
+        "FR-033"
+      ],
+      "deliverable": "Mobile document-picker/secure-storage integration for established backup, restore, notes and CSV contracts.",
+      "acceptance": [
+        "Export/restore portable encrypted data using the same supported schema and backup password.",
+        "Reconnect accounts after restore and retain zero automatic mutation behavior.",
+        "Handle platform file permissions, cancellation and interrupted output without data loss."
+      ],
+      "verification": [
+        "Exchange a synthetic password-protected backup between Windows and iOS.",
+        "Test wrong passwords, permissions and cancellation through native file selection."
+      ],
+      "gate": null,
+      "status": "TODO",
+      "surface": "iOS: Settings -> Backups; Notes / CSV export"
+    },
+    {
+      "id": "JWD-086",
+      "phase": "10 - iOS application (later)",
+      "title": "Walk through iOS feature parity and release readiness",
+      "release": "LATER",
+      "kind": "release",
+      "dependsOn": [
+        "JWD-085",
+        "JWD-046",
+        "JWD-050"
+      ],
+      "requirements": [
+        "LFR-007",
+        "NFR-007",
+        "NFR-009",
+        "NFR-011"
+      ],
+      "deliverable": "Observed mobile parity matrix and a reviewed iOS release candidate with remaining platform differences disclosed.",
+      "acceptance": [
+        "Exercise every applicable reference and local-first scenario, including Summary, templates, notes, shortcuts equivalents and accessibility.",
+        "Resolve missing mobile surfaces before acceptance; shared unit tests alone are insufficient.",
+        "Review platform distribution/signing/provider requirements and local-data behavior; publishing needs separate owner authorization."
+      ],
+      "verification": [
+        "Use a clean iOS install for the full scenario walkthrough and upgrade/restore rehearsal.",
+        "Record artifact hashes, target versions and actual PASS/FAIL/NOT RUN."
+      ],
+      "gate": "Owner reviews target-specific parity, distribution and recovery evidence before publication.",
+      "status": "TODO",
+      "surface": "iOS: installed candidate scenario walkthrough"
+    }
+  ],
+  "planningMode": "brownfield",
+  "revision": "2026-12-23-critique-decisions",
+  "taskPrefixNote": "JWD is the inherited stable namespace. Retain task IDs and original requirement text; FR-036 is retired explicitly. Use dependency/file order."
+}

@@ -1,6 +1,6 @@
 # Worklog Studio specification
 
-Status: agreed requirements amended by the 2026-12-23 critique decisions and authorized documentation update. This is a plan, not implemented product behavior. Begin with the [concise brief](REQUIREMENTS_BRIEF.md).
+Status: agreed product requirements amended by the 2026-12-23 critique decisions and the authorized 2026-12-24 diagram-planning update. This is a plan, not implemented product behavior. Begin with the [concise brief](REQUIREMENTS_BRIEF.md).
 
 ## Outcome and users
 
@@ -107,6 +107,7 @@ Original descriptions/releases remain byte-for-byte in the tracker. FR-036 is re
 | FR-045 | Deliver the first usable internal milestone offline with local entry, a saved-entry list and daily total, and restart/reopen recovery before Jira publishing; retain the full agreed public Windows release scope. |
 | NFR-014 | Build product presentation with React and TypeScript on Vite while Rust retains authoritative rules and data; add and lock frontend dependencies only in the dedicated implementation task. |
 | NFR-015 | Measure production Windows startup, idle resource use, local-save response and bounded-history rendering with representative synthetic workloads before accepting performance budgets; never present unmeasured size, memory or latency claims as verified. |
+| NFR-016 | Maintain version-controlled, locally renderable and reviewed architecture, UML, conceptual EER, relational data, security and interaction diagrams with requirement/task traceability before dependent product work, and reconcile them with implementation and release evidence. |
 
 ## Active later requirements
 
@@ -137,3 +138,7 @@ Product license, final identity/signing and publication remain owner release dec
 Preserve reference range/date/estimate/query behavior except the explicit storage/workflow/retry adaptations in [reference rules](REFERENCE_BUSINESS_RULES.md). Four global reads/writes and one month at a time remain provisional ceilings, not per-account multipliers. Performance thresholds require actual native measurements with recorded hardware, build mode and datasets; do not invent them.
 
 See [architecture](ARCHITECTURE.md), [data lifecycle](DATA_MODEL.md), [provider API](PROVIDER_API.md), [IPC](INTERFACE_CONTRACTS.md), [backup](BACKUP_RECOVERY.md) and [decisions](DECISIONS.md).
+
+## Diagram deliverables
+
+The [diagram plan](DIAGRAM_PLAN.md) defines required G01-G17 views, notations, scenarios, outputs, conditional views and maintenance. JWD-093 through JWD-111 establish and review the pre-product Windows design pack. JWD-058 requires that baseline; native feasibility JWD-001 and authentication research JWD-073 remain independent. JWD-112 reconciles diagrams against implemented Windows evidence before JWD-049; later Android/iOS designs are JWD-113/JWD-114. This revision plans diagrams; none is claimed created or accepted.

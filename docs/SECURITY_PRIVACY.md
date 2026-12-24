@@ -32,3 +32,7 @@ Backups default Daily with latest three successful automatic copies, configurabl
 JWD-002/003/061 cover native IPC, secrets and lock; JWD-087 React; JWD-089 process ownership; JWD-013 per-entry claim/cleanup; JWD-091/092 unknown identity recovery; JWD-030 transient ranges; JWD-069 through JWD-072 backup correctness; JWD-044 invalidation; JWD-047 production capability/dependency review. All remain TODO.
 
 The standalone tool has no planned Marketplace listing. Broader REST token-guidance applicability remains JWD-073's public-release check, not a native/offline development prerequisite or established vendor approval/prohibition. No silent OAuth/hosted-helper addition. Live runtime tests need an owner-authorized disposable sandbox; no credentials, vendor contact, signing or publication are performed by this planning revision.
+
+## Diagram review inputs
+
+[DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) G08/JWD-101 models trust/data flows before credential and lock implementation; G09/G11/G15 cover publication/restore uncertainty and cleanup. JWD-047 compares implemented permissions, actual interfaces and data boundaries with those views; JWD-112 performs pre-candidate cross-view reconciliation. Only local rendering with synthetic data is planned; no public diagram upload or cryptographic primitive design is required.

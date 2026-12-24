@@ -27,11 +27,11 @@ See [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [pro
 
 ## Plan and workflow
 
-The [canonical tracker](docs/TASKS.json) has **92 TODO tasks: 74 MVP across phases 0-7 and 18 later across phases 8-10**. IDs/history are stable; use dependency/file order. The [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated, not a second status source.
+The [canonical tracker](docs/TASKS.json) has **114 TODO tasks: 94 MVP across phases 0-7 and 20 later across phases 8-10**. IDs/history are stable; use dependency/file order. The [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated, not a second status source.
 
-The [critique revision](docs/REPLANNING_CHANGES.md), [decision ledger](docs/DECISIONS.md), [reference parity](docs/REFERENCE_PARITY.md) and [verification](docs/evidence/CRITIQUE_REVISION_VERIFICATION.md) explain the changes. Prior planning snapshots/evidence remain historical. No product task was completed.
+The [change inventory](docs/REPLANNING_CHANGES.md), [decision ledger](docs/DECISIONS.md), [reference parity](docs/REFERENCE_PARITY.md) and [critique verification](docs/evidence/CRITIQUE_REVISION_VERIFICATION.md) explain the planning history. The current [diagram plan](docs/DIAGRAM_PLAN.md) and [diagram-planning verification](docs/evidence/DIAGRAM_PLANNING_VERIFICATION.md) cover the new design backlog. Prior planning snapshots/evidence remain historical. No product task was completed.
 
-After owner acceptance of this branch onto the accepted integration branch, execute only **JWD-001** using [the task skill](SKILL.md). JWD-001 proves native prerequisites, generates a real Cargo.lock and activates working locked native checks. JWD-005 is native/backup readiness; JWD-090 accepts the first offline milestone; Jira work follows. JWD-073 does not block those development tasks.
+After owner integration of this diagram-planning branch, execute only **JWD-093** using [the task skill](SKILL.md). It establishes the local diagram workflow; [the diagram plan](docs/DIAGRAM_PLAN.md) defines the complete view inventory, creation tasks and review gates. JWD-111 reviews the design baseline before product modeling; JWD-112 reconciles implemented diagrams before the release candidate. Native feasibility has no diagram prerequisite. JWD-001 proves native prerequisites, generates a real Cargo.lock and activates working locked native checks. JWD-005 is native/backup readiness; JWD-090 accepts the first offline milestone; Jira work follows. JWD-073 does not block those development tasks.
 
 ## Setup and checks
 
@@ -41,7 +41,7 @@ Frontend/docs tooling: Bun 1.4.4, Node 22.12+ and Python 3.11+. Python/Node/Bun 
 bun install --frozen-lockfile --ignore-scripts
 bun run check
 python tools/check_repository.py . --brownfield
-python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-23-pre-critique-TASKS.json
+python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-24-pre-diagrams-TASKS.json
 python tools/check_environment.py --native
 ~~~
 
@@ -63,4 +63,4 @@ The starter desktop build uses --no-bundle and bundling is disabled. JWD-049 mus
 
 frontend/ is the unchanged diagnostic starter; crates/worklog-core/ is the metadata-only portable boundary; src-tauri/ composes the one bootstrap command. docs/ contains active plans, ADRs and evidence; docs/history/ preserves prior plans. Root SKILL.md and .agents/skills/worklog-studio-task/SKILL.md must remain byte-identical.
 
-The inspected base is b29f7f9 on main with an origin remote. This planning work is on docs/plan-critique-decisions; no remote operation, commit, push, merge, signing or publication is performed by the docs update. Hosted CI state is unverified. The original jira-time-tracker remains a read-only behavior reference, not a runtime or bundled dependency.
+The inspected base is 87cf482 on main tracking origin/main, which contains the committed critique revision. This diagram-planning update is on docs/plan-design-diagrams; no commit, push, merge, signing or publication is performed by this update. Hosted CI state is unverified. The original jira-time-tracker remains a read-only behavior reference, not a runtime or bundled dependency.

@@ -1,11 +1,9 @@
-# Baseline comparison
+# Baseline verification
 
-Input: b29f7f92e982e92640c2dcd34800dbc5b14714e7, clean main tracking origin/main. Planning branch: docs/plan-critique-decisions.
+Input: 87cf482608b454a344b55043ed07bc2d1dc3c79f, clean main tracking the local origin/main reference. Planning branch: docs/plan-design-diagrams. Date: 2026-12-24. The preceding critique revision was committed/integrated/pushed; no remote change is made by the diagram-planning update.
 
-Before edits, sandboxed bun run check hit four pre-existing Windows temporary-folder PermissionErrors. The normal-filesystem rerun passed 46 Python tooling tests, seven IPC tests, TypeScript and Vite production build. This is a sandbox execution limitation, not an observed source regression.
+Before edits, bun run check passed: 51 Python tooling tests, seven IPC contract tests, TypeScript and production Vite build. These checks establish documentation/frontend consistency, not native/product acceptance. The pre-change tracker and 33 application/configuration hashes were captured independently; an exact tracker copy is archived in docs/history/2026-12-24-pre-diagrams-TASKS.json.
 
-This revision changes documentation, tracker, task instructions, roadmap rendering and focused planning-tool tests only. It preserves all application sources, manifests/locks, fixtures, CI, task statuses and historical requirement descriptions. Pre-critique tracker/specification/decisions are archived byte-for-byte.
+Current post-change commands, history/source comparisons and environment limitations are recorded in [DIAGRAM_PLANNING_VERIFICATION.md](evidence/DIAGRAM_PLANNING_VERIFICATION.md). Earlier [critique verification](evidence/CRITIQUE_REVISION_VERIFICATION.md), [requirements revision](evidence/REQUIREMENTS_REVISION_VERIFICATION.md) and [starter verification](evidence/STARTER_VERIFICATION.md) remain historical records.
 
-Current results and source/history verification are in [CRITIQUE_REVISION_VERIFICATION.md](evidence/CRITIQUE_REVISION_VERIFICATION.md). Earlier [requirements revision](evidence/REQUIREMENTS_REVISION_VERIFICATION.md) and [starter verification](evidence/STARTER_VERIFICATION.md) remain historical. Their branch/remote statements and counts are not reclassified as current results.
-
-Native compilation/IPC/installer/mobile/provider/backup product behavior remain unverified. JWD-001 must establish native readiness and generate a real Cargo.lock. A structural checker or unchanged renderer build cannot establish product acceptance.
+No formal design pack or rendering workflow exists yet: JWD-093 through JWD-111 plan that work. Native compilation/IPC/installer/mobile/provider/backup product behavior remains unverified; JWD-001 must establish readiness and generate a real Cargo.lock. Structural, diagram or browser checks cannot establish native acceptance.

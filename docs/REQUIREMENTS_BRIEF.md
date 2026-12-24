@@ -33,3 +33,7 @@ Owner-confirmed requirements, amended by the one-question-at-a-time critique dec
 - Product license, final identity/signing and publication authorization remain release gates. Backup library/keys, OS verification and measured performance budgets still need technical evidence.
 
 See [specification](PROJECT_SPECIFICATION.md), [decisions](DECISIONS.md), [architecture](ARCHITECTURE.md), [data lifecycle](DATA_MODEL.md) and [revision changes](REPLANNING_CHANGES.md).
+
+## Planned design diagrams
+
+The owner requested the complete relevant diagram inventory and creation tasks on 2026-12-24. See [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md): C4 context/container, UML use case/component/package/class/state/activity/sequence/deployment, conceptual EER, logical/physical ERD, security DFD, navigation and delivery flow. JWD-093 through JWD-111 create/review the Windows design baseline before product modeling; JWD-112 checks implementation consistency, with mobile designs later. This adds documentation work, not product features or a completed diagram pack.

@@ -1,48 +1,39 @@
-# Critique-driven planning revision
+# Replanning changes
 
-Date: 2026-12-23. Accepted input: b29f7f92e982e92640c2dcd34800dbc5b14714e7. Owner authorization: update the plan and documents after the critique decision interview. Branch: docs/plan-critique-decisions. Scope: plans/contracts/instructions, historical snapshots, roadmap renderer and focused planning-tool verification. No application implementation, dependency installation, commit/push/merge or publication.
+Date: 2026-12-24. Accepted input: 87cf482608b454a344b55043ed07bc2d1dc3c79f. Owner request: identify all relevant design diagrams, plan them and add tasks. Branch: docs/plan-design-diagrams. Scope: diagram inventory, canonical backlog/roadmap, documentation/instructions and planning verification. No application implementation, diagram creation, dependency/tool installation, commit/push/merge or publication.
 
-## Before and after
+## Additions
 
-| Earlier plan | Owner-approved revision |
-| --- | --- |
-| Vanilla UI provisional | React + TypeScript selected; future JWD-087 owns conversion/dependency locks |
-| One combined local/Jira first milestone; basic Summary later | Offline save/list/daily-total/restart accepted first, then Jira |
-| Permanent imported/published local ledger | Durable unpublished/active unresolved content, minimal receipts and session-only published history |
-| Match known receipt IDs during historical import | Atomic receipt/cleanup plus read-only verification; no-ID unknown creates use guided reconciliation |
-| Selected Publish potentially read as batch approval | Separate confirmation for every entry/retry, including bulk and both split results before any step |
-| Automatic 429 write retry inherited | Fresh per-entry confirmation before every later write attempt; bounded read retries remain |
-| Duplicate launch deferred to timer phase | Single-instance startup before storage/publication and durable atomic publication claim |
-| Daily/seven backups proposed | Daily default, frequency configurable including Never, three successful copies with configurable retention |
-| Active-timer Quit detail proposed | Save locally and quit, Pause and quit, or Cancel confirmed |
-| Public token applicability blocked the first product phase | Standalone desktop deployment clarified; JWD-073 independently gates public release |
-| State docs said no remote/uncommitted prior branch | Current base/main/origin distinguished from frozen historical evidence |
+| Work | New tasks | Release / placement |
+| --- | --- | --- |
+| Diagram conventions, catalog, local rendering and freshness checks | JWD-093 | MVP, phase 0 |
+| Context/container, use cases, components/packages and domain model | JWD-094 through JWD-097 | MVP, phase 0 |
+| Conceptual EER, logical ERD and proposed physical SQLite ERD | JWD-098 through JWD-100 | MVP, phase 0 |
+| Security data flows and publication state models | JWD-101/JWD-102 | MVP, phase 0 |
+| Offline/startup/lock, Jira/recovery, maintenance, timer, reporting and backup interactions | JWD-103 through JWD-108 | MVP, phase 0 |
+| Navigation/activity and deployment/delivery views | JWD-109/JWD-110 | MVP, phase 0 |
+| Cross-view semantic/traceability baseline walkthrough | JWD-111 | MVP, phase 0, before product modeling |
+| Implemented Windows consistency review | JWD-112 | MVP, phase 7, before installer candidate |
+| Platform-specific Android and iOS views | JWD-113/JWD-114 | LATER, existing phases 9/10, before platform spikes |
 
-## Task and requirement history
-
-Preserve JWD-001 through JWD-086 and all their TODO states. New tasks are JWD-087 React foundation, JWD-088 local list/daily total, JWD-089 startup ownership, JWD-090 offline walkthrough, JWD-091 unknown-outcome service and JWD-092 guided recovery UI. All 92 tasks are TODO: 74 MVP, 18 later.
-
-FR-036 retains its original text/release with an explicit retirement reason. FR-037 through FR-045 and NFR-014/NFR-015 capture new storage/read/recovery/confirmation/lifecycle/milestone/performance contracts. Existing retired LFR-001/LFR-005 remain untouched. No historical requirement is silently rewritten.
-
-Pre-critique TASKS/specification/decisions are archived byte-for-byte as docs/history/2026-12-23-pre-critique-*. Earlier initial snapshots and all prior evidence remain unchanged. No accepted task is reopened, renumbered or retrospectively completed.
+[DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) is the view/scenario/output inventory; TASKS.json is canonical for task acceptance, dependencies and status. Additive NFR-016 captures the maintained/traceable diagram requirement. No product feature or scope was added.
 
 ## Dependency changes
 
-- Native phase 0 still ends at JWD-005; remove JWD-073 from its dependencies.
-- Phase 1 adds React and single-instance startup before storage, moves shared range rules earlier, and ends with JWD-090 offline list/total/restart evidence.
-- Jira contract/transport now depend on the accepted offline milestone. Transient reader JWD-066 precedes JWD-065; guided recovery JWD-091/092 precedes JWD-015.
-- Remaining MVP phases become 3 timer, 4 maintenance/conflicts, 5 on-demand Summary/export, 6 local tools/backups and 7 public release.
-- JWD-073 has no native dependency and directly gates JWD-049 public candidate. Later phases become 8 optional expansion, 9 Android and 10 iOS.
-- The generated diagram derives cross-phase edges from actual task dependencies; it no longer assumes the old 0-9 phase layout.
+- JWD-001 keeps zero prerequisites: native feasibility does not rely on diagram or product acceptance. JWD-073 remains independent release applicability research with zero prerequisites.
+- JWD-003 reads the trust/data-flow design; JWD-004 reads Windows deployment; the backup feasibility spike JWD-069 reads the proposed backup/recovery flow. These remain feasibility proofs, not confirmations of an already working design.
+- JWD-058 requires JWD-111 design baseline and existing JWD-005 native feasibility. Every product implementation descendant therefore has an accepted diagram baseline.
+- Add explicit first-consumer edges for ports, storage, React/navigation, startup, publication, read coverage, timer, maintenance and backups; all existing dependency edges remain intact.
+- JWD-007 reconciles ERD/constraint design with actual migration DDL; existing real phase walkthroughs reconcile their diagrams and observed evidence.
+- JWD-112 depends on real Windows tools/security/upgrade evidence and the design baseline; JWD-049 depends on it. Installer/release tasks JWD-049/050/051 update final observed artifact status without a circular dependency.
+- JWD-075/JWD-081 require their later platform design task, without making Windows depend on later work.
 
-## Explicit derived contracts
+Phase 0 is renamed Design baseline and native readiness. All other phase labels/numbers remain. Stable dependency/file order places JWD-093 first, followed by the diagram pack/review and native feasibility; native prerequisites are not installed or inferred by planning.
 
-Confirmation/content cleanup is atomic locally, not atomically shared with Jira. Active staged remote payloads are a necessary deliberate durable exception; passive history is never persisted. Needs checking remains for possible commits and restored older provider-bound drafts. Unknown amounts are not silently doubled in verified reports.
+## Preserved history and verification
 
-Per-entry split confirmations are obtained before either ordered step; unfinished groups preserve recovery data. Post-delete Undo content is transient/session limited, so full recreation after restart is not promised by a minimal receipt. Older encrypted snapshots may retain former drafts until rotation. Never is not silently overridden; a risky restore/migration requires an explicitly approved recovery point or safe cancellation.
+All JWD-001 through JWD-092 retain TODO status, titles, deliverables, requirement mappings, prior acceptance and verification items, and all original dependency edges. Additions are dependency/acceptance requirements for diagrams; no task was superseded, reopened or marked complete. All 69 previous requirement objects, including retired FR-036/LFR-001/LFR-005, remain identical. New NFR-016 is the 70th requirement.
 
-These are implementation consequences/defaults identified in DECISIONS.md, not additional invented owner confirmations. Performance budgets, exact backup interval menu, library/keys, app-lock availability, license/signing and release applicability still require task evidence.
+The exact pre-change tracker is [archived](history/2026-12-24-pre-diagrams-TASKS.json); an independent temporary snapshot/source-hash set was captured before edits. The current tracker has 114 TODO tasks: 94 MVP and 20 later across the existing 11 phase numbers. New IDs exceed JWD-092; subsequent new IDs must exceed JWD-114. The generated roadmap remains derived from JSON. No new planning tools/tests, product source, manifests, locks, fixtures or CI are modified.
 
-## Review and next action
-
-See [verification](evidence/CRITIQUE_REVISION_VERIFICATION.md). Review/integrate the exact documentation candidate before starting implementation. The next eligible product task remains JWD-001; no feature task has been executed. No ZIP or remote change is part of this revision.
+See [verification](evidence/DIAGRAM_PLANNING_VERIFICATION.md). Earlier [critique evidence](evidence/CRITIQUE_REVISION_VERIFICATION.md) and history remain frozen. Next eligible task after owner integration is JWD-093; diagrams and toolchain selection/rendering remain TODO.

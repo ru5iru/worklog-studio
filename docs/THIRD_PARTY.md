@@ -59,3 +59,7 @@ React + TypeScript/Vite is the owner-selected product frontend (JWD-087). The ac
 Single-instance startup JWD-089 may use the reviewed official Tauri mechanism or an equivalent narrow OS adapter. Its exact dependency/capabilities and licensing are selected/tested in that task, not silently added by planning. Likewise no networking, SQLite or encryption crate was installed/resolved during this revision.
 
 JWD-073 is now a standalone desktop release applicability check rather than an assumption that Marketplace policy applies or an upstream native-development gate. See current RESEARCH_NOTES.md and RELEASE.md; earlier source observations are not vendor approval.
+
+## Planned diagram tooling
+
+JWD-093 will verify exact official free PlantUML/Mermaid rendering distributions, licenses, local commands and any supporting runtime/layout requirements before adoption. These are documentation tools only; this revision installs none and changes no manifests/lockfiles. Sources and version compatibility are recorded in [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md). No paid renderer or hosted upload is required.

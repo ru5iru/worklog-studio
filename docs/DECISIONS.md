@@ -93,3 +93,14 @@ The critique revision has 92 TODO tasks (74 MVP, 18 later) across 11 phases. New
 ADRs: [native core](adr/0001-native-rust-core.md), [initial local/journal assumptions](adr/0002-local-data-and-unknown-writes.md), [Windows/readiness](adr/0003-windows-first-and-verification.md), [neutral providers](adr/0004-neutral-workspace-and-providers.md), [explicit publication](adr/0005-explicit-publication-and-conflicts.md), [encrypted backups](adr/0006-encrypted-local-and-portable-backups.md), [lean storage](adr/0007-drafts-receipts-and-transient-history.md), [React and offline milestone](adr/0008-react-and-offline-first-milestone.md).
 
 JWD-005 is the native/backup readiness stop-go; JWD-090 is the first offline milestone. JWD-073 is a public-release applicability check and is not a prerequisite of product work. Real surface acceptance and owner integration precede dependent work. Provider registration/communications, global installs, signing, remote Git and publication require separate authorization. Routine reversible choices inside an accepted task do not require repeated approval.
+
+## 2026-12-24 - Diagram planning
+
+| ID | Decision | Status / source |
+| --- | --- | --- |
+| D-066 | Identify the complete useful design diagram set and add creation/review tasks before dependent development | Confirmed, owner request on 2026-12-24; [diagram plan](DIAGRAM_PLAN.md) |
+| D-067 | Separate conceptual EER, logical ERD and proposed physical ERD; version text sources/SVG with semantic traceability and local rendering | Engineering planning default for JWD-093/098/099/100; exact free toolchain/license compatibility verified in JWD-093, no install now |
+| D-068 | Design baseline JWD-111 precedes product modeling; JWD-001 native feasibility and JWD-073 authentication research have no diagram prerequisite. Reconcile real behavior throughout implementation and before release | Dependency/maintenance plan derived from the requested pre-development design work; JWD-112 precedes JWD-049 |
+| D-069 | Later Android/iOS platform diagrams precede their spikes and do not block Windows; redundant/scope-inapplicable diagram types are conditional with explicit triggers | Planning default, JWD-113/JWD-114 and DIAGRAM_PLAN.md |
+
+The current tracker has 114 TODO tasks (94 MVP, 20 later) across the unchanged 11 phase numbers. JWD-093 through JWD-114 add 22 diagram authoring/design/review tasks; all 92 prior IDs/statuses and all prior requirement objects remain. NFR-016 is additive. The pre-diagram tracker is [archived](history/2026-12-24-pre-diagrams-TASKS.json). No diagram completion or product acceptance is claimed.

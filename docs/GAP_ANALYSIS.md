@@ -20,3 +20,7 @@ All product gaps remain planned. No feature or roadmap acceptance is claimed by 
 | Mobile and other optional expansion | Active later requirements | Phases 8-10 only after owner selection and Windows release gates |
 
 FR-036 is retired, not silently rewritten: FR-037 through FR-039 replace the permanently imported/published local ledger. All old requirement descriptions/task IDs/statuses and earlier retirements remain. The earlier historical-importer dependency gap is replaced with a transient reader JWD-066 that precedes its first caller. JWD-073 is no longer an ancestor of product development. Full reference functionality remains required before public Windows release.
+
+## Diagram gap
+
+NFR-016 adds a maintainable design/model documentation requirement. Only the architecture sketch and generated task dependency graph currently exist. [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) G01-G17 maps the missing views to JWD-094 through JWD-110, with JWD-093 authoring, JWD-111 baseline review and JWD-112 implemented consistency review. JWD-113/JWD-114 map later platform design to LFR-006/LFR-007. Each diagram task has explicit outputs/acceptance/verification; existing product task IDs/statuses and product scope are preserved.

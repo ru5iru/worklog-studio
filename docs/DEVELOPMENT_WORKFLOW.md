@@ -29,9 +29,9 @@ Every phase ends with its specified scenario walk-through. Stubs/fixtures/consta
 An owner may authorize a consecutive same-phase batch. Each task still gets its own branch/commit/record/checks and the batch stops at the first failure or gate; no unrelated parallel agent implementation.
 
 
-## Critique revision and milestone order
+## Planning revisions and milestone order
 
-The current plan preserves all 86 prior task IDs/TODO states and adds JWD-087 through JWD-092. There are 92 TODO tasks: 74 MVP in phases 0-7 and 18 later in phases 8-10. FR-036 is retired explicitly; original requirement text/releases remain.
+The critique revision preserved the original 86 IDs and added JWD-087 through JWD-092. The diagram revision preserves all 92 prior task IDs/statuses and adds JWD-093 through JWD-114. There are 114 TODO tasks: 94 MVP in phases 0-7 and 20 later in phases 8-10. FR-036 is retired explicitly; original requirement text/releases remain.
 
 JWD-001/005 own real native/backup readiness. Phase 1 implements React (JWD-087), single-instance startup before storage (JWD-089), durable local work and saved list/daily total; JWD-090 accepts that offline milestone. Jira contract/transport/publication follow. JWD-066 supplies transient worklog reads before JWD-065; JWD-091/092 guided recovery precedes JWD-015.
 
@@ -40,9 +40,13 @@ JWD-073 has no native prerequisite and assesses standalone desktop authenticatio
 History comparison for this revision:
 
 ~~~powershell
-python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-23-pre-critique-TASKS.json
+python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-24-pre-diagrams-TASKS.json
 ~~~
 
 The older initial-name snapshot still uses --allow-project-rename. Neither allowance permits changing historical descriptions, removing IDs, advancing TODO status during planning, or bypassing owner integration.
 
 Read the active storage/publication contracts: drafts/active unresolved content plus minimal receipts, temporary history and per-entry confirmations. The docs revision does not implement React, install new dependencies or complete a product task. Owner acceptance of this planning branch precedes task implementation.
+
+## Diagram task order and maintenance
+
+Read [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md). After owner integration, JWD-093 is first eligible; JWD-094 through JWD-110 create the planned Windows views and JWD-111 reviews their semantic consistency before JWD-058. Native feasibility JWD-001 has no diagram prerequisite, and JWD-073 remains independent release research. Documentation tasks exercise their real rendered index; they do not fabricate native acceptance. Each implementation updates affected diagram sources/renders/catalog and lists them in Documents affected. Phase walkthroughs and JWD-112/049/050/051 reconcile actual behavior and release artifacts.

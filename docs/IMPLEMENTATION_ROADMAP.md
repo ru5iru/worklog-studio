@@ -10,7 +10,7 @@ Run `python tools/render_roadmap.py --write` after an approved plan change. One 
 
 ```mermaid
 flowchart LR
-  P0["0 - Native readiness and feasibility gates"]
+  P0["0 - Design baseline and native readiness"]
   P1["1 - First offline workspace milestone"]
   P2["2 - Jira publication and guided recovery"]
   P3["3 - Persistent timer and Windows lifecycle"]
@@ -24,7 +24,12 @@ flowchart LR
   P0 --> P1
   P0 --> P2
   P0 --> P3
+  P0 --> P4
+  P0 --> P5
   P0 --> P6
+  P0 --> P7
+  P0 --> P9
+  P0 --> P10
   P1 --> P2
   P1 --> P4
   P1 --> P5
@@ -51,7 +56,408 @@ flowchart LR
 
 Per-task prerequisites below are authoritative. MVP phases: 0, 1, 2, 3, 4, 5, 6, 7. Later/owner-selected phases: 8, 9, 10. The first offline milestone precedes Jira publication; authentication applicability is a public-release check.
 
-## 0 - Native readiness and feasibility gates
+## 0 - Design baseline and native readiness
+
+### JWD-093 - Establish diagram conventions, catalog and local rendering
+
+- Release / kind: MVP / docs
+- Dependencies: None
+- Requirements: NFR-016, NFR-007, NFR-010
+- Surface: Documentation: docs/diagrams/README.md -> Establish diagram conventions, catalog and local rendering
+- Deliverable: A navigable docs/diagrams/README.md, versioned source/SVG convention, diagram catalog/coverage matrix and reproducible local render/freshness checks following DIAGRAM_PLAN.md.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Define stable diagram IDs, source/render paths, notation legends, assumptions, requirement/ADR/consumer links and distinct proposed/reviewed/implementation-verified/later status; no fake completed views.
+- Verify exact free official renderer distributions, licenses and compatible local commands for formal UML/Chen EER and Mermaid views; no paid service, hosted upload, remote includes or application runtime dependency.
+- Render small synthetic notation examples including use case, Chen/EER, sequence/state and ERD; inspect legibility and record actual versions/outputs. Examples are tooling evidence, not application design.
+- Check missing sources/exports, invalid syntax, stale renders and broken catalog references with a meaningful failing example; document regeneration and text alternatives. Apply required source/export checks to authored views; explicitly planned TODO catalog entries do not claim artifacts or fail the authoring setup gate.
+
+Verification:
+
+- Run documented local renderer/provenance/version checks and render the synthetic notation examples without public upload.
+- Exercise valid and deliberately invalid/missing/stale artifacts through the real diagram-check entry point; record observed failures and recovery.
+- Run bun run check and python tools/check_repository.py . --brownfield; open the index/SVG examples and record visual inspection.
+
+### JWD-094 - Draw system context and container boundaries
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-093
+- Requirements: NFR-016, NFR-001, NFR-009, NFR-010
+- Surface: Documentation: docs/diagrams/README.md -> G01
+- Deliverable: G01 context.md and containers.md: focused C4 system context and runtime/container views with editable sources and SVG.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Show user, desktop app, Jira, OS facilities and selected files, with labelled protocols/data flows and explicit external/system/process boundaries.
+- Distinguish React webviews, Tauri host, Rust services, SQLite, bounded RAM and OS credentials without claiming separate services, Docker, an app cloud or hosted helper.
+- Explain observed metadata starter separately from proposed target and map boundaries to ARCHITECTURE.md/ADRs.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-095 - Model actors and complete Windows use cases
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-094
+- Requirements: NFR-016, FR-021, FR-024, FR-025, FR-040, FR-041
+- Surface: Documentation: docs/diagrams/README.md -> G02
+- Deliverable: G02 use-cases.md: formal UML overview and focused local work, Jira, reporting and recovery use-case diagrams plus a use-case/scenario mapping.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Cover the active MVP feature requirements and canonical reference parity with one personal-user role and relevant supporting OS/provider actors; internal databases/modules are not external actors.
+- Separate local save/stage from individually confirmed publication and status changes; cover Needs checking, conflicts, timer, tools, reports, backups, lock, disconnect and erasure.
+- Define meaningful include/extend relationships and preconditions; mark mobile/optional expansion later and do not invent team/manager/Marketplace workflows.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-096 - Draw component interfaces and package dependencies
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-094
+- Requirements: NFR-016, FR-028, NFR-001, NFR-003, NFR-009
+- Surface: Documentation: docs/diagrams/README.md -> G03
+- Deliverable: G03 components.md and packages.md: UML component/port and package dependency views tied to planned Rust/React/adapter boundaries.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Show narrow commands/events, application use cases, portable core, storage/provider/clock/credential/file ports and native composition; distinguish compile-time dependencies from runtime calls.
+- Core depends on contracts rather than Tauri, Windows, Jira JSON or SQLite connections; webviews have no direct HTTP/SQL/filesystem authority.
+- Map interface responsibilities, connection scope, timer authority and capability boundaries to JWD-006/JWD-059 without inventing unused crates or generic relays.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-097 - Model domain classes, value objects and invariants
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-095, JWD-096
+- Requirements: NFR-016, FR-023, FR-028, FR-029, FR-037, FR-042
+- Surface: Documentation: docs/diagrams/README.md -> G04
+- Deliverable: G04 domain.md: UML domain/value-object diagrams and glossary mapped to requirements and portable Rust contracts.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Model profile/project/task/unassigned draft, destination, connection identity, revision, pending change, attempt, receipt, association, conflict, timer and range/coverage values with multiplicity and ownership.
+- Distinguish domain concepts, tagged operation variants and persistent tables; state invariants for one destination, positive durations, isolated connections and original split identity.
+- Show full active payload versus minimal confirmed identity and memory-only remote history; do not model a hidden permanently counted published ledger.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-098 - Design the conceptual enhanced entity relationship model
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-097
+- Requirements: NFR-016, FR-021, FR-027, FR-029, FR-037
+- Surface: Documentation: docs/diagrams/README.md -> G05
+- Deliverable: G05 conceptual-eer.md: genuine Chen/EER conceptual model, notation legend and business-rule mapping before relational design.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Show entities, keys, relationship cardinality and mandatory/optional participation for all DATA_MODEL.md entity groups, with profile/connection ownership and receipt/association identity after cleanup.
+- Assess meaningful specialization/generalization, categories and weak entities; state disjointness/completeness where used or explain why an extension is unnecessary rather than inventing subtypes.
+- Keep conceptual remote worklogs/session coverage outside durable data; distinguish state transitions from EER inheritance and map the conceptual model to the domain glossary.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-099 - Design normalized logical ER relationships
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-098
+- Requirements: NFR-016, FR-027, FR-037, FR-038, NFR-013
+- Surface: Documentation: docs/diagrams/README.md -> G06
+- Deliverable: G06 logical-erd.md: logical crow's-foot ER overview/focused views, candidate/composite keys and conceptual-to-relational mapping.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Cover every durable entity group and meaningful relationship in DATA_MODEL.md with cardinality, optionality, ownership and normalized keys; justify deliberate denormalization.
+- Receipt and association references survive full draft deletion without dangling foreign keys; assigned-query membership is separate from shared issue entities.
+- Show remote worklog history and coverage outside the SQL boundary and exclude secrets; test representative two-connection, unassigned draft, pending split and receipt-only identity examples.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-101 - Draw trust boundaries and privacy data flows
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-094, JWD-096
+- Requirements: NFR-016, FR-022, FR-027, FR-038, NFR-003, NFR-010, NFR-012, NFR-013
+- Surface: Documentation: docs/diagrams/README.md -> G08
+- Deliverable: G08 security-data-flows.md: context/level-1 DFDs with data classifications, trust boundaries, permitted storage/flows and control references.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Trace credential input/native verification/OS storage/use, profile lock authorization, connection scope/generation and typed IPC across renderer/native/OS/Jira/file boundaries.
+- Distinguish durable unpublished payload, minimal receipts, bounded RAM history, explicit CSV and encrypted snapshots; show exclusion of tokens/keys/history from backups and redacted diagnostics.
+- Review synthetic denied/stale/cross-connection requests and local-file authority; use established cryptographic library interfaces only, without primitive design or cryptanalysis.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-102 - Model worklog and publication state transitions
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-097, JWD-098
+- Requirements: NFR-016, FR-025, FR-026, FR-037, FR-040, FR-041, FR-042, NFR-005
+- Surface: Documentation: docs/diagrams/README.md -> G09
+- Deliverable: G09 publication-states.md: separate UML worklog/change and publication-attempt state machines with guard/action tables.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Distinguish local-only/draft, staged operations, confirmation invalidation, prepared/sending/rejected/unknown, conflicts, confirmed minimal receipt/cleanup and restored-draft holds; map UI labels to durable states.
+- Show exact-entry/revision/target approval, atomic claim and local receipt/cleanup boundaries, storage failure and crash-after-send recovery; never infer an external transaction or exactly-once guarantee.
+- A possible remote commit retains necessary content as Needs checking; retry requires supported resolution and fresh approval. Partial splits keep known step IDs and unfinished payload; no automatic resend or fuzzy auto-link.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-100 - Design the proposed SQLite physical ERD and constraints
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-099, JWD-101, JWD-102
+- Requirements: NFR-016, FR-037, FR-040, FR-042, NFR-008, NFR-013
+- Surface: Documentation: docs/diagrams/README.md -> G07
+- Deliverable: G07 physical-erd.md: proposed SQLite column/key/constraint/index diagram with lifecycle/deletion and migration mapping; actual DDL reconciliation belongs to JWD-007.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Define proposed SQLite types/nullability, PK/FK/UNIQUE/CHECK constraints, indexes and deletion policies; distinguish database-enforced from application-enforced rules.
+- Represent unique entry/revision publication ownership, connection-scoped remote IDs, one timer, surviving receipts/associations and active conflict/operation bodies without retaining completed payloads.
+- Walk cleanup, rejection/unknown, partial split, disconnect/erase and backup logical selection through the proposed schema; record unresolved decisions and avoid claiming existing migrations or performance measurements.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-104 - Design Jira connection, publication and uncertain-outcome sequences
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-095, JWD-096, JWD-100, JWD-101, JWD-102
+- Requirements: NFR-016, FR-001, FR-027, FR-037, FR-040, FR-041, FR-042
+- Surface: Documentation: docs/diagrams/README.md -> G11
+- Deliverable: G11 jira-sequences.md: separately readable connection, successful publish, rejection/unknown and guided-recovery interaction diagrams.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Verify identity before credential persistence and bind multiple connections safely; each publication uses exact entry confirmation, durable claim, one send, atomic minimal receipt/cleanup and readback.
+- Model stale approval/competing send, known rejection/conflict, timeout/drop/crash/cancel after send, acknowledged remote write with local commit failure, and readback failure after durable success.
+- Show no-ID unknown creation and stale restored drafts held for read-only evidence-backed reconciliation; explicit linking commits cleanup without mutation, unclear cases stay held, and retry needs fresh confirmation.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-105 - Design maintenance, conflict, bulk and split interactions
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-104
+- Requirements: NFR-016, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-026, FR-030, FR-041
+- Surface: Documentation: docs/diagrams/README.md -> G12
+- Deliverable: G12 maintenance-sequences.md: focused activity/sequence views for edit/delete/duplicate/Undo, conflicts, bulk, split and status transition.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Save/stage/compare/resolve are local/read-only until fresh exact-entry confirmation; estimate behavior, duplicate review and separate per-issue transition confirmation follow reference contracts.
+- Bulk has separate approvals/outcomes and bounded sends; split gets both result-entry approvals before either ordered request, preserves original ID/positive total and retains partial/unknown recovery data.
+- Show rejection/cancel/conflict/external race and safe retry, transient session-limited Undo and new draft recreation; no blind retry, compensating split deletion or reconstruction from a minimal receipt.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-106 - Design timer states and Windows lifecycle sequences
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-096, JWD-101, JWD-102
+- Requirements: NFR-016, FR-011, FR-012, FR-034, FR-035, FR-044
+- Surface: Documentation: docs/diagrams/README.md -> G13
+- Deliverable: G13 timer-lifecycle.md: UML timer state machine and main/floating/tray, sleep/restart, lock and Quit sequences.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Define start/pause/resume/review/save/discard and one revisioned Rust session across windows; local persistence resolves once without publication.
+- Show sleep-gap include/exclude accounting, restart/crash recovery, lock and close-to-tray as distinct events; stale window events cannot overwrite newer state.
+- Explicit Quit offers Save locally and quit, Pause and quit, or Cancel; failed save keeps the app/session usable. Avoid timer-tick report reloads or unmeasured timing guarantees.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-107 - Design complete reads, report scopes and export interactions
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-099, JWD-102, JWD-104
+- Requirements: NFR-016, FR-002, FR-013, FR-014, FR-015, FR-016, FR-038, FR-039, NFR-004
+- Surface: Documentation: docs/diagrams/README.md -> G14
+- Deliverable: G14 reporting-sequences.md: coverage state/read interactions, report aggregation activities and CSV interaction diagrams.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Show complete pagination, bounded read retries/concurrency, one month at a time, partial/cancelled ranges and generation invalidation; assigned membership remains independent of shared issue entities.
+- Only report opening/manual refresh/affected publication triggers history reads; fetched records/coverage stay in bounded RAM with last-refresh metadata and no background/tray polling.
+- Walk trusted-identity deduplication, known-ID overlays, separate unknown amounts and Local entries only; Jira history unavailable fallback including labelled CSV; explain selected-period versus heatmap/Jira-wide scopes.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-108 - Design backup, restore, migration and data-removal flows
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-100, JWD-101, JWD-102
+- Requirements: NFR-016, FR-020, FR-031, FR-032, FR-033, FR-043, NFR-008, NFR-012
+- Surface: Documentation: docs/diagrams/README.md -> G15
+- Deliverable: G15 recovery-sequences.md: activities/sequences for automatic/manual backup, validated restore, migration recovery and disconnect/erase.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Show allowed logical snapshot -> established encryption -> completed artifact/catalog -> successful-copy rotation; Daily/three defaults, configurable Never, manual exports not pruned, last-good artifact retained on failure.
+- Cover wrong password, corruption, missing key, partial write/disk full, restore validation/recovery copy/commit failure and rollback; Never requires explicit approval for a one-off recovery copy or safe cancel.
+- Restored provider drafts stay held and timers do not auto-resume; exclude secrets/session history, disclose earlier snapshots retaining former drafts, distinguish disconnect/erase and invalidate late reads without deleting Jira work.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-110 - Design Windows deployment and delivery artifact flows
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-094, JWD-096, JWD-101
+- Requirements: NFR-016, FR-042, NFR-002, NFR-003, NFR-007, NFR-008, NFR-011
+- Surface: Documentation: docs/diagrams/README.md -> G17
+- Deliverable: G17 windows-deployment.md and delivery-flow.md: formal UML runtime deployment and source-to-binary/installer/recovery flow.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Show Windows 11 x64, WebView2 windows/tray, native process/services, SQLite/OS credentials/local backup files and outbound Jira HTTPS with protocol/data boundaries.
+- Distinguish single app instance from multiple windows and durable send ownership; no local proxy, hidden server, helper/cloud or assumed mobile tray semantics.
+- Trace checked-in locks -> automated/manual native checks -> binary -> proposed NSIS/install/upgrade/uninstall/recovery; identify current bundling-disabled starter and owner signing/publication gates without claiming artifacts exist.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-103 - Design offline, startup and lock interactions
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-095, JWD-096, JWD-102, JWD-110
+- Requirements: NFR-016, FR-021, FR-022, FR-024, FR-042, FR-045
+- Surface: Documentation: docs/diagrams/README.md -> G10
+- Deliverable: G10 offline-sequences.md: user activities and interaction sequences for first local use, restart, duplicate launch and optional lock.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Walk profile -> project/task or unassigned entry -> native validation/transaction -> saved list/daily total -> restart without a provider or any external mutation.
+- Show single-instance routing/focus before storage/publication startup, including hidden/locked main window, rejected sensitive commands and unavailable optional OS verification.
+- Show failed save, stale revision, cancel and reopen paths with the data/session that survives; map scenarios to JWD-089/JWD-090 acceptance.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-109 - Map product navigation and user activity paths
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-095, JWD-103, JWD-104, JWD-105, JWD-106, JWD-107, JWD-108
+- Requirements: NFR-016, FR-014, FR-017, FR-018, FR-019, FR-045, NFR-006, NFR-014
+- Surface: Documentation: docs/diagrams/README.md -> G16
+- Deliverable: G16 navigation.md: product navigation map and focused user activities/journeys with keyboard/overlay/error-state annotations, not a visual redesign.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Map first local use, entries/projects, optional Jira/inspector, Pending changes/Needs checking/conflicts, timer, all Summary scopes, personal tools/preferences and backup/data-removal screens.
+- Show actual planned entry points, back/cancel, empty/loading/failed/offline/locked states, focus restoration and nested overlay ownership; publication remains individually confirmed.
+- Include notes/text exchange/linked-file disclosure, templates/recents/command palette and native CSV/file boundaries; cross-reference existing sequences instead of contradictory duplicates.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-111 - Review diagram coverage and the pre-product design baseline
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-094, JWD-095, JWD-096, JWD-097, JWD-098, JWD-099, JWD-100, JWD-101, JWD-102, JWD-103, JWD-104, JWD-105, JWD-106, JWD-107, JWD-108, JWD-109, JWD-110
+- Requirements: NFR-016, NFR-001, NFR-007
+- Surface: Documentation: docs/diagrams/README.md -> Review diagram coverage and the pre-product design baseline
+- Deliverable: A reviewed G01-G17 diagram index/coverage matrix, recorded model walkthroughs and resolved contradiction ledger; all product tasks remain unimplemented.
+- Gate: Owner accepts the exact design baseline before product modeling JWD-058. Native feasibility JWD-001 and independent authentication research JWD-073 retain no diagram prerequisite.
+
+Acceptance:
+
+- Open every rendered view from the index and check notation, legends, source/render freshness, readability, proposed-versus-observed labels and contract consistency across all groups.
+- Trace every active MVP requirement to the useful diagram/scenario groups and existing implementation/acceptance tasks, or give a reviewed no-diagram-needed rationale; exclude retired requirements from live scope.
+- Walk offline reopen, two connections, cleanup, no-ID unknown/local-commit failure, conflict/partial split/cancelled bulk, incomplete/stale reads, stale restored draft/failed restore, sleep and Quit failure through connected models.
+- Record and resolve material contradictions/open decisions before JWD-058; documentation review is not native/provider/product acceptance and does not select new product scope.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
 
 ### JWD-001 - Verify Windows toolchain and lock the native workspace
 
@@ -101,7 +507,7 @@ Verification:
 ### JWD-003 - Prove the Windows credential adapter with synthetic secrets
 
 - Release / kind: MVP / spike
-- Dependencies: JWD-002
+- Dependencies: JWD-002, JWD-101
 - Requirements: FR-001, NFR-003
 - Surface: Desktop: developer credential diagnostics
 - Deliverable: A replaceable credential-store adapter and evidence for create/read/replace/delete/unavailable behavior using synthetic data.
@@ -121,7 +527,7 @@ Verification:
 ### JWD-004 - Prove secondary-window events and lifecycle behavior
 
 - Release / kind: MVP / spike
-- Dependencies: JWD-002
+- Dependencies: JWD-002, JWD-110
 - Requirements: FR-012, NFR-002, NFR-003
 - Surface: Desktop: developer window diagnostics
 - Deliverable: A labelled diagnostic two-window spike with core-owned sequence state and window-specific permissions.
@@ -141,7 +547,7 @@ Verification:
 ### JWD-069 - Prove encrypted backup and recovery key handling
 
 - Release / kind: MVP / spike
-- Dependencies: JWD-002, JWD-003
+- Dependencies: JWD-002, JWD-003, JWD-108
 - Requirements: FR-031, FR-032, FR-033, NFR-012
 - Surface: Windows: developer backup proof with synthetic data
 - Deliverable: A synthetic-data proof and ADR selecting an established encrypted format/library and local/portable key lifecycle.
@@ -184,7 +590,7 @@ Verification:
 ### JWD-058 - Define provider-neutral local worklog entities
 
 - Release / kind: MVP / setup
-- Dependencies: JWD-005
+- Dependencies: JWD-005, JWD-111
 - Requirements: FR-021, FR-023, FR-024, FR-027, FR-029, NFR-009, NFR-013
 - Surface: internal
 - Deliverable: Rust domain types for local profile/project/task/worklog, external references, pending revisions and publication receipts.
@@ -204,7 +610,7 @@ Verification:
 ### JWD-006 - Define Rust application ports and command result contracts
 
 - Release / kind: MVP / setup
-- Dependencies: JWD-058
+- Dependencies: JWD-058, JWD-096
 - Requirements: NFR-001, NFR-003
 - Surface: Cargo: workspace contract tests
 - Deliverable: Typed profile/connection/entity IDs, bounded DTOs, safe errors and application ports independent of Tauri, OS APIs, provider JSON and SQLite.
@@ -224,7 +630,7 @@ Verification:
 ### JWD-087 - Establish React and TypeScript product presentation
 
 - Release / kind: MVP / setup
-- Dependencies: JWD-006
+- Dependencies: JWD-006, JWD-109
 - Requirements: NFR-014, NFR-001, NFR-003, NFR-006
 - Surface: Desktop: React startup diagnostics
 - Deliverable: A React/Vite presentation foundation with typed native bridge, scoped UI state and bundled assets; diagnostic honesty remains intact.
@@ -246,7 +652,7 @@ Verification:
 ### JWD-089 - Establish single-instance startup ownership
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-005, JWD-087
+- Dependencies: JWD-005, JWD-087, JWD-103, JWD-110
 - Requirements: FR-042, NFR-003
 - Surface: Windows: launch and duplicate launch
 - Deliverable: A native startup guard that routes duplicate launches to the existing process before storage or publication services start.
@@ -266,7 +672,7 @@ Verification:
 ### JWD-007 - Initialize versioned SQLite application storage
 
 - Release / kind: MVP / setup
-- Dependencies: JWD-006, JWD-089
+- Dependencies: JWD-006, JWD-089, JWD-100, JWD-102
 - Requirements: NFR-008, FR-019, FR-020, FR-021, FR-024, FR-027, NFR-013
 - Surface: Desktop: storage diagnostics
 - Deliverable: Versioned per-profile SQLite storage for local projects/tasks/unpublished work, connections, minimal receipts and unresolved operation payloads; no permanent published-history tables.
@@ -278,6 +684,7 @@ Acceptance:
 - Failed migration preserves the previous database and reports recovery instructions.
 - Diagnostics disclose actual schema status without reading business data into the frontend.
 - Use atomic operation claims and uniqueness constraints for connection/remote IDs and entry/revision publication ownership. Historical worklog bodies and completion caches are session memory, not SQL tables.
+- Reconcile G06/G07 logical/physical ERD and constraints with actual migration DDL and synthetic schema inspection; record differences before acceptance.
 
 Verification:
 
@@ -441,6 +848,7 @@ Acceptance:
 - Launch with no provider/network, create local/project/unassigned work, check list/daily total and recover after restart.
 - Exercise lock, invalid input, failed storage and duplicate launch without losing entered work.
 - Record actual performance observations and proposed budgets, including limitations; do not substitute browser mocks for native evidence.
+- Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
 
 Verification:
 
@@ -575,7 +983,7 @@ Verification:
 ### JWD-066 - Fetch worklogs into bounded session memory
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-011, JWD-059
+- Dependencies: JWD-011, JWD-059, JWD-107
 - Requirements: FR-004, FR-027, FR-038
 - Surface: internal
 - Deliverable: Provider worklog readers returning complete or explicitly incomplete, connection-scoped in-memory collections without inserting historical worklog content into SQLite.
@@ -598,7 +1006,7 @@ Verification:
 ### JWD-013 - Execute an explicitly selected draft publication intent
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-007, JWD-008, JWD-012, JWD-063, JWD-064, JWD-089
+- Dependencies: JWD-007, JWD-008, JWD-012, JWD-063, JWD-064, JWD-089, JWD-104
 - Requirements: FR-004, NFR-005, FR-025, FR-029, NFR-010, NFR-013, FR-037, FR-040, FR-041, FR-042
 - Surface: internal
 - Deliverable: A per-entry confirmed publication executor with atomic durable ownership, minimal receipts and confirmed payload cleanup.
@@ -721,6 +1129,7 @@ Acceptance:
 - Inspect confirmed receipt/atomic content cleanup; refresh the new record into memory with one contribution and no historical SQL rows.
 - Drop a response after remote commit; retain Needs checking across restart and resolve through the guided screen without a duplicate send.
 - Exercise cancelled confirmation, changed revision, known rejection, duplicate launch and follow-up refresh failure.
+- Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
 
 Verification:
 
@@ -732,7 +1141,7 @@ Verification:
 ### JWD-016 - Build the persistent Rust timer state machine
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-015
+- Dependencies: JWD-015, JWD-106
 - Requirements: FR-011, FR-012, NFR-005, FR-021, FR-024
 - Surface: internal
 - Deliverable: One profile/device-scoped Rust timer supporting local, unassigned or externally linked work with durable revisions and an injected clock.
@@ -844,6 +1253,7 @@ Acceptance:
 - Run start, multiple pauses, review cancellation, failed save, confirmed save and switch.
 - Repeat across floating-window reopen and app restart without duplicate logging.
 - Document native support limitations with screenshots and observed state.
+- Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
 
 Verification:
 
@@ -855,7 +1265,7 @@ Verification:
 ### JWD-026 - Create bulk drafts and publish with bounded per-item outcomes
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-020, JWD-063, JWD-065
+- Dependencies: JWD-020, JWD-063, JWD-065, JWD-105
 - Requirements: FR-009, NFR-005, FR-024, FR-025, FR-027, FR-041, FR-037
 - Surface: Desktop: Issues > Bulk log
 - Deliverable: Rust bulk operation orchestration and a UI reporting each selected issue outcome.
@@ -876,7 +1286,7 @@ Verification:
 ### JWD-027 - Transition issue status through current Jira options
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-020
+- Dependencies: JWD-020, JWD-105
 - Requirements: FR-010, FR-027, FR-041, FR-037
 - Surface: Desktop: Issue inspector > Status
 - Deliverable: Rust transition discovery/execution and searchable UI destinations.
@@ -897,7 +1307,7 @@ Verification:
 ### JWD-067 - Preflight pending changes against remote baselines
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-066, JWD-092, JWD-020
+- Dependencies: JWD-066, JWD-092, JWD-020, JWD-105
 - Requirements: FR-026, FR-030, NFR-005, FR-041, FR-037
 - Surface: internal
 - Deliverable: Fresh provider comparison and active pending-change baselines without maintaining a durable remote history mirror.
@@ -980,7 +1390,7 @@ Verification:
 ### JWD-024 - Stage and execute a split with explicit partial outcomes
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-021
+- Dependencies: JWD-021, JWD-105
 - Requirements: FR-008, NFR-005, FR-026, FR-030, FR-041, FR-037
 - Surface: internal
 - Deliverable: A Rust split coordinator preserving the original ID and persisting known new IDs and unknown steps.
@@ -1054,6 +1464,7 @@ Acceptance:
 - Use edit/delete/undo/duplicate/split/bulk through the real app; local saves cause no external mutations.
 - Use Publish review to apply selected changes, resolve a detected remote conflict, and reconcile a committed-but-disconnected synthetic operation without duplication.
 - Exercise a direct explicit Jira status transition separately and record permissions, estimate outcomes and connection isolation.
+- Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
 
 Verification:
 
@@ -1065,7 +1476,7 @@ Verification:
 ### JWD-030 - Load complete requested history ranges on demand
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-007, JWD-008, JWD-028, JWD-066
+- Dependencies: JWD-007, JWD-008, JWD-028, JWD-066, JWD-107
 - Requirements: NFR-004, FR-013, FR-020, FR-027, NFR-013, FR-038, FR-039, NFR-015
 - Surface: internal
 - Deliverable: Rust range/month loading into bounded session memory with complete coverage, progress, last-refresh time and generation-safe invalidation.
@@ -1232,6 +1643,7 @@ Acceptance:
 - CSV is opened and inspected as a real saved artifact.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
 - Walk online combined reports, offline local-only reports/CSV, remote edits/deletions, partial coverage and unknown identities without permanent history rows.
+- Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
 
 Verification:
 
@@ -1365,7 +1777,7 @@ Verification:
 ### JWD-070 - Create encrypted automatic local backups
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-069
+- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-069, JWD-108
 - Requirements: FR-031, NFR-008, NFR-012, FR-043, FR-037, FR-038
 - Surface: Desktop: Settings -> Backups -> Automatic local backups
 - Deliverable: Encrypted automatic local recovery snapshots with daily default, configurable frequency including Never, and configurable retention defaulting to three successful backups.
@@ -1410,7 +1822,7 @@ Verification:
 ### JWD-072 - Validate and safely restore encrypted backups
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-071
+- Dependencies: JWD-071, JWD-108
 - Requirements: FR-033, NFR-008, NFR-012
 - Surface: Desktop: Settings -> Backups -> Restore and review
 - Deliverable: Password/decryption validation, import preview and recoverable workspace replacement without automatic remote writes.
@@ -1432,7 +1844,7 @@ Verification:
 ### JWD-044 - Disconnect connections and erase local data without losing unrelated work
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-061, JWD-072
+- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-061, JWD-072, JWD-108
 - Requirements: FR-020, NFR-003, NFR-004, NFR-008, FR-021, FR-027, FR-031, FR-033, NFR-013
 - Surface: Desktop: Settings > Disconnect and Erase local data
 - Deliverable: Distinct disconnect/erase workflows, credential cleanup and generation-safe cross-window invalidation.
@@ -1483,6 +1895,7 @@ Acceptance:
 - Use notes exchange, templates, recents, palette and preferences through the real UI.
 - Verify disconnect versus erase and late-request boundaries.
 - Update product instructions and evidence from actual behavior.
+- Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
 
 Verification:
 
@@ -1515,7 +1928,7 @@ Verification:
 ### JWD-047 - Review dependency licenses and desktop trust boundaries
 
 - Release / kind: MVP / security
-- Dependencies: JWD-046
+- Dependencies: JWD-046, JWD-101, JWD-110
 - Requirements: NFR-003, NFR-007, FR-028, NFR-010, NFR-011, NFR-012, NFR-013
 - Surface: Windows release candidate: permission and dependency audit
 - Deliverable: Locked dependency/license inventory, vulnerability findings and negative capability/CSP tests.
@@ -1535,7 +1948,7 @@ Verification:
 ### JWD-048 - Rehearse local database upgrade and recovery
 
 - Release / kind: MVP / test
-- Dependencies: JWD-046, JWD-072
+- Dependencies: JWD-046, JWD-072, JWD-108
 - Requirements: NFR-008, FR-031, FR-032, FR-033, NFR-012
 - Surface: Desktop: startup recovery and backup/restore procedure
 - Deliverable: Verified backup/restore, failed-upgrade recovery and downgrade compatibility policy.
@@ -1553,10 +1966,31 @@ Verification:
 - Run migration fault-injection tests and manually restore a synthetic backup through the documented entry point.
 - Verify old executable behavior against newer schema is a safe refusal when unsupported.
 
+### JWD-112 - Reconcile implemented Windows diagrams before the release candidate
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-046, JWD-047, JWD-048, JWD-111
+- Requirements: NFR-016, NFR-007, NFR-008, NFR-011
+- Surface: Documentation: docs/diagrams/README.md -> Reconcile implemented Windows diagrams before the release candidate
+- Deliverable: An evidence-backed Windows diagram/catalog consistency review, DDL/command/component/deployment mapping and open release-only delta list before JWD-049.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Compare diagrams with implemented migration schema, commands/capabilities, service/port wiring, generations, mutation outcomes and timer/read/backup behavior using real phase evidence, not source rendering alone.
+- Verify no permanent full published history, automatic unknown retry, unapproved blanket publication or secret/temporary-history backup path was introduced; unresolved mismatches block acceptance.
+- Inspect actual native build/artifact flow while keeping future installer/signing/publication labelled pending; JWD-049/JWD-050 update actual installer outcomes and JWD-051 verifies final freshness.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
 ### JWD-049 - Prepare and install a Windows NSIS candidate
 
 - Release / kind: MVP / release
-- Dependencies: JWD-047, JWD-048, JWD-073
+- Dependencies: JWD-047, JWD-048, JWD-073, JWD-112
 - Requirements: NFR-002, NFR-007, NFR-011
 - Surface: Windows: NSIS installer and installed application
 - Deliverable: Product icon/identifier, NSIS configuration and clean-machine install/upgrade/uninstall evidence.
@@ -1568,6 +2002,7 @@ Acceptance:
 - A clean Windows machine launches the installed app and handles WebView2 prerequisites.
 - Signing/public update channels remain gated; uninstall data behavior is explicit.
 - Update the packaging command/configuration deliberately to produce NSIS; the starter desktop:build --no-bundle command alone cannot produce installer evidence.
+- Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
 
 Verification:
 
@@ -1588,6 +2023,7 @@ Acceptance:
 - Exercise S0-S11 on the native artifact, including per-entry confirmations, memory-only history, local-only CSV, receipt cleanup, Needs checking, Never/daily/three-backup settings, and Quit choices.
 - Live writes use an owner-selected disposable Jira sandbox only with explicit test authorization; any exception needs a release decision.
 - No test-only webview automation backend ships in production; record actual resource measurements and disposition of unmet performance targets.
+- Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
 
 Verification:
 
@@ -1608,6 +2044,7 @@ Acceptance:
 - All MVP requirements have actual user-entry-point acceptance evidence.
 - Install/recovery/erase/export docs match the executable and no fake completion remains.
 - Remote publishing/updater/signing are performed only under separate explicit authorization.
+- Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
 
 Verification:
 
@@ -1738,10 +2175,31 @@ Verification:
 
 ## 9 - Android application (later)
 
+### JWD-113 - Design Android deployment and platform interaction differences
+
+- Release / kind: LATER / docs
+- Dependencies: JWD-051, JWD-110
+- Requirements: LFR-006, NFR-009
+- Surface: Documentation: docs/diagrams/README.md -> Design Android deployment and platform interaction differences
+- Deliverable: Later android-design.md: Android deployment and platform-specific lifecycle/secure-store/unlock/file/provider/backup interaction diagrams before JWD-075.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Reuse portable core/provider/domain identities while explicitly replacing Windows adapters; show platform lifecycle/timer recovery, secure storage, local verification and native file/backup boundaries.
+- Treat device/API/background/distribution assumptions as unresolved until the Android spike; no desktop tray, unlimited background execution or unverified package behavior.
+- Trace LFR-006 to JWD-075 through JWD-080 and record owner-selected Android scope; do not make Windows release depend on this task.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
 ### JWD-075 - Prove the Android target and native adapter boundaries
 
 - Release / kind: LATER / spike
-- Dependencies: JWD-051, JWD-059, JWD-072
+- Dependencies: JWD-051, JWD-059, JWD-072, JWD-113
 - Requirements: LFR-006, NFR-009
 - Surface: Android: native diagnostic launch
 - Deliverable: A real Android diagnostic artifact, shared-core build and platform capability inventory.
@@ -1861,10 +2319,31 @@ Verification:
 
 ## 10 - iOS application (later)
 
+### JWD-114 - Design iOS deployment and platform interaction differences
+
+- Release / kind: LATER / docs
+- Dependencies: JWD-051, JWD-110
+- Requirements: LFR-007, NFR-009
+- Surface: Documentation: docs/diagrams/README.md -> Design iOS deployment and platform interaction differences
+- Deliverable: Later ios-design.md: iOS deployment and platform-specific lifecycle/secure-store/unlock/file/provider/backup interaction diagrams before JWD-081.
+- Gate: Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.
+
+Acceptance:
+
+- Reuse portable core/provider/domain identities while replacing Windows adapters; show suspension/termination, timer recovery, secure storage, verification and user-selected files/backup paths.
+- Keep background execution, entitlements, target devices and distribution evidence open until the iOS spike; no assumed tray or unverified App Store capability.
+- Trace LFR-007 to JWD-081 through JWD-086 and record owner-selected iOS scope; no Windows prerequisite on this task.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
 ### JWD-081 - Prove the iOS target and native adapter boundaries
 
 - Release / kind: LATER / spike
-- Dependencies: JWD-051, JWD-059, JWD-072
+- Dependencies: JWD-051, JWD-059, JWD-072, JWD-114
 - Requirements: LFR-007, NFR-009
 - Surface: iOS: native diagnostic launch
 - Deliverable: A real iOS diagnostic artifact, shared-core build and platform capability inventory.

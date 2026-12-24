@@ -73,3 +73,7 @@ Backups default to Daily with three successful automatic copies; frequency/reten
 Mobile reuses the portable core and provider use cases with native credential/file/lifecycle adapters and explicit suspension/restart evidence. Windows tray/floating behavior is not assumed on mobile. Android/iOS remain later; iOS requires its own macOS/Xcode build evidence. No cross-device application sync is introduced.
 
 See [data model](DATA_MODEL.md), [provider API](PROVIDER_API.md), [IPC](INTERFACE_CONTRACTS.md), [security](SECURITY_PRIVACY.md) and [decisions](DECISIONS.md).
+
+## Planned architecture views
+
+The overview above is a target sketch, not the complete design pack. [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) assigns context/container G01, components/packages G03, domain G04, trust flows G08 and runtime/delivery G17, with scenario/state/data views alongside them. JWD-111 reviews cross-view consistency before product modeling. Runtime/schema/interface changes update the diagrams in the same task; JWD-112 reconciles the implemented Windows views before the release candidate. Actual native evidence remains separate.

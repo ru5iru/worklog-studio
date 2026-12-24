@@ -32,3 +32,7 @@ Settings -> Backups defaults to Daily and three successful automatic copies, off
 Windows has one instance, main close-to-tray and one Rust timer across main/floating/tray. Active-session Quit offers Save locally and quit, Pause and quit, or Cancel; failed save retains the session/app and successful save never publishes. Reopening a locked instance never unlocks it.
 
 Use visible focus, labelled controls, topmost nested-overlay ownership and app-managed confirmations. Preserve keyboard/high-DPI behavior; later mobile needs deliberate touch/native lifecycle design and actual target acceptance. No new product wireframe/assets or runtime behavior are implemented by this planning update.
+
+## Behavior diagrams before product UI
+
+[Diagram plan](DIAGRAM_PLAN.md) G02/G10-G16 covers use cases, user activities and navigation, including focus/overlay/cancel/error/locked states. JWD-109 creates behavior maps before JWD-087; it does not redesign the diagnostic screen or supply product mockups. The unchanged diagnostic screen still points to JWD-001 as its native-readiness task; the first eligible documentation task is now JWD-093.

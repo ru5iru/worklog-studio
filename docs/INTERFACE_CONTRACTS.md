@@ -66,3 +66,7 @@ Read timeouts/bodies/pages/retries remain bounded; provisional limits are approx
 Duration examples: 30 means 1800 seconds; 45m means 2700; 1.5h and 1h 30m mean 5400. Reject nonpositive/overflow/day units. Rust owns configured-zone conversion, explicit DST ambiguity handling and fresh supported Jira estimate formulas.
 
 Events carry schema, safe scope, generation and revision. Ignore stale revisions, suppress locked sensitive events and purge transient history on lock/disconnect/erase/quit. Main/floating/tray share one timer service. Quit offers Save locally and quit, Pause and quit, or Cancel; failed local save keeps the session and app open.
+
+## Planned interaction diagrams
+
+[DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) G03/G08 map ports and trust; G09-G15 specify state, offline/lock, Jira/publication/recovery, maintenance, timer, reporting and backup interactions. Every sequence labels confirmations, authorization, revision/generation checks, local transactions, uncertain send boundaries and failure recovery. JWD-006/JWD-059 and subsequent implementations reconcile actual DTOs/events/capabilities with the diagrams; rendering alone does not validate interface behavior.

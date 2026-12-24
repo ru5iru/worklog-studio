@@ -4,7 +4,7 @@ Independently distributed personal Windows worklog application; no Jira Marketpl
 
 ## Windows release gates
 
-- Integrate all 74 MVP tasks and the adapted canonical parity checklist. Native/artifact evidence is mandatory; docs/frontend CI is insufficient.
+- Integrate all 94 MVP tasks and the adapted canonical parity checklist. Native/artifact evidence is mandatory; docs/frontend CI is insufficient.
 - JWD-001 proves prerequisites, real Cargo.lock, native compilation and automatic locked checks. JWD-090 first accepts useful offline save/list/daily-total/restart before Jira work.
 - JWD-013/015/091/092 prove per-entry confirmation, minimal receipts, confirmed payload cleanup and Needs checking recovery without automatic retry.
 - JWD-030 through JWD-037 prove bounded on-demand memory history, complete combined coverage and labelled local-only/offline exports with measured resource behavior.
@@ -23,7 +23,7 @@ Live provider calls/writes require a separately authorized disposable sandbox. N
 
 ## Later releases
 
-The 18 later tasks in phases 8-10 cover separately approved automatic-publication exploration, browser sign-in, selected browser-export import, other desktop platforms and Android/iOS. Automatic publication remains unapproved and may require revisiting per-attempt confirmation; uncertain writes never auto-replay.
+The 20 later tasks in phases 8-10 cover separately approved automatic-publication exploration, browser sign-in, selected browser-export import, other desktop platforms and Android/iOS. Automatic publication remains unapproved and may require revisiting per-attempt confirmation; uncertain writes never auto-replay.
 
 Each mobile target needs its own real artifact, credential/file/lifecycle/touch/accessibility/recovery evidence. Shared Rust is portability, not proof of a mobile build. iOS needs macOS/Xcode. No cloud sync or shared cross-device timer is added.
 
@@ -38,3 +38,7 @@ Restore/reconnect does not send queued work or resume old timers. Provider-bound
 ## Source snapshots
 
 Historical starter ZIP evidence is not an installer or a current revision archive. No new ZIP/bundle is requested by this docs update. If later authorized, include only reviewed intended source/docs/config, exclude Git metadata/dependencies/build outputs/credentials/databases/backups, and verify exact membership/hashes. Historical records keep their original results.
+
+## Diagram freshness gate
+
+JWD-112 reviews implemented Windows diagrams before JWD-049, using real schema/interface/phase evidence; proposed installer/signing/distribution remains labelled pending. JWD-049/JWD-050 reconcile delivery/deployment views after installer tests, and JWD-051 verifies final diagram/catalog freshness. The [diagram plan](DIAGRAM_PLAN.md) and NFR-016 define coverage. Android/iOS diagrams are later tasks and cannot block Windows release.

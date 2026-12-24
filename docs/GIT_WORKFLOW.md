@@ -1,6 +1,6 @@
 # Git workflow
 
-The inspected base is b29f7f9 on main tracking origin/main; an origin remote is configured. This does not prove branch protection or hosted CI results. The critique docs update is on docs/plan-critique-decisions; no commit/push/merge or remote setting change is performed by that revision.
+The inspected base is 87cf482 on main tracking origin/main, containing the committed critique revision. This does not prove branch protection or hosted CI results. The current diagram-planning update is on docs/plan-design-diagrams; no commit/push/merge or remote setting change is performed by this update.
 
 ## Branch and review
 

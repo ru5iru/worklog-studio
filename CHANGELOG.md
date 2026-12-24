@@ -26,3 +26,10 @@
 - Move standalone desktop authentication applicability to a public-release check without assuming approval/prohibition or adding OAuth/hosting.
 - Preserve prior IDs/history/statuses, retire FR-036 explicitly, add six TODO tasks and regenerate a dependency-derived 92-task roadmap.
 - Align planning checks/instructions and retain frozen evidence; no application behavior or dependencies changed.
+
+## 2026-12-24 - Diagram design backlog (planning only)
+
+- Inventory the required UML, C4, conceptual EER, logical/physical ERD, security, navigation and delivery diagrams with scenario/failure coverage and local authoring rules.
+- Add JWD-093 through JWD-114: 19 baseline design/review tasks, one implemented Windows review and two later mobile design tasks; all TODO.
+- Add NFR-016, gate product modeling on design review, reconcile diagrams during implementation/phase walkthroughs and review implemented views before the installer candidate.
+- Preserve all 92 prior task IDs/statuses and existing requirement text; total 114 tasks (94 MVP, 20 later). No diagrams, application features, dependencies or renderer tools are implemented by this planning revision.

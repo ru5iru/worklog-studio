@@ -44,3 +44,7 @@ Frontend/docs: bun run check and python tools/check_repository.py . --brownfield
 After native readiness: cargo fmt --all -- --check; cargo test --workspace --locked; cargo clippy --workspace --all-targets --locked -- -D warnings; bun run desktop:build; then the task's actual native surface. JWD-001 owns a real Cargo.lock and verified automatic native CI. Missing tools are BLOCKED/NOT RUN, never PASS.
 
 JWD-090 accepts offline save/list/daily-total/restart and initial measurements. JWD-015 accepts per-entry publication/cleanup/recovery. JWD-037 widens online/offline reports and resource workloads. JWD-050 runs S0-S11 and separately authorized live sandbox tests. Production artifacts exclude test/mock/WebDriver backends. Record exact commands/results/limits; mocks and browser screenshots cannot establish native acceptance. Hosted CI is not claimed by a supplied workflow.
+
+## Diagram planning and validation
+
+[DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) separates syntax/render/freshness checks from semantic design walkthroughs and native acceptance. JWD-093 establishes meaningful render/catalog checks; JWD-111 checks G01-G17 traceability and synthetic failure scenarios. Each real phase walkthrough JWD-090/015/020/028/037/046 reconciles relevant views against observed behavior. JWD-007 checks physical ERD versus actual migrations, JWD-112 reviews implemented Windows consistency, and JWD-049/050/051 update final installer evidence. This planning revision uses existing plan/history/link/tests only; no renderer or native result is invented.

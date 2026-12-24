@@ -349,12 +349,673 @@
       "id": "NFR-015",
       "description": "Measure production Windows startup, idle resource use, local-save response and bounded-history rendering with representative synthetic workloads before accepting performance budgets; never present unmeasured size, memory or latency claims as verified.",
       "release": "MVP"
+    },
+    {
+      "id": "NFR-016",
+      "description": "Maintain version-controlled, locally renderable and reviewed architecture, UML, conceptual EER, relational data, security and interaction diagrams with requirement/task traceability before dependent product work, and reconcile them with implementation and release evidence.",
+      "release": "MVP"
     }
   ],
   "tasks": [
     {
+      "id": "JWD-093",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Establish diagram conventions, catalog and local rendering",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [],
+      "requirements": [
+        "NFR-016",
+        "NFR-007",
+        "NFR-010"
+      ],
+      "deliverable": "A navigable docs/diagrams/README.md, versioned source/SVG convention, diagram catalog/coverage matrix and reproducible local render/freshness checks following DIAGRAM_PLAN.md.",
+      "acceptance": [
+        "Define stable diagram IDs, source/render paths, notation legends, assumptions, requirement/ADR/consumer links and distinct proposed/reviewed/implementation-verified/later status; no fake completed views.",
+        "Verify exact free official renderer distributions, licenses and compatible local commands for formal UML/Chen EER and Mermaid views; no paid service, hosted upload, remote includes or application runtime dependency.",
+        "Render small synthetic notation examples including use case, Chen/EER, sequence/state and ERD; inspect legibility and record actual versions/outputs. Examples are tooling evidence, not application design.",
+        "Check missing sources/exports, invalid syntax, stale renders and broken catalog references with a meaningful failing example; document regeneration and text alternatives. Apply required source/export checks to authored views; explicitly planned TODO catalog entries do not claim artifacts or fail the authoring setup gate."
+      ],
+      "verification": [
+        "Run documented local renderer/provenance/version checks and render the synthetic notation examples without public upload.",
+        "Exercise valid and deliberately invalid/missing/stale artifacts through the real diagram-check entry point; record observed failures and recovery.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; open the index/SVG examples and record visual inspection."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> Establish diagram conventions, catalog and local rendering"
+    },
+    {
+      "id": "JWD-094",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Draw system context and container boundaries",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-093"
+      ],
+      "requirements": [
+        "NFR-016",
+        "NFR-001",
+        "NFR-009",
+        "NFR-010"
+      ],
+      "deliverable": "G01 context.md and containers.md: focused C4 system context and runtime/container views with editable sources and SVG.",
+      "acceptance": [
+        "Show user, desktop app, Jira, OS facilities and selected files, with labelled protocols/data flows and explicit external/system/process boundaries.",
+        "Distinguish React webviews, Tauri host, Rust services, SQLite, bounded RAM and OS credentials without claiming separate services, Docker, an app cloud or hosted helper.",
+        "Explain observed metadata starter separately from proposed target and map boundaries to ARCHITECTURE.md/ADRs."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G01"
+    },
+    {
+      "id": "JWD-095",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Model actors and complete Windows use cases",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-094"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-021",
+        "FR-024",
+        "FR-025",
+        "FR-040",
+        "FR-041"
+      ],
+      "deliverable": "G02 use-cases.md: formal UML overview and focused local work, Jira, reporting and recovery use-case diagrams plus a use-case/scenario mapping.",
+      "acceptance": [
+        "Cover the active MVP feature requirements and canonical reference parity with one personal-user role and relevant supporting OS/provider actors; internal databases/modules are not external actors.",
+        "Separate local save/stage from individually confirmed publication and status changes; cover Needs checking, conflicts, timer, tools, reports, backups, lock, disconnect and erasure.",
+        "Define meaningful include/extend relationships and preconditions; mark mobile/optional expansion later and do not invent team/manager/Marketplace workflows."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G02"
+    },
+    {
+      "id": "JWD-096",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Draw component interfaces and package dependencies",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-094"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-028",
+        "NFR-001",
+        "NFR-003",
+        "NFR-009"
+      ],
+      "deliverable": "G03 components.md and packages.md: UML component/port and package dependency views tied to planned Rust/React/adapter boundaries.",
+      "acceptance": [
+        "Show narrow commands/events, application use cases, portable core, storage/provider/clock/credential/file ports and native composition; distinguish compile-time dependencies from runtime calls.",
+        "Core depends on contracts rather than Tauri, Windows, Jira JSON or SQLite connections; webviews have no direct HTTP/SQL/filesystem authority.",
+        "Map interface responsibilities, connection scope, timer authority and capability boundaries to JWD-006/JWD-059 without inventing unused crates or generic relays."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G03"
+    },
+    {
+      "id": "JWD-097",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Model domain classes, value objects and invariants",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-095",
+        "JWD-096"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-023",
+        "FR-028",
+        "FR-029",
+        "FR-037",
+        "FR-042"
+      ],
+      "deliverable": "G04 domain.md: UML domain/value-object diagrams and glossary mapped to requirements and portable Rust contracts.",
+      "acceptance": [
+        "Model profile/project/task/unassigned draft, destination, connection identity, revision, pending change, attempt, receipt, association, conflict, timer and range/coverage values with multiplicity and ownership.",
+        "Distinguish domain concepts, tagged operation variants and persistent tables; state invariants for one destination, positive durations, isolated connections and original split identity.",
+        "Show full active payload versus minimal confirmed identity and memory-only remote history; do not model a hidden permanently counted published ledger."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G04"
+    },
+    {
+      "id": "JWD-098",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design the conceptual enhanced entity relationship model",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-097"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-021",
+        "FR-027",
+        "FR-029",
+        "FR-037"
+      ],
+      "deliverable": "G05 conceptual-eer.md: genuine Chen/EER conceptual model, notation legend and business-rule mapping before relational design.",
+      "acceptance": [
+        "Show entities, keys, relationship cardinality and mandatory/optional participation for all DATA_MODEL.md entity groups, with profile/connection ownership and receipt/association identity after cleanup.",
+        "Assess meaningful specialization/generalization, categories and weak entities; state disjointness/completeness where used or explain why an extension is unnecessary rather than inventing subtypes.",
+        "Keep conceptual remote worklogs/session coverage outside durable data; distinguish state transitions from EER inheritance and map the conceptual model to the domain glossary."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G05"
+    },
+    {
+      "id": "JWD-099",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design normalized logical ER relationships",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-098"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-027",
+        "FR-037",
+        "FR-038",
+        "NFR-013"
+      ],
+      "deliverable": "G06 logical-erd.md: logical crow's-foot ER overview/focused views, candidate/composite keys and conceptual-to-relational mapping.",
+      "acceptance": [
+        "Cover every durable entity group and meaningful relationship in DATA_MODEL.md with cardinality, optionality, ownership and normalized keys; justify deliberate denormalization.",
+        "Receipt and association references survive full draft deletion without dangling foreign keys; assigned-query membership is separate from shared issue entities.",
+        "Show remote worklog history and coverage outside the SQL boundary and exclude secrets; test representative two-connection, unassigned draft, pending split and receipt-only identity examples."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G06"
+    },
+    {
+      "id": "JWD-101",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Draw trust boundaries and privacy data flows",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-094",
+        "JWD-096"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-022",
+        "FR-027",
+        "FR-038",
+        "NFR-003",
+        "NFR-010",
+        "NFR-012",
+        "NFR-013"
+      ],
+      "deliverable": "G08 security-data-flows.md: context/level-1 DFDs with data classifications, trust boundaries, permitted storage/flows and control references.",
+      "acceptance": [
+        "Trace credential input/native verification/OS storage/use, profile lock authorization, connection scope/generation and typed IPC across renderer/native/OS/Jira/file boundaries.",
+        "Distinguish durable unpublished payload, minimal receipts, bounded RAM history, explicit CSV and encrypted snapshots; show exclusion of tokens/keys/history from backups and redacted diagnostics.",
+        "Review synthetic denied/stale/cross-connection requests and local-file authority; use established cryptographic library interfaces only, without primitive design or cryptanalysis."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G08"
+    },
+    {
+      "id": "JWD-102",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Model worklog and publication state transitions",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-097",
+        "JWD-098"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-025",
+        "FR-026",
+        "FR-037",
+        "FR-040",
+        "FR-041",
+        "FR-042",
+        "NFR-005"
+      ],
+      "deliverable": "G09 publication-states.md: separate UML worklog/change and publication-attempt state machines with guard/action tables.",
+      "acceptance": [
+        "Distinguish local-only/draft, staged operations, confirmation invalidation, prepared/sending/rejected/unknown, conflicts, confirmed minimal receipt/cleanup and restored-draft holds; map UI labels to durable states.",
+        "Show exact-entry/revision/target approval, atomic claim and local receipt/cleanup boundaries, storage failure and crash-after-send recovery; never infer an external transaction or exactly-once guarantee.",
+        "A possible remote commit retains necessary content as Needs checking; retry requires supported resolution and fresh approval. Partial splits keep known step IDs and unfinished payload; no automatic resend or fuzzy auto-link."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G09"
+    },
+    {
+      "id": "JWD-100",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design the proposed SQLite physical ERD and constraints",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-099",
+        "JWD-101",
+        "JWD-102"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-037",
+        "FR-040",
+        "FR-042",
+        "NFR-008",
+        "NFR-013"
+      ],
+      "deliverable": "G07 physical-erd.md: proposed SQLite column/key/constraint/index diagram with lifecycle/deletion and migration mapping; actual DDL reconciliation belongs to JWD-007.",
+      "acceptance": [
+        "Define proposed SQLite types/nullability, PK/FK/UNIQUE/CHECK constraints, indexes and deletion policies; distinguish database-enforced from application-enforced rules.",
+        "Represent unique entry/revision publication ownership, connection-scoped remote IDs, one timer, surviving receipts/associations and active conflict/operation bodies without retaining completed payloads.",
+        "Walk cleanup, rejection/unknown, partial split, disconnect/erase and backup logical selection through the proposed schema; record unresolved decisions and avoid claiming existing migrations or performance measurements."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G07"
+    },
+    {
+      "id": "JWD-104",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design Jira connection, publication and uncertain-outcome sequences",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-095",
+        "JWD-096",
+        "JWD-100",
+        "JWD-101",
+        "JWD-102"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-001",
+        "FR-027",
+        "FR-037",
+        "FR-040",
+        "FR-041",
+        "FR-042"
+      ],
+      "deliverable": "G11 jira-sequences.md: separately readable connection, successful publish, rejection/unknown and guided-recovery interaction diagrams.",
+      "acceptance": [
+        "Verify identity before credential persistence and bind multiple connections safely; each publication uses exact entry confirmation, durable claim, one send, atomic minimal receipt/cleanup and readback.",
+        "Model stale approval/competing send, known rejection/conflict, timeout/drop/crash/cancel after send, acknowledged remote write with local commit failure, and readback failure after durable success.",
+        "Show no-ID unknown creation and stale restored drafts held for read-only evidence-backed reconciliation; explicit linking commits cleanup without mutation, unclear cases stay held, and retry needs fresh confirmation."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G11"
+    },
+    {
+      "id": "JWD-105",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design maintenance, conflict, bulk and split interactions",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-104"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010",
+        "FR-026",
+        "FR-030",
+        "FR-041"
+      ],
+      "deliverable": "G12 maintenance-sequences.md: focused activity/sequence views for edit/delete/duplicate/Undo, conflicts, bulk, split and status transition.",
+      "acceptance": [
+        "Save/stage/compare/resolve are local/read-only until fresh exact-entry confirmation; estimate behavior, duplicate review and separate per-issue transition confirmation follow reference contracts.",
+        "Bulk has separate approvals/outcomes and bounded sends; split gets both result-entry approvals before either ordered request, preserves original ID/positive total and retains partial/unknown recovery data.",
+        "Show rejection/cancel/conflict/external race and safe retry, transient session-limited Undo and new draft recreation; no blind retry, compensating split deletion or reconstruction from a minimal receipt."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G12"
+    },
+    {
+      "id": "JWD-106",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design timer states and Windows lifecycle sequences",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-096",
+        "JWD-101",
+        "JWD-102"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-011",
+        "FR-012",
+        "FR-034",
+        "FR-035",
+        "FR-044"
+      ],
+      "deliverable": "G13 timer-lifecycle.md: UML timer state machine and main/floating/tray, sleep/restart, lock and Quit sequences.",
+      "acceptance": [
+        "Define start/pause/resume/review/save/discard and one revisioned Rust session across windows; local persistence resolves once without publication.",
+        "Show sleep-gap include/exclude accounting, restart/crash recovery, lock and close-to-tray as distinct events; stale window events cannot overwrite newer state.",
+        "Explicit Quit offers Save locally and quit, Pause and quit, or Cancel; failed save keeps the app/session usable. Avoid timer-tick report reloads or unmeasured timing guarantees."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G13"
+    },
+    {
+      "id": "JWD-107",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design complete reads, report scopes and export interactions",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-099",
+        "JWD-102",
+        "JWD-104"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-002",
+        "FR-013",
+        "FR-014",
+        "FR-015",
+        "FR-016",
+        "FR-038",
+        "FR-039",
+        "NFR-004"
+      ],
+      "deliverable": "G14 reporting-sequences.md: coverage state/read interactions, report aggregation activities and CSV interaction diagrams.",
+      "acceptance": [
+        "Show complete pagination, bounded read retries/concurrency, one month at a time, partial/cancelled ranges and generation invalidation; assigned membership remains independent of shared issue entities.",
+        "Only report opening/manual refresh/affected publication triggers history reads; fetched records/coverage stay in bounded RAM with last-refresh metadata and no background/tray polling.",
+        "Walk trusted-identity deduplication, known-ID overlays, separate unknown amounts and Local entries only; Jira history unavailable fallback including labelled CSV; explain selected-period versus heatmap/Jira-wide scopes."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G14"
+    },
+    {
+      "id": "JWD-108",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design backup, restore, migration and data-removal flows",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-100",
+        "JWD-101",
+        "JWD-102"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-020",
+        "FR-031",
+        "FR-032",
+        "FR-033",
+        "FR-043",
+        "NFR-008",
+        "NFR-012"
+      ],
+      "deliverable": "G15 recovery-sequences.md: activities/sequences for automatic/manual backup, validated restore, migration recovery and disconnect/erase.",
+      "acceptance": [
+        "Show allowed logical snapshot -> established encryption -> completed artifact/catalog -> successful-copy rotation; Daily/three defaults, configurable Never, manual exports not pruned, last-good artifact retained on failure.",
+        "Cover wrong password, corruption, missing key, partial write/disk full, restore validation/recovery copy/commit failure and rollback; Never requires explicit approval for a one-off recovery copy or safe cancel.",
+        "Restored provider drafts stay held and timers do not auto-resume; exclude secrets/session history, disclose earlier snapshots retaining former drafts, distinguish disconnect/erase and invalidate late reads without deleting Jira work."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G15"
+    },
+    {
+      "id": "JWD-110",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design Windows deployment and delivery artifact flows",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-094",
+        "JWD-096",
+        "JWD-101"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-042",
+        "NFR-002",
+        "NFR-003",
+        "NFR-007",
+        "NFR-008",
+        "NFR-011"
+      ],
+      "deliverable": "G17 windows-deployment.md and delivery-flow.md: formal UML runtime deployment and source-to-binary/installer/recovery flow.",
+      "acceptance": [
+        "Show Windows 11 x64, WebView2 windows/tray, native process/services, SQLite/OS credentials/local backup files and outbound Jira HTTPS with protocol/data boundaries.",
+        "Distinguish single app instance from multiple windows and durable send ownership; no local proxy, hidden server, helper/cloud or assumed mobile tray semantics.",
+        "Trace checked-in locks -> automated/manual native checks -> binary -> proposed NSIS/install/upgrade/uninstall/recovery; identify current bundling-disabled starter and owner signing/publication gates without claiming artifacts exist."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G17"
+    },
+    {
+      "id": "JWD-103",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Design offline, startup and lock interactions",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-095",
+        "JWD-096",
+        "JWD-102",
+        "JWD-110"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-021",
+        "FR-022",
+        "FR-024",
+        "FR-042",
+        "FR-045"
+      ],
+      "deliverable": "G10 offline-sequences.md: user activities and interaction sequences for first local use, restart, duplicate launch and optional lock.",
+      "acceptance": [
+        "Walk profile -> project/task or unassigned entry -> native validation/transaction -> saved list/daily total -> restart without a provider or any external mutation.",
+        "Show single-instance routing/focus before storage/publication startup, including hidden/locked main window, rejected sensitive commands and unavailable optional OS verification.",
+        "Show failed save, stale revision, cancel and reopen paths with the data/session that survives; map scenarios to JWD-089/JWD-090 acceptance."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G10"
+    },
+    {
+      "id": "JWD-109",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Map product navigation and user activity paths",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-095",
+        "JWD-103",
+        "JWD-104",
+        "JWD-105",
+        "JWD-106",
+        "JWD-107",
+        "JWD-108"
+      ],
+      "requirements": [
+        "NFR-016",
+        "FR-014",
+        "FR-017",
+        "FR-018",
+        "FR-019",
+        "FR-045",
+        "NFR-006",
+        "NFR-014"
+      ],
+      "deliverable": "G16 navigation.md: product navigation map and focused user activities/journeys with keyboard/overlay/error-state annotations, not a visual redesign.",
+      "acceptance": [
+        "Map first local use, entries/projects, optional Jira/inspector, Pending changes/Needs checking/conflicts, timer, all Summary scopes, personal tools/preferences and backup/data-removal screens.",
+        "Show actual planned entry points, back/cancel, empty/loading/failed/offline/locked states, focus restoration and nested overlay ownership; publication remains individually confirmed.",
+        "Include notes/text exchange/linked-file disclosure, templates/recents/command palette and native CSV/file boundaries; cross-reference existing sequences instead of contradictory duplicates."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> G16"
+    },
+    {
+      "id": "JWD-111",
+      "phase": "0 - Design baseline and native readiness",
+      "title": "Review diagram coverage and the pre-product design baseline",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-094",
+        "JWD-095",
+        "JWD-096",
+        "JWD-097",
+        "JWD-098",
+        "JWD-099",
+        "JWD-100",
+        "JWD-101",
+        "JWD-102",
+        "JWD-103",
+        "JWD-104",
+        "JWD-105",
+        "JWD-106",
+        "JWD-107",
+        "JWD-108",
+        "JWD-109",
+        "JWD-110"
+      ],
+      "requirements": [
+        "NFR-016",
+        "NFR-001",
+        "NFR-007"
+      ],
+      "deliverable": "A reviewed G01-G17 diagram index/coverage matrix, recorded model walkthroughs and resolved contradiction ledger; all product tasks remain unimplemented.",
+      "acceptance": [
+        "Open every rendered view from the index and check notation, legends, source/render freshness, readability, proposed-versus-observed labels and contract consistency across all groups.",
+        "Trace every active MVP requirement to the useful diagram/scenario groups and existing implementation/acceptance tasks, or give a reviewed no-diagram-needed rationale; exclude retired requirements from live scope.",
+        "Walk offline reopen, two connections, cleanup, no-ID unknown/local-commit failure, conflict/partial split/cancelled bulk, incomplete/stale reads, stale restored draft/failed restore, sleep and Quit failure through connected models.",
+        "Record and resolve material contradictions/open decisions before JWD-058; documentation review is not native/provider/product acceptance and does not select new product scope."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner accepts the exact design baseline before product modeling JWD-058. Native feasibility JWD-001 and independent authentication research JWD-073 retain no diagram prerequisite.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> Review diagram coverage and the pre-product design baseline"
+    },
+    {
       "id": "JWD-001",
-      "phase": "0 - Native readiness and feasibility gates",
+      "phase": "0 - Design baseline and native readiness",
       "title": "Verify Windows toolchain and lock the native workspace",
       "release": "MVP",
       "kind": "setup",
@@ -383,7 +1044,7 @@
     },
     {
       "id": "JWD-002",
-      "phase": "0 - Native readiness and feasibility gates",
+      "phase": "0 - Design baseline and native readiness",
       "title": "Exercise the real Rust command boundary on Windows",
       "release": "MVP",
       "kind": "spike",
@@ -411,12 +1072,13 @@
     },
     {
       "id": "JWD-003",
-      "phase": "0 - Native readiness and feasibility gates",
+      "phase": "0 - Design baseline and native readiness",
       "title": "Prove the Windows credential adapter with synthetic secrets",
       "release": "MVP",
       "kind": "spike",
       "dependsOn": [
-        "JWD-002"
+        "JWD-002",
+        "JWD-101"
       ],
       "requirements": [
         "FR-001",
@@ -438,12 +1100,13 @@
     },
     {
       "id": "JWD-004",
-      "phase": "0 - Native readiness and feasibility gates",
+      "phase": "0 - Design baseline and native readiness",
       "title": "Prove secondary-window events and lifecycle behavior",
       "release": "MVP",
       "kind": "spike",
       "dependsOn": [
-        "JWD-002"
+        "JWD-002",
+        "JWD-110"
       ],
       "requirements": [
         "FR-012",
@@ -466,13 +1129,14 @@
     },
     {
       "id": "JWD-069",
-      "phase": "0 - Native readiness and feasibility gates",
+      "phase": "0 - Design baseline and native readiness",
       "title": "Prove encrypted backup and recovery key handling",
       "release": "MVP",
       "kind": "spike",
       "dependsOn": [
         "JWD-002",
-        "JWD-003"
+        "JWD-003",
+        "JWD-108"
       ],
       "requirements": [
         "FR-031",
@@ -496,7 +1160,7 @@
     },
     {
       "id": "JWD-005",
-      "phase": "0 - Native readiness and feasibility gates",
+      "phase": "0 - Design baseline and native readiness",
       "title": "Walk through the native readiness scenarios",
       "release": "MVP",
       "kind": "test",
@@ -534,7 +1198,8 @@
       "release": "MVP",
       "kind": "setup",
       "dependsOn": [
-        "JWD-005"
+        "JWD-005",
+        "JWD-111"
       ],
       "requirements": [
         "FR-021",
@@ -566,7 +1231,8 @@
       "release": "MVP",
       "kind": "setup",
       "dependsOn": [
-        "JWD-058"
+        "JWD-058",
+        "JWD-096"
       ],
       "requirements": [
         "NFR-001",
@@ -593,7 +1259,8 @@
       "release": "MVP",
       "kind": "setup",
       "dependsOn": [
-        "JWD-006"
+        "JWD-006",
+        "JWD-109"
       ],
       "requirements": [
         "NFR-014",
@@ -625,7 +1292,9 @@
       "kind": "feature",
       "dependsOn": [
         "JWD-005",
-        "JWD-087"
+        "JWD-087",
+        "JWD-103",
+        "JWD-110"
       ],
       "requirements": [
         "FR-042",
@@ -653,7 +1322,9 @@
       "kind": "setup",
       "dependsOn": [
         "JWD-006",
-        "JWD-089"
+        "JWD-089",
+        "JWD-100",
+        "JWD-102"
       ],
       "requirements": [
         "NFR-008",
@@ -669,7 +1340,8 @@
         "A new database initializes once and survives application restart.",
         "Failed migration preserves the previous database and reports recovery instructions.",
         "Diagnostics disclose actual schema status without reading business data into the frontend.",
-        "Use atomic operation claims and uniqueness constraints for connection/remote IDs and entry/revision publication ownership. Historical worklog bodies and completion caches are session memory, not SQL tables."
+        "Use atomic operation claims and uniqueness constraints for connection/remote IDs and entry/revision publication ownership. Historical worklog bodies and completion caches are session memory, not SQL tables.",
+        "Reconcile G06/G07 logical/physical ERD and constraints with actual migration DDL and synthetic schema inspection; record differences before acceptance."
       ],
       "verification": [
         "Run migration tests against temporary databases, including injected failure.",
@@ -906,7 +1578,8 @@
       "acceptance": [
         "Launch with no provider/network, create local/project/unassigned work, check list/daily total and recover after restart.",
         "Exercise lock, invalid input, failed storage and duplicate launch without losing entered work.",
-        "Record actual performance observations and proposed budgets, including limitations; do not substitute browser mocks for native evidence."
+        "Record actual performance observations and proposed budgets, including limitations; do not substitute browser mocks for native evidence.",
+        "Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified."
       ],
       "verification": [
         "Walk S10 and the local part of S6 on the native artifact.",
@@ -1108,7 +1781,8 @@
       "kind": "feature",
       "dependsOn": [
         "JWD-011",
-        "JWD-059"
+        "JWD-059",
+        "JWD-107"
       ],
       "requirements": [
         "FR-004",
@@ -1144,7 +1818,8 @@
         "JWD-012",
         "JWD-063",
         "JWD-064",
-        "JWD-089"
+        "JWD-089",
+        "JWD-104"
       ],
       "requirements": [
         "FR-004",
@@ -1354,7 +2029,8 @@
         "Complete S1/S2/S9 after the accepted offline milestone: verify two synthetic accounts and publish only individually confirmed entries.",
         "Inspect confirmed receipt/atomic content cleanup; refresh the new record into memory with one contribution and no historical SQL rows.",
         "Drop a response after remote commit; retain Needs checking across restart and resolve through the guided screen without a duplicate send.",
-        "Exercise cancelled confirmation, changed revision, known rejection, duplicate launch and follow-up refresh failure."
+        "Exercise cancelled confirmation, changed revision, known rejection, duplicate launch and follow-up refresh failure.",
+        "Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified."
       ],
       "verification": [
         "Walk S1/S2/S9 from the specification; use synthetic Jira first.",
@@ -1371,7 +2047,8 @@
       "release": "MVP",
       "kind": "feature",
       "dependsOn": [
-        "JWD-015"
+        "JWD-015",
+        "JWD-106"
       ],
       "requirements": [
         "FR-011",
@@ -1533,7 +2210,8 @@
       "acceptance": [
         "Run start, multiple pauses, review cancellation, failed save, confirmed save and switch.",
         "Repeat across floating-window reopen and app restart without duplicate logging.",
-        "Document native support limitations with screenshots and observed state."
+        "Document native support limitations with screenshots and observed state.",
+        "Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified."
       ],
       "verification": [
         "Walk S3/S4 on the built Windows artifact.",
@@ -1552,7 +2230,8 @@
       "dependsOn": [
         "JWD-020",
         "JWD-063",
-        "JWD-065"
+        "JWD-065",
+        "JWD-105"
       ],
       "requirements": [
         "FR-009",
@@ -1585,7 +2264,8 @@
       "release": "MVP",
       "kind": "feature",
       "dependsOn": [
-        "JWD-020"
+        "JWD-020",
+        "JWD-105"
       ],
       "requirements": [
         "FR-010",
@@ -1617,7 +2297,8 @@
       "dependsOn": [
         "JWD-066",
         "JWD-092",
-        "JWD-020"
+        "JWD-020",
+        "JWD-105"
       ],
       "requirements": [
         "FR-026",
@@ -1743,7 +2424,8 @@
       "release": "MVP",
       "kind": "feature",
       "dependsOn": [
-        "JWD-021"
+        "JWD-021",
+        "JWD-105"
       ],
       "requirements": [
         "FR-008",
@@ -1862,7 +2544,8 @@
       "acceptance": [
         "Use edit/delete/undo/duplicate/split/bulk through the real app; local saves cause no external mutations.",
         "Use Publish review to apply selected changes, resolve a detected remote conflict, and reconcile a committed-but-disconnected synthetic operation without duplication.",
-        "Exercise a direct explicit Jira status transition separately and record permissions, estimate outcomes and connection isolation."
+        "Exercise a direct explicit Jira status transition separately and record permissions, estimate outcomes and connection isolation.",
+        "Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified."
       ],
       "verification": [
         "Walk S5 using a synthetic Jira server; separately authorize live sandbox mutation checks.",
@@ -1882,7 +2565,8 @@
         "JWD-007",
         "JWD-008",
         "JWD-028",
-        "JWD-066"
+        "JWD-066",
+        "JWD-107"
       ],
       "requirements": [
         "NFR-004",
@@ -2120,7 +2804,8 @@
         "List/grid/create/maintenance remain connected and keyboard usable.",
         "CSV is opened and inspected as a real saved artifact.",
         "Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.",
-        "Walk online combined reports, offline local-only reports/CSV, remote edits/deletions, partial coverage and unknown identities without permanent history rows."
+        "Walk online combined reports, offline local-only reports/CSV, remote edits/deletions, partial coverage and unknown identities without permanent history rows.",
+        "Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified."
       ],
       "verification": [
         "Walk S6 on the native artifact, including partial-load recovery.",
@@ -2310,7 +2995,8 @@
         "JWD-040",
         "JWD-041",
         "JWD-043",
-        "JWD-069"
+        "JWD-069",
+        "JWD-108"
       ],
       "requirements": [
         "FR-031",
@@ -2373,7 +3059,8 @@
       "release": "MVP",
       "kind": "feature",
       "dependsOn": [
-        "JWD-071"
+        "JWD-071",
+        "JWD-108"
       ],
       "requirements": [
         "FR-033",
@@ -2408,7 +3095,8 @@
         "JWD-041",
         "JWD-043",
         "JWD-061",
-        "JWD-072"
+        "JWD-072",
+        "JWD-108"
       ],
       "requirements": [
         "FR-020",
@@ -2491,7 +3179,8 @@
       "acceptance": [
         "Use notes exchange, templates, recents, palette and preferences through the real UI.",
         "Verify disconnect versus erase and late-request boundaries.",
-        "Update product instructions and evidence from actual behavior."
+        "Update product instructions and evidence from actual behavior.",
+        "Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified."
       ],
       "verification": [
         "Walk S7/S8 in the built Windows app.",
@@ -2535,7 +3224,9 @@
       "release": "MVP",
       "kind": "security",
       "dependsOn": [
-        "JWD-046"
+        "JWD-046",
+        "JWD-101",
+        "JWD-110"
       ],
       "requirements": [
         "NFR-003",
@@ -2568,7 +3259,8 @@
       "kind": "test",
       "dependsOn": [
         "JWD-046",
-        "JWD-072"
+        "JWD-072",
+        "JWD-108"
       ],
       "requirements": [
         "NFR-008",
@@ -2593,6 +3285,39 @@
       "surface": "Desktop: startup recovery and backup/restore procedure"
     },
     {
+      "id": "JWD-112",
+      "phase": "7 - Public Windows release readiness",
+      "title": "Reconcile implemented Windows diagrams before the release candidate",
+      "release": "MVP",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-046",
+        "JWD-047",
+        "JWD-048",
+        "JWD-111"
+      ],
+      "requirements": [
+        "NFR-016",
+        "NFR-007",
+        "NFR-008",
+        "NFR-011"
+      ],
+      "deliverable": "An evidence-backed Windows diagram/catalog consistency review, DDL/command/component/deployment mapping and open release-only delta list before JWD-049.",
+      "acceptance": [
+        "Compare diagrams with implemented migration schema, commands/capabilities, service/port wiring, generations, mutation outcomes and timer/read/backup behavior using real phase evidence, not source rendering alone.",
+        "Verify no permanent full published history, automatic unknown retry, unapproved blanket publication or secret/temporary-history backup path was introduced; unresolved mismatches block acceptance.",
+        "Inspect actual native build/artifact flow while keeping future installer/signing/publication labelled pending; JWD-049/JWD-050 update actual installer outcomes and JWD-051 verifies final freshness."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> Reconcile implemented Windows diagrams before the release candidate"
+    },
+    {
       "id": "JWD-049",
       "phase": "7 - Public Windows release readiness",
       "title": "Prepare and install a Windows NSIS candidate",
@@ -2601,7 +3326,8 @@
       "dependsOn": [
         "JWD-047",
         "JWD-048",
-        "JWD-073"
+        "JWD-073",
+        "JWD-112"
       ],
       "requirements": [
         "NFR-002",
@@ -2613,7 +3339,8 @@
         "Bundling is explicitly enabled only after readiness and packaging review.",
         "A clean Windows machine launches the installed app and handles WebView2 prerequisites.",
         "Signing/public update channels remain gated; uninstall data behavior is explicit.",
-        "Update the packaging command/configuration deliberately to produce NSIS; the starter desktop:build --no-bundle command alone cannot produce installer evidence."
+        "Update the packaging command/configuration deliberately to produce NSIS; the starter desktop:build --no-bundle command alone cannot produce installer evidence.",
+        "Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness."
       ],
       "verification": [
         "bun run desktop:build",
@@ -2671,7 +3398,8 @@
       "acceptance": [
         "Exercise S0-S11 on the native artifact, including per-entry confirmations, memory-only history, local-only CSV, receipt cleanup, Needs checking, Never/daily/three-backup settings, and Quit choices.",
         "Live writes use an owner-selected disposable Jira sandbox only with explicit test authorization; any exception needs a release decision.",
-        "No test-only webview automation backend ships in production; record actual resource measurements and disposition of unmet performance targets."
+        "No test-only webview automation backend ships in production; record actual resource measurements and disposition of unmet performance targets.",
+        "Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness."
       ],
       "verification": [
         "Execute the native E2E suite and manual high-DPI/keyboard/sleep scenarios.",
@@ -2699,7 +3427,8 @@
       "acceptance": [
         "All MVP requirements have actual user-entry-point acceptance evidence.",
         "Install/recovery/erase/export docs match the executable and no fake completion remains.",
-        "Remote publishing/updater/signing are performed only under separate explicit authorization."
+        "Remote publishing/updater/signing are performed only under separate explicit authorization.",
+        "Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness."
       ],
       "verification": [
         "Walk the complete installed-app journey from an empty profile.",
@@ -2876,6 +3605,35 @@
       "surface": "Installed application: owner-selected expansion scenarios"
     },
     {
+      "id": "JWD-113",
+      "phase": "9 - Android application (later)",
+      "title": "Design Android deployment and platform interaction differences",
+      "release": "LATER",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-051",
+        "JWD-110"
+      ],
+      "requirements": [
+        "LFR-006",
+        "NFR-009"
+      ],
+      "deliverable": "Later android-design.md: Android deployment and platform-specific lifecycle/secure-store/unlock/file/provider/backup interaction diagrams before JWD-075.",
+      "acceptance": [
+        "Reuse portable core/provider/domain identities while explicitly replacing Windows adapters; show platform lifecycle/timer recovery, secure storage, local verification and native file/backup boundaries.",
+        "Treat device/API/background/distribution assumptions as unresolved until the Android spike; no desktop tray, unlimited background execution or unverified package behavior.",
+        "Trace LFR-006 to JWD-075 through JWD-080 and record owner-selected Android scope; do not make Windows release depend on this task."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> Design Android deployment and platform interaction differences"
+    },
+    {
       "id": "JWD-075",
       "phase": "9 - Android application (later)",
       "title": "Prove the Android target and native adapter boundaries",
@@ -2884,7 +3642,8 @@
       "dependsOn": [
         "JWD-051",
         "JWD-059",
-        "JWD-072"
+        "JWD-072",
+        "JWD-113"
       ],
       "requirements": [
         "LFR-006",
@@ -3064,6 +3823,35 @@
       "surface": "Android: installed candidate scenario walkthrough"
     },
     {
+      "id": "JWD-114",
+      "phase": "10 - iOS application (later)",
+      "title": "Design iOS deployment and platform interaction differences",
+      "release": "LATER",
+      "kind": "docs",
+      "dependsOn": [
+        "JWD-051",
+        "JWD-110"
+      ],
+      "requirements": [
+        "LFR-007",
+        "NFR-009"
+      ],
+      "deliverable": "Later ios-design.md: iOS deployment and platform-specific lifecycle/secure-store/unlock/file/provider/backup interaction diagrams before JWD-081.",
+      "acceptance": [
+        "Reuse portable core/provider/domain identities while replacing Windows adapters; show suspension/termination, timer recovery, secure storage, verification and user-selected files/backup paths.",
+        "Keep background execution, entitlements, target devices and distribution evidence open until the iOS spike; no assumed tray or unverified App Store capability.",
+        "Trace LFR-007 to JWD-081 through JWD-086 and record owner-selected iOS scope; no Windows prerequisite on this task."
+      ],
+      "verification": [
+        "Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.",
+        "Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.",
+        "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
+      ],
+      "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
+      "status": "TODO",
+      "surface": "Documentation: docs/diagrams/README.md -> Design iOS deployment and platform interaction differences"
+    },
+    {
       "id": "JWD-081",
       "phase": "10 - iOS application (later)",
       "title": "Prove the iOS target and native adapter boundaries",
@@ -3072,7 +3860,8 @@
       "dependsOn": [
         "JWD-051",
         "JWD-059",
-        "JWD-072"
+        "JWD-072",
+        "JWD-114"
       ],
       "requirements": [
         "LFR-007",
@@ -3253,6 +4042,6 @@
     }
   ],
   "planningMode": "brownfield",
-  "revision": "2026-12-23-critique-decisions",
-  "taskPrefixNote": "JWD is the inherited stable namespace. Retain task IDs and original requirement text; FR-036 is retired explicitly. Use dependency/file order."
+  "revision": "2026-12-24-diagram-design-plan",
+  "taskPrefixNote": "JWD is the inherited stable namespace. Retain historical task IDs, statuses and requirement text; use dependency/file order. Diagram tasks JWD-093 through JWD-114 are planning deliverables, not completed diagrams."
 }

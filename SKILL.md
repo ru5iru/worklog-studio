@@ -21,7 +21,7 @@ Use the agreed existing integration branch, tracker and documented checker comma
 
 ## Worklog Studio boundaries
 
-All authoritative validation, provider networking, mutation decisions, timer state, date ranges, aggregation, persistence and export content run in Rust. The planned React + TypeScript webview may format prepared values, collect input and invoke narrow commands; JWD-087 owns the actual conversion. Never add direct frontend HTTP, localStorage credentials, raw SQL, arbitrary filesystem or shell commands. Use the reference specification, not the old repository as a runtime dependency. Product work is gated by native readiness JWD-001/JWD-005. The offline milestone JWD-090 precedes Jira tasks. JWD-073 is a public-release applicability check, not a product-development dependency. Rust dependency checks cannot be substituted with a passing browser preview. The first task is JWD-001.
+All authoritative validation, provider networking, mutation decisions, timer state, date ranges, aggregation, persistence and export content run in Rust. The planned React + TypeScript webview may format prepared values, collect input and invoke narrow commands; JWD-087 owns the actual conversion. Never add direct frontend HTTP, localStorage credentials, raw SQL, arbitrary filesystem or shell commands. Use the reference specification, not the old repository as a runtime dependency. Product work is gated by native readiness JWD-001/JWD-005. The offline milestone JWD-090 precedes Jira tasks. JWD-073 is a public-release applicability check, not a product-development dependency. Rust dependency checks cannot be substituted with a passing browser preview. The first eligible documentation task is JWD-093. Read docs/DIAGRAM_PLAN.md; JWD-111 accepts the target diagram baseline before product modeling, while JWD-001 native feasibility has no diagram prerequisite.
 
 ## Git identity
 
@@ -41,6 +41,10 @@ Read docs/REQUIREMENTS_BRIEF.md, DATA_MODEL.md, PROVIDER_API.md, BACKUP_RECOVERY
 - Default encrypted backups Daily and three successful automatic copies; expose frequency/retention including Never. Manual export stays available. Restore holds provider-bound drafts for reconciliation.
 - Keep token mode initially; JWD-073 independently assesses standalone desktop applicability before public release without invented approval/prohibition or silent OAuth/helper substitution.
 - Android/iOS remain later. Use portable core/OS adapters and real native evidence.
-- Historical IDs/text/evidence stay intact. FR-036 is retired. New task IDs exceed JWD-092; file/dependency order is authoritative.
+- Historical IDs/text/evidence stay intact. FR-036 is retired. New task IDs exceed JWD-114; file/dependency order is authoritative.
 
 Validate with python tools/check_repository.py . --brownfield. For this revision compare against docs/history/2026-12-23-pre-critique-TASKS.json; the original-name snapshot requires the explicit --allow-project-rename flag. No roadmap task was completed by planning.
+
+## Diagram contract
+
+Read docs/DIAGRAM_PLAN.md and relevant diagram groups before dependent work. Keep proposed/reviewed/implementation-verified views distinct. Update affected editable sources, SVG, catalog and requirement/consumer mappings in the same task, recording them under Documents affected. JWD-093 owns local authoring/render checks, JWD-111 baseline consistency and JWD-112 pre-candidate reconciliation; real phase/installer walkthroughs update observed evidence. Later Android/iOS diagram work is JWD-113/JWD-114. Native/feature checks remain required for native/feature acceptance, not invented for a documentation-only task.

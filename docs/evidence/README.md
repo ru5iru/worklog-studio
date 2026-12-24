@@ -9,3 +9,5 @@
 Requirements-revision evidence: [REQUIREMENTS_REVISION_VERIFICATION.md](REQUIREMENTS_REVISION_VERIFICATION.md). No roadmap task is completed by that planning record.
 
 Current critique-decision revision: [CRITIQUE_REVISION_VERIFICATION.md](CRITIQUE_REVISION_VERIFICATION.md). Earlier evidence remains unchanged and describes its own historical branch/remote state. No planning record completes a roadmap task.
+
+Current diagram-planning revision: [DIAGRAM_PLANNING_VERIFICATION.md](DIAGRAM_PLANNING_VERIFICATION.md). The diagram inventory/backlog is planned; no diagram or product task is completed by this record.

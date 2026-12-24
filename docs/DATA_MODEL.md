@@ -76,3 +76,7 @@ SQLite deletion normally makes pages reusable and need not immediately shrink th
 Logical content cleanup is not forensic erasure of WAL/free pages/OS remnants. Earlier encrypted backups may retain formerly unpublished content until their retention rotates; manual exports remain user controlled. Never promise that a local backup can undo a remote publication.
 
 See [backup/recovery](BACKUP_RECOVERY.md), [IPC](INTERFACE_CONTRACTS.md) and [provider API](PROVIDER_API.md).
+
+## Planned data diagrams
+
+[Diagram groups](DIAGRAM_PLAN.md) G04-G07 separate the domain class model, conceptual EER, normalized logical ERD and proposed SQLite physical ERD (JWD-097 through JWD-100). G09 supplies lifecycle/transaction states. Remote history stays visibly outside SQL; surviving receipt IDs are values rather than dangling draft foreign keys. JWD-007 must reconcile physical columns/constraints/indexes with actual migration DDL and synthetic schema inspection. Proposed diagrams do not establish an implemented schema.
