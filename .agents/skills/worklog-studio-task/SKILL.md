@@ -21,7 +21,7 @@ Use the agreed existing integration branch, tracker and documented checker comma
 
 ## Worklog Studio boundaries
 
-All authoritative validation, provider networking, mutation decisions, timer state, date ranges, aggregation, persistence and export content run in Rust. The planned React + TypeScript webview may format prepared values, collect input and invoke narrow commands; JWD-087 owns the actual conversion. Never add direct frontend HTTP, localStorage credentials, raw SQL, arbitrary filesystem or shell commands. Use the reference specification, not the old repository as a runtime dependency. Product work is gated by native readiness JWD-001/JWD-005. The offline milestone JWD-090 precedes Jira tasks. JWD-073 is a public-release applicability check, not a product-development dependency. Rust dependency checks cannot be substituted with a passing browser preview. The first eligible documentation task is JWD-115; read docs/SSDLC_PLAN.md for security criteria and lifecycle task gates. Read docs/DIAGRAM_PLAN.md; JWD-111 accepts the target diagram baseline before product modeling, while JWD-001 native feasibility has no diagram prerequisite.
+All authoritative validation, provider networking, mutation decisions, timer state, date ranges, aggregation, persistence and export content run in Rust. The planned React + TypeScript webview may format prepared values, collect input and invoke narrow commands; JWD-087 owns the actual conversion. Never add direct frontend HTTP, localStorage credentials, raw SQL, arbitrary filesystem or shell commands. Use the reference specification, not the old repository as a runtime dependency. Product work is gated by native readiness JWD-001/JWD-005. The offline milestone JWD-090 precedes Jira tasks. JWD-073 is a public-release applicability check, not a product-development dependency. Rust dependency checks cannot be substituted with a passing browser preview. JWD-115 defines docs/SECURITY_REQUIREMENTS.md; read it with docs/SSDLC_PLAN.md for security criteria and lifecycle gates, and select the next task from accepted canonical state. Read docs/DIAGRAM_PLAN.md; JWD-111 accepts the target diagram baseline before product modeling, while JWD-001 native feasibility has no diagram prerequisite.
 
 ## Git identity
 
@@ -43,7 +43,7 @@ Read docs/REQUIREMENTS_BRIEF.md, DATA_MODEL.md, PROVIDER_API.md, BACKUP_RECOVERY
 - Android/iOS remain later. Use portable core/OS adapters and real native evidence.
 - Historical IDs/text/evidence stay intact. FR-036 is retired. New task IDs exceed JWD-125; file/dependency order is authoritative.
 
-Validate with python tools/check_repository.py . --brownfield. For this revision compare against docs/history/2026-12-23-pre-critique-TASKS.json; the original-name snapshot requires the explicit --allow-project-rename flag. No roadmap task was completed by planning.
+Validate with python tools/check_repository.py . --brownfield. For a planning-only revision, compare against its actual pre-change tracker with --previous-plan; the original-name snapshot also requires --allow-project-rename. Do not use planning-only history comparison during task execution, where status advancement is legitimate. No roadmap task was completed by the historical planning revisions.
 
 ## Diagram contract
 

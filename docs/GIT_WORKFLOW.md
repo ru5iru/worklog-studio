@@ -1,6 +1,6 @@
 # Git workflow
 
-The SSDLC input is 2040a62 on pushed docs/plan-design-diagrams; local main remains 87cf482. The current docs/plan-ssdlc branch is stacked on that diagram revision. Neither pending revision is claimed integrated into main, and no commit/push/merge or remote setting change is performed by this update. Local tracking references do not prove live hosted protections or CI results.
+The owner integrated the diagram and SSDLC planning revisions into main at c66c6c4 before starting JWD-115 on task/jwd-115-security-requirements. The task candidate remains separate from accepted main until owner-authorized integration. Existing local/tracking history does not prove hosted protections or a new CI result. A task start does not grant ongoing commit/push/merge authorization.
 
 ## Branch and review
 

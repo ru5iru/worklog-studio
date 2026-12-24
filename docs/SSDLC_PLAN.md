@@ -1,18 +1,18 @@
 # Secure software development lifecycle plan
 
-Date: 2026-12-24. The owner approved adding the eleven SSDLC tasks proposed after the roadmap review. This document plans their execution; security tooling, controls, disclosure channels and response drills are not implemented by this revision.
+Date: 2026-12-24. The owner approved adding the eleven SSDLC tasks proposed after the roadmap review. This document plans their execution; security tooling, product controls, disclosure channels and response drills are not implemented by planning or by the JWD-115 requirements document. See [the security requirements](SECURITY_REQUIREMENTS.md) and [candidate evidence](evidence/JWD-115.md) for the first execution output and its pending owner review.
 
 ## Scope and baseline
 
 Worklog Studio is a personal desktop application with device-local data, direct optional Jira access and manual downloads. Apply security requirements, design review, engineering protections, verification, release evidence and maintenance to that model. Preserve the existing offline-first milestone, individually confirmed publication, minimal receipts, memory-only history, Needs checking recovery and encrypted backups. No application telemetry, hosted authentication helper, automatic updater, paid security service or new product workflow is introduced.
 
-The planning input is commit 2040a62 on the pushed docs/plan-design-diagrams branch. Local main remains at 87cf482. This SSDLC revision is stacked on that diagram revision in docs/plan-ssdlc; neither the branch name nor this document proves integration into main. Both revisions require owner integration before dependent task execution.
+Historical planning input was commit 2040a62 on docs/plan-design-diagrams, stacked in docs/plan-ssdlc while main was 87cf482. The owner subsequently integrated both revisions into main at c66c6c4 before JWD-115 began. New task candidates still require their own owner integration before satisfying dependencies; consult TASKS.json and each task record.
 
 Use NIST SSDF 1.1 as a reference baseline and the relevant OWASP SAMM practices for project-specific planning. The task mapping below is an adaptation, not a certification or a claim that every framework practice is implemented. Existing security requirements and tasks remain in force.
 
 ## Added tasks and evidence
 
-All eleven tasks start TODO, are MVP readiness work and retain JWD-115 through JWD-125 as proposed to the owner. Setup completion means an operating practice has been established and exercised; it does not close future vulnerability or maintenance work.
+All eleven tasks were introduced TODO, are MVP readiness work and retain JWD-115 through JWD-125 as proposed to the owner. Current execution state is canonical in TASKS.json. Setup completion means an operating practice has been established and exercised; it does not close future vulnerability or maintenance work.
 
 | Task | Deliverable / first verification | Placement and consumers | Reference areas |
 | --- | --- | --- | --- |
@@ -28,11 +28,11 @@ All eleven tasks start TODO, are MVP readiness work and retain JWD-115 through J
 | JWD-124 — vulnerability triage/remediation | docs/VULNERABILITY_MANAGEMENT.md and issue/evidence conventions: severity with project context, affected releases, owner, fix/response targets, deadlines, expiring exceptions, root-cause analysis, regression verification and advisory/release linkage. Walk synthetic findings through the workflow. | Phase 0 after security requirements, before scan output is relied upon; continuous after release. Actual response targets and maintenance cadence require owner approval in the task. | SSDF RV.2/RV.3; SAMM Defect Management |
 | JWD-125 — incident and emergency patch rehearsal | docs/INCIDENT_RESPONSE.md and a recorded local tabletop/patch rehearsal for a synthetic credential exposure or compromised release. Exercise containment decisions, replacement artifact verification, safe manual upgrade/recovery and draft communications. | Phase 7 after disclosure/triage and candidate provenance, before JWD-050. No public posting, vendor contact, real credential revocation or download withdrawal is authorized by the rehearsal. | SSDF RV.2/RV.3/PO.2; SAMM Incident Management |
 
-The filenames above are future task outputs, not claims that policies/channels or tooling exist now. This planning revision creates only this plan, revised tracker/docs and verification/history records.
+The filenames above identify task outputs. JWD-115 now supplies a candidate security requirements document; the remaining policy/channel/tool/runtime outputs are still future work. The historical planning revision itself created only this plan, revised tracker/docs and verification/history records.
 
 ## Dependency and phase integration
 
-1. JWD-115 is first eligible after integration. It informs G02/G08 design and JWD-116; JWD-124 supplies finding/exception rules before scanning is accepted. Keep the existing eleven phase numbers and their real walkthrough endings.
+1. JWD-115 establishes the [security requirements](SECURITY_REQUIREMENTS.md) before dependent work. It informs G02/G08 design and JWD-116; JWD-124 supplies finding/exception rules before scanning is accepted. Keep the existing eleven phase numbers and their real walkthrough endings.
 2. JWD-111 requires the threat model and its mitigation decisions. Unresolved material risks are dispositioned under approved security criteria; a nice-looking diagram cannot approve them. Product modeling JWD-058 retains its existing native and design prerequisites.
 3. JWD-001 still has no prerequisites and owns actual toolchain/Cargo.lock feasibility. JWD-120 uses that real lockfile and gates JWD-002 feature expansion. JWD-073 retains zero prerequisites and stays a public-release applicability assessment; SSDLC does not invent provider approval or an OAuth/helper requirement.
 4. JWD-119 follows actual Rust/React setup rather than pretending to analyze absent code. JWD-089 requires it before further workspace features. JWD-121 uses the initial real local boundary, and JWD-090 requires its initial security evidence before Jira expansion.

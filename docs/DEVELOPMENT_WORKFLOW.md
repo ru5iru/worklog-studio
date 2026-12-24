@@ -31,25 +31,25 @@ An owner may authorize a consecutive same-phase batch. Each task still gets its 
 
 ## Planning revisions and milestone order
 
-The critique revision preserved the original 86 IDs and added JWD-087 through JWD-092. The diagram revision preserves all 92 prior task IDs/statuses and adds JWD-093 through JWD-114. The SSDLC revision preserves those 114 IDs/statuses and adds JWD-115 through JWD-125. There are 125 TODO tasks: 105 MVP in phases 0-7 and 20 later in phases 8-10. FR-036 is retired explicitly; original requirement text/releases remain.
+The critique revision preserved the original 86 IDs and added JWD-087 through JWD-092. The diagram revision preserves all 92 prior task IDs/statuses and adds JWD-093 through JWD-114. The SSDLC revision preserves those 114 IDs/statuses and adds JWD-115 through JWD-125. The planning revision introduced 125 TODO tasks: 105 MVP in phases 0-7 and 20 later in phases 8-10. Current execution state is in TASKS.json; JWD-115 is the first security-documentation candidate. FR-036 is retired explicitly; original requirement text/releases remain.
 
 JWD-001/005 own real native/backup readiness. Phase 1 implements React (JWD-087), single-instance startup before storage (JWD-089), durable local work and saved list/daily total; JWD-090 accepts that offline milestone. Jira contract/transport/publication follow. JWD-066 supplies transient worklog reads before JWD-065; JWD-091/092 guided recovery precedes JWD-015.
 
 JWD-073 has no native prerequisite and assesses standalone desktop authentication applicability before public release. It is not an ancestor of offline/product tasks; do not silently invent approval or substitute OAuth/hosting. Native technical acceptance remains mandatory.
 
-History comparison for this revision:
+The historical SSDLC planning-only comparison was:
 
 ~~~powershell
 python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-24-pre-ssdlc-TASKS.json
 ~~~
 
-The older initial-name snapshot still uses --allow-project-rename. Neither allowance permits changing historical descriptions, removing IDs, advancing TODO status during planning, or bypassing owner integration.
+During task execution use `python tools/check_repository.py . --brownfield` without `--previous-plan`: the latter intentionally rejects task status advancement because it validates planning-only changes. The older initial-name snapshot also needs --allow-project-rename for a planning comparison. Neither allowance permits changing historical descriptions, removing IDs, advancing TODO status during planning, or bypassing owner integration.
 
-Read the active storage/publication contracts: drafts/active unresolved content plus minimal receipts, temporary history and per-entry confirmations. The docs revision does not implement React, install new dependencies or complete a product task. Owner acceptance of this planning branch precedes task implementation.
+Read the active storage/publication contracts: drafts/active unresolved content plus minimal receipts, temporary history and per-entry confirmations. The historical docs revision did not implement React, install dependencies or complete a product task. Its accepted planning input is now c66c6c4; each subsequent task candidate still needs its own owner review/integration.
 
 ## Diagram task order and maintenance
 
-Read [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md). After owner integration, JWD-115 is first eligible; JWD-093 owns authoring; JWD-094 through JWD-110 create the planned Windows views and JWD-111 reviews their semantic consistency before JWD-058. Native feasibility JWD-001 has no diagram prerequisite, and JWD-073 remains independent release research. Documentation tasks exercise their real rendered index; they do not fabricate native acceptance. Each implementation updates affected diagram sources/renders/catalog and lists them in Documents affected. Phase walkthroughs and JWD-112/049/050/051 reconcile actual behavior and release artifacts.
+Read [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md). JWD-115 establishes the [security requirements](SECURITY_REQUIREMENTS.md); accepted canonical state determines the next eligible task; JWD-093 owns authoring; JWD-094 through JWD-110 create the planned Windows views and JWD-111 reviews their semantic consistency before JWD-058. Native feasibility JWD-001 has no diagram prerequisite, and JWD-073 remains independent release research. Documentation tasks exercise their real rendered index; they do not fabricate native acceptance. Each implementation updates affected diagram sources/renders/catalog and lists them in Documents affected. Phase walkthroughs and JWD-112/049/050/051 reconcile actual behavior and release artifacts.
 
 ## SSDLC gates and continuing work
 

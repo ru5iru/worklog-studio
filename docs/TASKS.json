@@ -402,7 +402,7 @@
         "Run bun run check and the brownfield repository checker; record review limitations in the task learning record."
       ],
       "gate": "Owner accepts security/release criteria and unresolved policy details before dependent work; no new hosted service, license or external action is implied.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Documentation: docs/SECURITY_REQUIREMENTS.md -> control/evidence matrix"
     },
     {

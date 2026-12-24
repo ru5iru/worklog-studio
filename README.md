@@ -27,11 +27,11 @@ See [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [pro
 
 ## Plan and workflow
 
-The [canonical tracker](docs/TASKS.json) has **125 TODO tasks: 105 MVP across phases 0-7 and 20 later across phases 8-10**. IDs/history are stable; use dependency/file order. The [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated, not a second status source.
+The [canonical tracker](docs/TASKS.json) has **125 tasks: 105 MVP across phases 0-7 and 20 later across phases 8-10**. Current task state and [task evidence](docs/evidence/README.md) distinguish local candidates from accepted integration. IDs/history are stable; use dependency/file order. The [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated, not a second status source.
 
 The [change inventory](docs/REPLANNING_CHANGES.md), [decision ledger](docs/DECISIONS.md), [reference parity](docs/REFERENCE_PARITY.md) and [critique verification](docs/evidence/CRITIQUE_REVISION_VERIFICATION.md) explain the planning history. The [diagram plan](docs/DIAGRAM_PLAN.md) and [diagram-planning verification](docs/evidence/DIAGRAM_PLANNING_VERIFICATION.md) cover that design revision. The current [SSDLC plan](docs/SSDLC_PLAN.md) and [verification](docs/evidence/SSDLC_PLANNING_VERIFICATION.md) cover lifecycle additions. Prior planning snapshots/evidence remain historical. No product task was completed.
 
-After owner integration of the stacked diagram/SSDLC planning revisions, execute only **JWD-115** using [the task skill](SKILL.md). It defines security requirements and acceptance rules; JWD-093 then establishes the local diagram workflow; [the diagram plan](docs/DIAGRAM_PLAN.md) defines the complete view inventory, creation tasks and review gates. JWD-111 reviews the design baseline before product modeling; JWD-112 reconciles implemented diagrams before the release candidate. Native feasibility has no diagram prerequisite. JWD-001 proves native prerequisites, generates a real Cargo.lock and activates working locked native checks. JWD-005 is native/backup readiness; JWD-090 accepts the first offline milestone; Jira work follows. JWD-073 does not block those development tasks.
+The diagram and SSDLC planning revisions are integrated in main at c66c6c4. JWD-115 defines the [security requirements and acceptance rules](docs/SECURITY_REQUIREMENTS.md); its [candidate evidence](docs/evidence/JWD-115.md) records local checks and pending owner review. After accepted integration, use canonical dependency/file order for the next task (JWD-117); do not start it automatically. JWD-093 owns diagram authoring, JWD-111 reviews the design baseline before product modeling, and JWD-112 reconciles implemented diagrams before release. JWD-001 independently owns native readiness and a real Cargo.lock. JWD-090 accepts the first offline milestone before Jira work; JWD-073 remains independent public-release research.
 
 ## Setup and checks
 
@@ -41,11 +41,10 @@ Frontend/docs tooling: Bun 1.4.4, Node 22.12+ and Python 3.11+. Python/Node/Bun 
 bun install --frozen-lockfile --ignore-scripts
 bun run check
 python tools/check_repository.py . --brownfield
-python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-24-pre-ssdlc-TASKS.json
 python tools/check_environment.py --native
 ~~~
 
-The initial pre-rename comparison instead uses docs/history/2026-12-23-initial-TASKS.json with --allow-project-rename. History validation is structural, not proof of actual product correctness.
+The initial pre-rename comparison instead uses docs/history/2026-12-23-initial-TASKS.json with --allow-project-rename. History validation is structural, not proof of actual product correctness. `--previous-plan` is for planning-only revisions; omit it during task execution because legitimate task status progression is not a planning change.
 
 Rust/Cargo/MSVC readiness and Cargo.lock were unavailable at the inspected baseline; native compilation is not claimed. JWD-001 must verify actual Windows prerequisites and native execution. Never hand-author a resolved Cargo.lock or infer WebView2 readiness from a directory.
 

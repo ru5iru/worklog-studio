@@ -4,7 +4,7 @@
 
 The only product-adjacent tests are seven bootstrap IPC contract tests; no worklog/provider/backup implementation or native runtime acceptance exists. bun run check runs plan/project/roadmap checks, Python tooling tests, IPC tests and strict TypeScript/Vite build. React conversion and native checks remain future tasks.
 
-Use python tools/check_repository.py . --brownfield with --previous-plan docs/history/2026-12-24-pre-ssdlc-TASKS.json for the current revision. The initial pre-rename snapshot instead needs --allow-project-rename. See [actual revision evidence](evidence/SSDLC_PLANNING_VERIFICATION.md); structural validation does not establish application correctness.
+Use `python tools/check_repository.py . --brownfield` during task execution. `--previous-plan` is specifically for planning-only revisions and deliberately rejects status advancement; the historical SSDLC comparison used docs/history/2026-12-24-pre-ssdlc-TASKS.json, while the initial pre-rename comparison additionally needs --allow-project-rename. See [historical planning evidence](evidence/SSDLC_PLANNING_VERIFICATION.md) and current task records; structural validation does not establish application correctness.
 
 ## Required verification
 
@@ -52,3 +52,7 @@ JWD-090 accepts offline save/list/daily-total/restart and initial measurements. 
 ## SSDLC verification
 
 [SSDLC_PLAN.md](SSDLC_PLAN.md) separates planned controls from setup, per-change, release and maintenance evidence. JWD-118/119/120 must demonstrate meaningful positive/negative/tool-failure cases and visible stale/unsupported coverage. JWD-121 begins with real implemented native/local/lock/input boundaries before JWD-090; Jira transport/publication/read, note files, backups/restore and erase extend the actual corpus when those features appear. Use bounded synthetic fuzz/property input exploration of application-owned parsing/authorization; do not test cryptographic hardness or claim unavailable features tested. JWD-122 checks exact SBOM/provenance/artifact identity; JWD-125 rehearses local response/manual upgrade without publishing. JWD-047/050/051 consolidate the threat, test, finding/exception and support evidence. No security scanner or framework label proves absence of vulnerabilities.
+
+## Security requirement decisions
+
+[SECURITY_REQUIREMENTS.md](SECURITY_REQUIREMENTS.md) maps active MVP requirements to controls, implementing tasks and evidence. Its W01-W12 cases are synthetic policy walkthroughs recorded in [JWD-115](evidence/JWD-115.md), not runtime security tests. Later tasks supply actual positive/negative native evidence, and JWD-124 establishes owner-approved operational finding targets/cadence. Local document acceptance does not approve the proposed policy or satisfy dependent integration gates.
