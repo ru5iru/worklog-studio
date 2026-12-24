@@ -1,0 +1,27 @@
+@startuml synthetic-sequence
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title Synthetic Tooling Example (TOOL-03A): UML Sequence\nNOT Worklog Studio Application Design
+
+actor User
+participant "UI Shell" as UI
+participant "Core Service" as Core
+database "Local Store" as Store
+
+User -> UI : Submit local entry
+UI -> Core : save_entry(dto)
+activate Core
+Core -> Core : validate_bounds(dto)
+alt valid input
+  Core -> Store : BEGIN + INSERT + COMMIT
+  Store --> Core : saved_id
+  Core --> UI : Ok(saved_id)
+  UI --> User : Show saved row
+else invalid input
+  Core --> UI : Err(ValidationError)
+  UI --> User : Preserve draft and show error
+end
+deactivate Core
+@enduml

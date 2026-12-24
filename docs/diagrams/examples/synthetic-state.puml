@@ -1,0 +1,16 @@
+@startuml synthetic-state
+!pragma layout smetana
+skinparam shadowing false
+
+title Synthetic Tooling Example (TOOL-03B): UML State Machine\nNOT Worklog Studio Application Design
+
+[*] --> Draft : create_local
+Draft --> PendingReview : stage_change
+PendingReview --> Sending : confirm_exact [revision matches]
+PendingReview --> Draft : cancel_or_edit
+Sending --> Confirmed : remote_ack [atomic cleanup]
+Sending --> NeedsChecking : timeout_or_drop [unknown outcome]
+NeedsChecking --> Confirmed : reconcile_match
+NeedsChecking --> PendingReview : return_to_review
+Confirmed --> [*]
+@enduml

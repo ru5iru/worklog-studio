@@ -519,7 +519,7 @@
         "Run bun run check and python tools/check_repository.py . --brownfield; open the index/SVG examples and record visual inspection."
       ],
       "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Documentation: docs/diagrams/README.md -> Establish diagram conventions, catalog and local rendering"
     },
     {

@@ -68,3 +68,7 @@ JWD-090 accepts offline save/list/daily-total/restart and initial measurements. 
 ## Secret detection verification
 
 `bun run check:secrets` runs the pinned Gitleaks v8.30.1 per-change check (`HEAD`, staged, and non-gitignored working-tree changes) inside `bun run check` and hosted CI; `bun run check:secrets:baseline` runs the full-history and tracked-tree baseline. `bun run test:tools` includes [tools/test_secrets.py](../tools/test_secrets.py), exercising ephemeral synthetic positive detection with verified redaction, reviewed benign pass, scoped suppression, Git working-tree/commit detection, and visible exit-code-2 failures on malformed config, tampered binary SHA-256, or missing cache without downloads. See [SECRET_DETECTION.md](SECRET_DETECTION.md) and [JWD-118](evidence/JWD-118.md).
+
+## Diagram authoring verification
+
+`bun run check:diagrams` validates [catalog.json](diagrams/catalog.json) schema, requirement/task/ADR traceability, forbidden remote includes/scripts, and SVG source-hash freshness inside `bun run check` and hosted CI; `bun run diagrams:render` renders authored PlantUML/Mermaid sources locally to SVG. `bun run test:tools` includes [tools/test_diagrams.py](../tools/test_diagrams.py), testing valid catalogs alongside missing source, missing SVG, stale render, broken catalog references, forbidden remote `!include`, and invalid PlantUML/Mermaid syntax failures. See [docs/diagrams/README.md](diagrams/README.md) and [JWD-093](evidence/JWD-093.md).

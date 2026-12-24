@@ -79,3 +79,7 @@ The notation choices use the [OMG UML 2.5.1 specification](https://www.omg.org/s
 ## SSDLC integration
 
 The approved [SSDLC plan](SSDLC_PLAN.md) makes JWD-115 security requirements inputs to use cases/trust flows. JWD-116 uses G08 plus the related models to record threats, mitigation/test ownership and residual decisions; it precedes JWD-111. A DFD is an input to threat assessment, not the complete threat model. Keep required security acceptance visible in affected diagrams and reconcile it with JWD-047/JWD-112/050 evidence. Native feasibility JWD-001 and release authentication research JWD-073 retain zero prerequisites.
+
+## JWD-093 authoring workflow execution
+
+JWD-093 established [docs/diagrams/README.md](diagrams/README.md), [catalog.json](diagrams/catalog.json), [COVERAGE_MATRIX.md](diagrams/COVERAGE_MATRIX.md), pinned local renderers in [tools/diagram-renderers.json](../tools/diagram-renderers.json) (PlantUML MIT `1.2026.10` with Smetana layout and Mermaid `13.0.0` via local headless Edge/Chrome), [tools/check_diagrams.py](../tools/check_diagrams.py), [tools/test_diagrams.py](../tools/test_diagrams.py), and five synthetic [tooling verification examples](diagrams/examples/README.md). All Windows product views (`DIAG-G01`–`DIAG-G17`) remain `planned` and mobile views (`DIAG-L01`–`DIAG-L02`) remain `later`; see [JWD-093 evidence](evidence/JWD-093.md).

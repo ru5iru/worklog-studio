@@ -75,3 +75,7 @@ The five free MIT-licensed CI actions are recorded at exact official commits wit
 ## JWD-118 secret detection tool
 
 Gitleaks `v8.30.1` (MIT license, tag commit `83d9cd684c87d95d656c1458ef04895a7f1cbd8e`, published `2026-03-21T02:17:58Z`) is pinned by official archive and executable SHA-256 in [tools/secret-scanner.json](../tools/secret-scanner.json) and invoked locally and in CI via [tools/check_secrets.py](../tools/check_secrets.py). It runs offline against local files and Git objects with zero data sharing, is cached outside Git, is not bundled into the desktop application, and does not change `bun.lock` or product dependencies. See [SECRET_DETECTION.md](SECRET_DETECTION.md).
+
+## JWD-093 local diagram rendering tools
+
+PlantUML MIT `1.2026.10` (MIT license, tag `v1.2026.10`, commit `a00eddaf700c0681a642ddd11c4f95e0ade8cdc9`, pure-Java Smetana layout) and Mermaid `13.0.0` (MIT license, official npm tarball `mermaid-13.0.0.tgz` / `dist/mermaid.min.js`, rendered locally via system Edge/Chrome headless with `securityLevel: 'strict'`) are pinned by SHA-256 in [tools/diagram-renderers.json](../tools/diagram-renderers.json) and invoked via [tools/check_diagrams.py](../tools/check_diagrams.py). Both are cached outside Git, run locally with zero data sharing/uploads, are not bundled into the desktop application, and do not modify `bun.lock` or product dependencies. See [docs/diagrams/README.md](diagrams/README.md).

@@ -1,0 +1,31 @@
+@startchen synthetic-chen-eer
+!pragma layout smetana
+title Synthetic Tooling Example (TOOL-02): Chen / EER Notation\nNOT Worklog Studio Application Design
+
+entity ITEM {
+  item_id <<key>>
+  title
+  duration_sec
+}
+
+entity TAG {
+  tag_id <<key>>
+  label
+}
+
+relationship TAGGED {
+}
+
+ITEM -N- TAGGED
+TAG -N- TAGGED
+
+entity LOCAL_ITEM {
+  local_note
+}
+
+entity REMOTE_ITEM {
+  remote_ref
+}
+
+ITEM ->- d { LOCAL_ITEM, REMOTE_ITEM }
+@endchen
