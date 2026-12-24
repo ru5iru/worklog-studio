@@ -1,6 +1,6 @@
 # Secure software development lifecycle plan
 
-Date: 2026-12-24. The owner approved adding the eleven SSDLC tasks proposed after the roadmap review. This document plans their execution; security tooling, product controls, disclosure channels and response drills are not implemented by planning or by the JWD-115 requirements document. See [the security requirements](SECURITY_REQUIREMENTS.md) and [candidate evidence](evidence/JWD-115.md) for the first execution output and its pending owner review.
+Date: 2026-12-24. The owner approved adding the eleven SSDLC tasks proposed after the roadmap review. This document plans their execution; security tooling, product controls, disclosure channels and response drills are not implemented by planning or by the JWD-115 requirements document. See [the security requirements](SECURITY_REQUIREMENTS.md) and [accepted JWD-115 evidence](evidence/JWD-115.md) for the first execution output, integrated at c7cd13f. Current execution state remains canonical in TASKS.json.
 
 ## Scope and baseline
 
@@ -74,4 +74,4 @@ References checked during the 2026-12-24 SSDLC review: [NIST SSDF 1.1](https://c
 
 ## JWD-117 engineering execution
 
-JWD-115 is accepted on main at c7cd13f. The [JWD-117 candidate](ENGINEERING_SECURITY.md) implements immutable-action/read-only workflow boundaries and engineering guard tests. Live inspection found private main unprotected and protection/ruleset APIs unavailable without an upgrade/visibility change. [ADR-0009](adr/0009-free-integration-gate.md) proposes a scoped expiring free process, requiring explicit owner approval before task acceptance/integration. No hosted administration, paid feature, signing credential, native result or vulnerability scanner is claimed by this work. Current acceptance is recorded in TASKS.json and [JWD-117 evidence](evidence/JWD-117.md).
+JWD-115 is accepted on main at c7cd13f. The [JWD-117 controls](ENGINEERING_SECURITY.md) implement immutable-action/read-only workflow boundaries and engineering guard tests. Live inspection found private main unprotected and protection/ruleset APIs unavailable without an upgrade/visibility change. The owner explicitly accepted [ADR-0009](adr/0009-free-integration-gate.md)'s scoped free process and administrator-bypass limit on 2026-12-24, including review due 2027-01-17 and expiry 2027-01-24. Exact-candidate checks remain mandatory for every authorized integration. No hosted administration, paid feature, signing credential, native result or vulnerability scanner is claimed by this work. Current acceptance is recorded in TASKS.json and [JWD-117 evidence](evidence/JWD-117.md).

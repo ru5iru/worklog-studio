@@ -1,6 +1,6 @@
 # Git workflow
 
-Accepted input for JWD-117 is main at c7cd13f, including owner-integrated JWD-115. The owner authorized JWD-117 execution, commit, push and merge. Its explicit task gate still requires a separate decision on the unavailable private-repository protection capability and proposed free alternative. Never interpret task/Git permission as silently approving that alternative or changing hosted settings. Historical task evidence retains its capture-time state.
+Accepted input for JWD-117 is main at c7cd13f, including owner-integrated JWD-115. The owner authorized JWD-117 execution, commit, push and merge, then explicitly approved ADR-0009's scoped free alternative and dates on 2026-12-24. This separate decision addresses the unavailable private-repository protection capability; it does not authorize changing hosted settings. Historical task evidence retains its capture-time state.
 
 ## Branch and review
 
@@ -28,4 +28,4 @@ Rollback accepted work with a reviewed revert/corrective task. Consider database
 
 ## Scoped free integration alternative
 
-Read [ENGINEERING_SECURITY.md](ENGINEERING_SECURITY.md), [ADR-0009](adr/0009-free-integration-gate.md) and .github/integration-policy.json. The alternative is proposed until the owner explicitly accepts it. It does not enforce remote branch protection. Once approved and within scope/dates, run `python tools/check_integration.py --candidate <full-sha> --base <full-reviewed-main-sha> --task JWD-NNN --github` after pushing the reviewed task branch and before every authorized fast-forward/non-force main update. Missing/expired approval, dirty/wrong refs, changed access/secrets/environments or incomplete/failing exact-candidate CI blocks the operation. The guard performs no merge or push; owner authorization remains separate. Re-review at the recorded due date and before authority/release changes.
+Read [ENGINEERING_SECURITY.md](ENGINEERING_SECURITY.md), [ADR-0009](adr/0009-free-integration-gate.md) and .github/integration-policy.json. The owner approved the alternative on 2026-12-24, with review due 2027-01-17 and expiry 2027-01-24. It does not enforce remote branch protection. While approval is current and within scope, run `python tools/check_integration.py --candidate <full-sha> --base <full-reviewed-main-sha> --task JWD-NNN --github` after pushing the reviewed task branch and before every authorized fast-forward/non-force main update. Missing/expired approval, dirty/wrong refs, changed access/secrets/environments or incomplete/failing exact-candidate CI blocks the operation. The guard performs no merge or push; owner authorization remains separate. Re-review at the recorded due date and before authority/release changes.

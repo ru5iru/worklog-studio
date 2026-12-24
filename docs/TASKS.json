@@ -432,7 +432,7 @@
         "Exercise an untrusted-change scenario without real secrets; run bun run check and the brownfield checker."
       ],
       "gate": "Owner authorizes remote administrative changes separately and accepts any equivalent-control decision; unavailable required protections cannot be silently passed.",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "surface": "Engineering: reviewed workflows and repository protection evidence"
     },
     {

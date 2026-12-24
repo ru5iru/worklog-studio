@@ -1,6 +1,6 @@
 # Engineering and repository security
 
-Date: 2026-12-24. Task: JWD-117. Accepted input: main at c7cd13f, including JWD-115. Apply SEC-17 and the acceptance rules in [SECURITY_REQUIREMENTS.md](SECURITY_REQUIREMENTS.md). This document distinguishes implemented repository controls, read-only remote observations and the proposed alternative that still needs owner approval.
+Date: 2026-12-24. Task: JWD-117. Accepted input: main at c7cd13f, including JWD-115. Apply SEC-17 and the acceptance rules in [SECURITY_REQUIREMENTS.md](SECURITY_REQUIREMENTS.md). This document distinguishes implemented repository controls, read-only remote observations and the scoped free alternative explicitly approved by the owner on 2026-12-24.
 
 ## Actual scope
 
@@ -49,11 +49,11 @@ Read-only authenticated GitHub API observations on 2026-12-24 are retained in [t
 
 This snapshot does not remain current automatically. Recheck on integration and whenever access, credentials, workflow authority or distribution changes. A private repository is not an authentication or secrecy boundary against its own write/admin users.
 
-## Proposed free integration alternative
+## Owner-approved free integration alternative
 
-**Approval: pending.** See [ADR-0009](adr/0009-free-integration-gate.md) and [the policy record](../.github/integration-policy.json). JWD-117 explicitly requires owner-approved equivalent evidence when a required platform capability is unavailable. Do not mark the task DONE or merge it on the assumption that general task/commit permission waived that gate.
+**Approval: explicitly accepted by ru5iru on 2026-12-24.** See [ADR-0009](adr/0009-free-integration-gate.md) and [the policy record](../.github/integration-policy.json). The owner answered yes to the specific approval question identifying the free gate, administrator-bypass risk and review/expiry dates. This satisfies JWD-117's alternative-control decision, separately from task/Git permission. It does not approve remote administration or establish server enforcement.
 
-The concrete proposal is limited to current **single-owner, private, pre-release development**:
+The approved alternative is limited to current **single-owner, private, pre-release development**:
 
 1. The owner reviews the exact diff, workflow/policy changes and task evidence and explicitly authorizes integration. An assistant/check cannot approve itself. No force push, reset, bypass or branch deletion is introduced.
 2. Run `bun run check` and the normal brownfield checker on the candidate; update the complete task record. Commit/push only the authorized task branch.
@@ -61,9 +61,9 @@ The concrete proposal is limited to current **single-owner, private, pre-release
 4. The guard reads live remote main and the baseline workflow's complete bounded run evidence for the exact candidate/repository/workflow path. The latest matching push run must be completed/successful; an older success cannot hide a later failure/pending run. Missing credentials/API/evidence or incomplete results fail visibly. It also rejects changed collaborator scope, added repository secrets/environments and missing/expired alternative approval.
 5. Only with explicit owner authorization and a passing gate, fast-forward main and use a normal non-force push. Verify both remote refs and clean state afterwards. A concurrent remote change makes the normal push fail; fetch/review again rather than forcing it.
 
-Proposed review date: **2027-01-17**; proposed expiry: **2027-01-24**. The executable gate blocks from the review date until the owner renews/replaces the decision. Re-evaluate earlier before adding collaborators, credentials/environments, privileged cache/artifact consumers or release/signing workflows. JWD-124 will establish general finding/exception policy; these proposed dates apply only to this concrete alternative and become effective only if approved.
+Approved review date: **2027-01-17**; expiry: **2027-01-24**. The executable gate blocks from the review date until the owner renews/replaces the decision. Re-evaluate earlier before adding collaborators, credentials/environments, privileged cache/artifact consumers or release/signing workflows. JWD-124 will establish general finding/exception policy; these dates apply only to this concrete alternative.
 
-Residual risk: this is an owner-run process, **not server-enforced branch protection**. An admin can bypass scripts, alter the policy or push directly; no independent reviewer is invented. Upgrading/changing visibility, enforcing hosted settings or changing account controls requires separate explicit authorization. If the owner declines the alternative, retain task IN_PROGRESS/BLOCKED and its implementation branch; do not silently mark acceptance or merge.
+Residual risk: this is an owner-run process, **not server-enforced branch protection**. An admin can bypass scripts, alter the policy or push directly; no independent reviewer is invented. Upgrading/changing visibility, enforcing hosted settings or changing account controls requires separate explicit authorization. If approval is withdrawn, due or out of scope, retain the affected task IN_PROGRESS/BLOCKED and its implementation branch; do not silently mark acceptance or merge.
 
 The integration command reads an existing Git credential using its helper without echo/persistence and sends it only to the fixed GitHub API origin with redirects disabled. It does not write settings, approve reviews, merge, push, publish or contact others. GitHub workflow evidence is not proof of native/app security or independent human approval.
 
