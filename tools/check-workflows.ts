@@ -1,0 +1,115 @@
+/** Narrow, fail-closed policy for the two current read-only CI workflows. */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const manifest = JSON.parse(readFileSync(resolve(root, "tools/ci-actions.json"), "utf8"));
+const profiles: Record<string, { job: string; events: string[]; timeout: number }> = {
+  "baseline-quality.yml": { job: "docs-and-frontend", events: ["push", "pull_request", "workflow_dispatch"], timeout: 20 },
+  "native-readiness.yml": { job: "windows-native-readiness", events: ["workflow_dispatch"], timeout: 45 },
+};
+const inputs: Record<string, Record<string, unknown>> = {
+  "actions/checkout": { "persist-credentials": false, "fetch-depth": 1 },
+  "actions/setup-python": { "python-version": "3.13.14", "check-latest": false },
+  "actions/setup-node": { "node-version": "22.22.1", "check-latest": false, "package-manager-cache": false },
+  "oven-sh/setup-bun": { "bun-version": "1.4.4", "no-cache": true },
+  "dtolnay/rust-toolchain": { toolchain: "1.100.1", components: "rustfmt, clippy" },
+};
+
+function object(value: unknown): value is Record<string, any> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function sameKeys(value: Record<string, unknown>, keys: string[]) {
+  return Object.keys(value).sort().join("|") === [...keys].sort().join("|");
+}
+function sameObject(value: unknown, expected: Record<string, unknown>): boolean {
+  return object(value) && sameKeys(value, Object.keys(expected)) &&
+    Object.entries(expected).every(([key, item]) => value[key] === item);
+}
+function literalValues(value: unknown, seen = new Set<object>(), depth = 0): boolean {
+  if (depth > 20) return false;
+  if (typeof value === "string") return !value.includes("${{");
+  if (value === null || typeof value !== "object") return true;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  return Object.values(value).every(item => literalValues(item, seen, depth + 1));
+}
+
+export function checkWorkflow(name: string, document: unknown): string[] {
+  const errors: string[] = [];
+  const require = (condition: unknown, rule: string) => { if (!condition) errors.push(rule); };
+  const profile = profiles[name];
+  if (!profile || !object(document)) return ["Unreviewed workflow or invalid document"];
+  require(Object.entries(document).every(([key, value]) => key === "concurrency" || literalValues(value)), "Expressions/aliases outside reviewed concurrency need security review");
+  require(sameKeys(document, ["name", "on", "permissions", "concurrency", "defaults", "jobs"]), "Unreviewed workflow-level field");
+  require(sameObject(document.permissions, {}), "Workflow default permissions must deny all");
+  require(typeof document.name === "string" && document.name.length > 0, "Workflow name required");
+  require(object(document.on) && sameKeys(document.on, profile.events) &&
+    Object.values(document.on).every(value => value === null), "Only reviewed unprivileged events, without filters/inputs, are allowed");
+  const expectedGroup = name === "baseline-quality.yml"
+    ? "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}"
+    : "${{ github.workflow }}-${{ github.ref }}";
+  require(sameObject(document.concurrency, { group: expectedGroup, "cancel-in-progress": true }), "Bound workflow concurrency");
+  require(object(document.defaults) && sameKeys(document.defaults, ["run"]) &&
+    sameObject(document.defaults.run, { shell: "pwsh" }), "Explicit PowerShell defaults required");
+  if (!object(document.jobs) || !sameKeys(document.jobs, [profile.job])) return [...errors, "Unreviewed job/reusable workflow"];
+  const job = document.jobs[profile.job];
+  if (!object(job)) return [...errors, "Invalid job"];
+  require(sameKeys(job, ["runs-on", "timeout-minutes", "permissions", "steps"]), "No privileged environment, service, container, secrets or extra job fields");
+  require(job["runs-on"] === "windows-2025", "Use the reviewed ephemeral hosted runner");
+  require(job["timeout-minutes"] === profile.timeout, "Bound job runtime");
+  require(sameObject(job.permissions, { contents: "read" }), "Job token must be contents:read only");
+  if (!Array.isArray(job.steps) || job.steps.length === 0 || job.steps.length > 25) return [...errors, "Bounded step list required"];
+  const seen = new Set<string>();
+  for (const step of job.steps) {
+    if (!object(step)) { errors.push("Invalid step"); continue; }
+    require(Object.keys(step).every(key => ["name", "uses", "with", "run", "shell"].includes(key)), "No step environment, conditional bypass or unreviewed fields");
+    require(("uses" in step) !== ("run" in step), "Each step must be an action or script");
+    if ("uses" in step) {
+      if (typeof step.uses !== "string") { errors.push("Invalid action reference"); continue; }
+      const match = /^([\w-]+\/[\w-]+)@([a-f0-9]{40})$/.exec(step.uses);
+      if (!match || manifest.actions[match[1]]?.sha !== match[2]) { errors.push("Action must match reviewed official immutable SHA"); continue; }
+      const action = match[1];
+      require(!seen.has(action), "Duplicate setup action"); seen.add(action);
+      require(sameObject(step.with, inputs[action]), "Unreviewed action inputs, cache or credential persistence");
+      require(!("run" in step) && !("shell" in step), "Script fields cannot accompany an action");
+    } else {
+      require(typeof step.run === "string" && step.run.length <= 8192 && !step.run.includes("${{"), "Do not interpolate event/expression content into scripts");
+      require(!("with" in step) && (!("shell" in step) || step.shell === "pwsh"), "Unreviewed script options");
+    }
+  }
+  require(job.steps[0]?.uses === `actions/checkout@${manifest.actions["actions/checkout"].sha}`, "Checkout must be first");
+  const expectedActions = name === "baseline-quality.yml"
+    ? ["actions/checkout", "actions/setup-python", "actions/setup-node", "oven-sh/setup-bun"]
+    : ["actions/checkout", "actions/setup-node", "oven-sh/setup-bun", "dtolnay/rust-toolchain"];
+  require([...seen].sort().join() === expectedActions.sort().join(), "Reviewed setup actions required");
+  return errors;
+}
+
+export function checkText(name: string, text: string): string[] {
+  if (text.length > 128 * 1024) return ["Workflow exceeds policy size bound"];
+  try { return checkWorkflow(name, Bun.YAML.parse(text)); }
+  catch { return ["Workflow YAML parsing/policy failed"]; }
+}
+
+export function checkDirectory(directory: string): string[] {
+  const names = readdirSync(directory);
+  const workflowNames = names.filter(name => /\.ya?ml$/i.test(name));
+  const errors = workflowNames.sort().join() === Object.keys(profiles).sort().join() ? [] : ["Workflow inventory needs security review"];
+  for (const name of workflowNames) {
+    const path = resolve(directory, name);
+    if (statSync(path).size > 128 * 1024) { errors.push(`${name}: file too large`); continue; }
+    errors.push(...checkText(name, readFileSync(path, "utf8")).map(rule => `${name}: ${rule}`));
+  }
+  return errors;
+}
+
+if (import.meta.main) {
+  try {
+    const errors = checkDirectory(resolve(root, ".github/workflows"));
+    for (const error of errors) console.error(`ERROR: ${error}`);
+    if (!errors.length) console.log("PASS: reviewed read-only workflow policy; remote protections not asserted.");
+    process.exitCode = errors.length ? 1 : 0;
+  } catch { console.error("ERROR: workflow input unavailable; check did not pass."); process.exitCode = 1; }
+}

@@ -1,0 +1,81 @@
+# Engineering and repository security
+
+Date: 2026-12-24. Task: JWD-117. Accepted input: main at c7cd13f, including JWD-115. Apply SEC-17 and the acceptance rules in [SECURITY_REQUIREMENTS.md](SECURITY_REQUIREMENTS.md). This document distinguishes implemented repository controls, read-only remote observations and the proposed alternative that still needs owner approval.
+
+## Actual scope
+
+The two current GitHub Actions workflows run on ephemeral `windows-2025` hosted runners. Workflow default permissions are empty; each job grants only `contents: read`. Neither job has a deployment environment, signing/publishing identity, secret reference, shared workflow cache or artifact transfer. Checkout does not persist its token. Bun's executable cache and Node's package-manager cache are explicitly disabled; there is no configured Python dependency cache. Hosted/preinstalled tool caches and the runner image are platform-managed, not an immutable reproducible build promise.
+
+The baseline workflow runs for push, ordinary pull_request and manual dispatch. It never uses pull_request_target, workflow_run, inherited secrets or privileged downstream jobs. A reviewed concurrency group cancels superseded work and each job has a bounded timeout (20 minutes docs/frontend; 45 minutes manual native). Repository code executes only within that read-only untrusted-job boundary. Ordinary PR execution is not trusted as release/signing execution. Keep future privileged jobs separate and owner-approved; never consume an untrusted job's cache/artifact as trusted release input without a reviewed design.
+
+The native workflow remains manual and intentionally fails without a real Cargo.lock. Its action pin is reviewed, but no native run/build is claimed by this task. JWD-001 still owns toolchain/MSVC/WebView2 feasibility, real Cargo.lock and automatic native checks. No app behavior, Rust dependency, scanner or product release is implemented here.
+
+## Action and runtime provenance
+
+The machine-readable [action inventory](../tools/ci-actions.json) records exact commits, human version labels, official source/license links and reviewed action-metadata hashes. Official release tags were resolved through the GitHub API on 2026-12-24, then action metadata and licenses were read at those commits. Human labels are explanatory; workflows execute full SHA references. The four JavaScript actions use Node 24 internally; the Rust action is composite. Hosted compatibility must be demonstrated by the actual baseline run, not inferred from this table.
+
+| Action | Reviewed label | Immutable commit | License |
+| --- | --- | --- | --- |
+| actions/checkout | v7.0.1 | 3d3c42e5aac5ba805825da76410c181273ba90b1 | MIT |
+| actions/setup-python | v7.1.0 | 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 | MIT |
+| actions/setup-node | v7.2.0 | 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce | MIT |
+| oven-sh/setup-bun | v2.2.0 | 0c5077e51419868618aeaa5fe8019c62421857d6 | MIT |
+| dtolnay/rust-toolchain | stable snapshot, 2026-12-10 | e3de266d830a87de7ef0d2a8fd0427848d6e58f1 | MIT |
+
+Runtime inputs are Python 3.13.14, Node 22.22.1, Bun 1.4.4 and, in the manual native workflow, Rust 1.100.1 with rustfmt/Clippy. Normal frontend installation remains `bun install --frozen-lockfile --ignore-scripts`; native commands remain locked. No new package or global tool was installed. Bun 1.4.4's locally verified `Bun.YAML.parse` supplies workflow parsing without another dependency.
+
+Pinning fixes which action source is selected; it does not audit every bundled dependency, freeze downloaded installers/runner image, certify vendor security or prove byte-for-byte reproducibility. Future pin updates require official provenance/license/compatibility review, inventory/policy updates, negative tests and an exact-commit hosted run. Native installer/download behavior remains part of JWD-001/JWD-047/JWD-122 verification.
+
+## Local and CI workflow guard
+
+`bun run check:workflows` parses the real YAML and applies [check-workflows.ts](../tools/check-workflows.ts). It permits exactly the two reviewed workflow/job/event profiles, their hosted runner/timeouts, deny-by-default/read-only permissions, reviewed immutable actions and exact restricted setup inputs. It rejects extra workflows/jobs, reusable/privileged execution, secrets/environments, shared-cache/artifact actions, persisted checkout credentials, expression interpolation outside the reviewed concurrency keys, conditional bypass fields, parse errors and oversized inputs. This is a deliberately narrow policy, not a general GitHub Actions linter or shell security proof.
+
+`bun run test:workflows` exercises the 18 current allowed/denied cases in [check-workflows.test.ts](../tools/check-workflows.test.ts). The untrusted-expression/command canary is parsed but never executed and creates no marker file. `bun run check` runs both the guard and these tests before the existing repository/Python/IPC/TypeScript/frontend gates. A failing/unavailable guard exits nonzero; it never becomes a clean scan result. Scripts themselves remain untrusted reviewed repository code, with no privileged secrets; this guard cannot replace owner review of its own modifications.
+
+## Observed hosted settings
+
+Read-only authenticated GitHub API observations on 2026-12-24 are retained in [the sanitized snapshot](evidence/JWD-117-repository-observation.json). The existing Git credential was used only in process memory; no token, secret/variable name/value, recovery code or private provider content was recorded.
+
+| Surface | Observed response | Meaning / limit |
+| --- | --- | --- |
+| Repository/default branch | Private ru5iru/worklog-studio; main | No visibility or ownership change performed. |
+| main | protected=false; commit c7cd13f61644d7ac41ae3d9337b7179133d21ea8 | No server-enforced branch/review/check gate was observed. |
+| Branch protection and rulesets | Both APIs HTTP 403 requiring GitHub Pro or public visibility | Required platform capability is unavailable for the observed private setup; not a permission/CI PASS or an instruction to spend money/change visibility. |
+| Actions policy | Enabled, allowed_actions=all, sha_pinning_required=false | Repo-wide action restriction/pin enforcement was not configured; local/CI policy adds reviewed checks, not a remote setting. |
+| Default workflow token | read; workflows cannot approve pull-request reviews | Observed API setting, with stricter per-workflow/job permissions in the candidate. |
+| Collaborators | One returned account, ru5iru, admin | Current single-owner scope; no collaborator/access/recovery setting changed. |
+| Repository secrets/variables and environments | Counts 0 / 0 / 0 | No repository signing secret or protected release environment exists. Account/org-level security and external credential stores were not audited. |
+| Account MFA/recovery | API did not expose usable verification | Unknown, not disabled or verified. Owner is responsible for checking MFA, protected recovery material and recovery access privately; never put codes in Git/evidence. |
+
+This snapshot does not remain current automatically. Recheck on integration and whenever access, credentials, workflow authority or distribution changes. A private repository is not an authentication or secrecy boundary against its own write/admin users.
+
+## Proposed free integration alternative
+
+**Approval: pending.** See [ADR-0009](adr/0009-free-integration-gate.md) and [the policy record](../.github/integration-policy.json). JWD-117 explicitly requires owner-approved equivalent evidence when a required platform capability is unavailable. Do not mark the task DONE or merge it on the assumption that general task/commit permission waived that gate.
+
+The concrete proposal is limited to current **single-owner, private, pre-release development**:
+
+1. The owner reviews the exact diff, workflow/policy changes and task evidence and explicitly authorizes integration. An assistant/check cannot approve itself. No force push, reset, bypass or branch deletion is introduced.
+2. Run `bun run check` and the normal brownfield checker on the candidate; update the complete task record. Commit/push only the authorized task branch.
+3. Fetch/inspect main and run `python tools/check_integration.py --candidate <full-sha> --base <full-reviewed-main-sha> --task JWD-NNN --github`. The guard requires a clean index/tree, matching HEAD/main/origin-main, fast-forward ancestry, the selected task newly DONE and its prerequisites DONE on the accepted base.
+4. The guard reads live remote main and the baseline workflow's complete bounded run evidence for the exact candidate/repository/workflow path. The latest matching push run must be completed/successful; an older success cannot hide a later failure/pending run. Missing credentials/API/evidence or incomplete results fail visibly. It also rejects changed collaborator scope, added repository secrets/environments and missing/expired alternative approval.
+5. Only with explicit owner authorization and a passing gate, fast-forward main and use a normal non-force push. Verify both remote refs and clean state afterwards. A concurrent remote change makes the normal push fail; fetch/review again rather than forcing it.
+
+Proposed review date: **2027-01-17**; proposed expiry: **2027-01-24**. The executable gate blocks from the review date until the owner renews/replaces the decision. Re-evaluate earlier before adding collaborators, credentials/environments, privileged cache/artifact consumers or release/signing workflows. JWD-124 will establish general finding/exception policy; these proposed dates apply only to this concrete alternative and become effective only if approved.
+
+Residual risk: this is an owner-run process, **not server-enforced branch protection**. An admin can bypass scripts, alter the policy or push directly; no independent reviewer is invented. Upgrading/changing visibility, enforcing hosted settings or changing account controls requires separate explicit authorization. If the owner declines the alternative, retain task IN_PROGRESS/BLOCKED and its implementation branch; do not silently mark acceptance or merge.
+
+The integration command reads an existing Git credential using its helper without echo/persistence and sends it only to the fixed GitHub API origin with redirects disabled. It does not write settings, approve reviews, merge, push, publish or contact others. GitHub workflow evidence is not proof of native/app security or independent human approval.
+
+## Maintainer, release and recovery responsibilities
+
+- ru5iru currently owns repository review, access/recovery checks and exact integration decisions. Verify MFA and a usable privately protected recovery route; review/revoke stale local/remote credentials when authorized, without storing them in docs or logs. No MFA/recovery claim is made by this task.
+- Use the existing configured Git identity and OS/Git credential storage. Never place Git/Jira tokens or signing material in workflow inputs, source/history, fixtures, uploaded artifacts or tool output. This task performs no Jira calls or credential rotation.
+- No signing/release workflow or credential exists here. Before enabling one, the owner chooses the distribution/trust policy; restrict its identities/secrets/environments to reviewed trusted execution and separately authorized actions. Do not turn a pull-request build into a signing job. JWD-047/JWD-049/JWD-122/JWD-123/JWD-125 own release/security/support evidence.
+- Checks are requirements-driven engineering controls; JWD-118/119/120 still own secret/source/dependency scanning and JWD-121 native abuse tests. No vulnerability-free or full supply-chain audit claim follows from this task.
+
+## Sources and maintenance
+
+Official sources checked 2026-12-24: GitHub [secure workflow use](https://docs.github.com/en/actions/reference/security/secure-use), [workflow permissions/events](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [branch protection availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) and Bun [YAML support](https://bun.sh/docs/runtime/yaml). Action-specific official source/license links are pinned in the inventory. These sources explain the controls and availability; the observed snapshot and real tests establish this repository's actual results.
+
+Update this document, the action inventory, guard/tests, relevant diagrams when they exist and the task record whenever authority or workflow behavior changes. Keep historical observations labelled and re-verify live settings; do not rewrite past evidence as if new enforcement existed then.

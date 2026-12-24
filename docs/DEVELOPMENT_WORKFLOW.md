@@ -20,7 +20,7 @@ State: `TODO -> IN_PROGRESS -> DONE` or `IN_PROGRESS -> BLOCKED`; a blocked task
 
 ## Quality commands
 
-`bun run check` runs project/plan checks, checker tests, IPC contract tests, TypeScript checks and production frontend build. It is intentionally a docs/frontend gate, not native acceptance.
+`bun run check` runs workflow-policy/negative tests, project/plan checks, Python tooling/integration-guard tests, IPC contract tests, TypeScript checks and production frontend build. It is intentionally a docs/frontend gate, not native acceptance.
 
 Native tasks additionally require `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `bun run desktop:build` and the task's real Windows surface exercise. JWD-001 generates the real Cargo.lock and enables the automatic native workflow gate. Native readiness remains BLOCKED until prerequisites/build evidence exist.
 

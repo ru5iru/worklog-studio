@@ -56,3 +56,7 @@ JWD-090 accepts offline save/list/daily-total/restart and initial measurements. 
 ## Security requirement decisions
 
 [SECURITY_REQUIREMENTS.md](SECURITY_REQUIREMENTS.md) maps active MVP requirements to controls, implementing tasks and evidence. Its W01-W12 cases are synthetic policy walkthroughs recorded in [JWD-115](evidence/JWD-115.md), not runtime security tests. Later tasks supply actual positive/negative native evidence, and JWD-124 establishes owner-approved operational finding targets/cadence. Local document acceptance does not approve the proposed policy or satisfy dependent integration gates.
+
+## Engineering guard verification
+
+`bun run check:workflows` validates the two current YAML workflows; `bun run test:workflows` covers allowed profiles plus privilege, secrets, cache/artifact, credential persistence, interpolation, bypass and malformed/inventory failures. Existing Python discovery includes tools/test_integration.py, which tests exact candidate/repository/workflow identity, newest-result handling, prerequisite/ref conditions and approval expiry. These are engineering boundary tests, not product/native security evidence. The real integration guard also reads current GitHub settings/CI when explicitly invoked with --github; a mock success never proves remote enforcement. See [JWD-117](evidence/JWD-117.md).

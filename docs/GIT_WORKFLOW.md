@@ -1,6 +1,6 @@
 # Git workflow
 
-The owner integrated the diagram and SSDLC planning revisions into main at c66c6c4 before starting JWD-115 on task/jwd-115-security-requirements. The task candidate remains separate from accepted main until owner-authorized integration. Existing local/tracking history does not prove hosted protections or a new CI result. A task start does not grant ongoing commit/push/merge authorization.
+Accepted input for JWD-117 is main at c7cd13f, including owner-integrated JWD-115. The owner authorized JWD-117 execution, commit, push and merge. Its explicit task gate still requires a separate decision on the unavailable private-repository protection capability and proposed free alternative. Never interpret task/Git permission as silently approving that alternative or changing hosted settings. Historical task evidence retains its capture-time state.
 
 ## Branch and review
 
@@ -25,3 +25,7 @@ Rollback accepted work with a reviewed revert/corrective task. Consider database
 ## Planned engineering security
 
 [SSDLC_PLAN.md](SSDLC_PLAN.md) JWD-117 verifies workflow/repository/release-access controls, and JWD-118/119/120 establish secret/source/dependency checks with JWD-124 finding rules. These tasks do not authorize remote administrative changes by implication; required protections or owner-approved equivalents need actual evidence. Trusted signing/release jobs remain separate from untrusted change execution. Current planning does not change workflows/settings, create incidents or publish disclosures.
+
+## Scoped free integration alternative
+
+Read [ENGINEERING_SECURITY.md](ENGINEERING_SECURITY.md), [ADR-0009](adr/0009-free-integration-gate.md) and .github/integration-policy.json. The alternative is proposed until the owner explicitly accepts it. It does not enforce remote branch protection. Once approved and within scope/dates, run `python tools/check_integration.py --candidate <full-sha> --base <full-reviewed-main-sha> --task JWD-NNN --github` after pushing the reviewed task branch and before every authorized fast-forward/non-force main update. Missing/expired approval, dirty/wrong refs, changed access/secrets/environments or incomplete/failing exact-candidate CI blocks the operation. The guard performs no merge or push; owner authorization remains separate. Re-review at the recorded due date and before authority/release changes.

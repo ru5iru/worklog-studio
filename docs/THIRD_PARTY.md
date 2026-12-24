@@ -67,3 +67,7 @@ JWD-093 will verify exact official free PlantUML/Mermaid rendering distributions
 ## Planned SSDLC tools and component evidence
 
 JWD-118/119/120 select and verify maintained free secret/source/dependency tooling, exact versions, advisory data, compatible native/frontend/build coverage and allowed data sharing. JWD-122 selects/validates release SBOM/provenance generation from actual built/bundled components and notes OS/runtime exclusions. No scanner, dependency, workflow, signing mechanism or reporting channel is installed/configured by this planning update. See [SSDLC_PLAN.md](SSDLC_PLAN.md); tools do not guarantee a vulnerability-free result or formal certification.
+
+## JWD-117 CI action inventory
+
+The five free MIT-licensed CI actions are recorded at exact official commits with source/license URLs and metadata hashes in [tools/ci-actions.json](../tools/ci-actions.json). They are engineering executors, not bundled app dependencies. Metadata/license inspection and pinned source are provenance evidence, not a complete audit of their downloaded runtimes or transitive dependencies. Bun 1.4.4 already supplies the YAML parser; this task adds no package/global tool and does not change bun.lock or product dependencies. See [engineering security](ENGINEERING_SECURITY.md) for reviewed versions, caching/token restrictions and actual compatibility evidence.

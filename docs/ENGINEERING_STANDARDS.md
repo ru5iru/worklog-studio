@@ -12,7 +12,7 @@ Use React + TypeScript strict mode for product UI, semantic labelled controls an
 
 ## Dependencies and reproducibility
 
-Use exact top-level versions, Bun 1.4.4 and the text bun.lock. JWD-001 must generate Cargo.lock with real Cargo and validate the pinned toolchain/MSRV/native ABI. Normal installs/CI are frozen/locked. Do not hand-author resolved lock data, add unused product crates or run downloaded scripts blindly. Review licenses, origin, compatibility and audit findings when adding a dependency; maintain THIRD_PARTY.md. Pin reviewed CI actions more tightly during supply-chain review.
+Use exact top-level versions, Bun 1.4.4 and the text bun.lock. JWD-001 must generate Cargo.lock with real Cargo and validate the pinned toolchain/MSRV/native ABI. Normal installs/CI are frozen/locked. Do not hand-author resolved lock data, add unused product crates or run downloaded scripts blindly. Review licenses, origin, compatibility and audit findings when adding a dependency; maintain THIRD_PARTY.md. CI action revisions are pinned in tools/ci-actions.json and enforced by bun run check:workflows; review official source/license, restricted inputs and hosted compatibility when updating the inventory. See ENGINEERING_SECURITY.md for the current read-only boundary and pending free integration alternative.
 
 ## Security, correctness and testing
 

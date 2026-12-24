@@ -1,0 +1,159 @@
+"""Read-only free integration guard. It does not approve, merge or push a change."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from datetime import date
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = 'ru5iru/worklog-studio'
+WORKFLOW = '.github/workflows/baseline-quality.yml'
+SHA = re.compile(r'[a-f0-9]{40}')
+
+
+def git(*args):
+    result = subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True,
+                            encoding='utf-8', timeout=20)
+    if result.returncode:
+        raise ValueError('Required local Git query failed; no action taken.')
+    return result.stdout.strip()
+
+
+def local_errors(candidate, base, task):
+    errors = []
+    if not SHA.fullmatch(candidate) or not SHA.fullmatch(base) or not re.fullmatch(r'JWD-\d{3,}', task):
+        return ['Require full lowercase commit SHAs and a valid JWD task ID.']
+    if candidate == base:
+        return ['Candidate must advance the accepted base.']
+    if git('status', '--porcelain'):
+        errors.append('Working tree/index must be clean.')
+    if git('rev-parse', 'HEAD') != candidate:
+        errors.append('HEAD is not the reviewed candidate.')
+    if git('rev-parse', 'main') != base or git('rev-parse', 'origin/main') != base:
+        errors.append('Local/remote-tracking main does not match the reviewed base; fetch and inspect.')
+    relation = subprocess.run(['git', 'merge-base', '--is-ancestor', base, candidate], cwd=ROOT,
+                              capture_output=True, timeout=20)
+    if relation.returncode:
+        errors.append('Fast-forward ancestry not established.')
+    proposed = json.loads(git('show', candidate + ':docs/TASKS.json'))
+    accepted = json.loads(git('show', base + ':docs/TASKS.json'))
+    active = next((item for item in proposed['tasks'] if item['id'] == task), None)
+    prior = {item['id']: item for item in accepted['tasks']}
+    if not active or active['status'] != 'DONE':
+        errors.append('Candidate task is not locally DONE.')
+    elif prior.get(task, {}).get('status') == 'DONE':
+        errors.append('Selected task was already DONE on the accepted base.')
+    elif any(prior.get(dep, {}).get('status') != 'DONE' for dep in active['dependsOn']):
+        errors.append('A prerequisite is not DONE on the accepted base.')
+    return errors
+
+
+def ci_errors(payload, candidate):
+    if not isinstance(payload, dict) or not isinstance(payload.get('workflow_runs'), list):
+        return ['Invalid workflow evidence.']
+    runs = payload['workflow_runs']
+    if any(not isinstance(run, dict) or not isinstance(run.get('head_repository'), dict) or
+           not isinstance(run.get('path'), str) or type(run.get('id')) is not int or run['id'] <= 0 or
+           type(run.get('run_attempt')) is not int for run in runs):
+        return ['Invalid workflow run metadata.']
+    total = payload.get('total_count')
+    if not isinstance(total, int) or total != len(runs) or total > 100:
+        return ['Workflow evidence is incomplete or exceeds its bound.']
+    matching = [run for run in runs if run.get('head_sha') == candidate and
+                run.get('head_repository', {}).get('full_name') == REPOSITORY and
+                run.get('path', '').split('@')[0] == WORKFLOW and run.get('event') == 'push']
+    if not matching:
+        return ['No push workflow evidence for this exact candidate/repository/path.']
+    latest = max(matching, key=lambda run: (run.get('id', 0), run.get('run_attempt', 0)))
+    if latest.get('status') != 'completed' or latest.get('conclusion') != 'success':
+        return ['Latest exact-candidate baseline workflow is not completed successfully.']
+    return []
+
+
+def approval_errors(policy, today=None):
+    today = today or date.today()
+    try:
+        if policy.get('status') != 'owner-approved' or policy.get('approvedBy') != 'ru5iru':
+            return ['Free integration alternative still needs explicit owner approval.']
+        review = date.fromisoformat(policy['reviewOn'])
+        expiry = date.fromisoformat(policy['expiresOn'])
+        if today >= review or review >= expiry:
+            return ['Integration alternative review is due/expired; obtain a fresh owner decision.']
+        if policy.get('scope') != 'single-owner-private-pre-release':
+            return ['Integration alternative scope is not reviewed.']
+        return []
+    except (KeyError, TypeError, ValueError):
+        return ['Integration alternative approval dates are invalid/missing.']
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def github_errors(candidate, base):
+    # Existing encrypted Git credentials are read only into this process. Nothing
+    # is sent to a shell, command argument, environment variable, file or log.
+    settings = os.environ.copy()
+    settings.update(GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never')
+    result = subprocess.run(['git', 'credential', 'fill'], cwd=ROOT, env=settings,
+        input='protocol=https\nhost=github.com\npath=' + REPOSITORY + '.git\n\n',
+        capture_output=True, text=True, timeout=25)
+    credential = dict(line.split('=', 1) for line in result.stdout.splitlines() if '=' in line).get('password')
+    if result.returncode or not credential:
+        return ['Existing noninteractive GitHub credential unavailable.']
+    opener = build_opener(NoRedirect())
+
+    def read(path):
+        req = Request('https://api.github.com/repos/' + REPOSITORY + path,
+            headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'WorklogStudio-IntegrationGuard',
+                     'Authorization': 'Bearer ' + credential})
+        with opener.open(req, timeout=20) as response:
+            raw = response.read(2 * 1024 * 1024 + 1)
+        if len(raw) > 2 * 1024 * 1024:
+            raise ValueError('GitHub evidence response exceeds bound.')
+        return json.loads(raw)
+
+    branch = read('/branches/main')
+    if branch.get('commit', {}).get('sha') != base:
+        return ['Live remote main changed; fetch, inspect and review the new base.']
+    collaborators = read('/collaborators?per_page=100')
+    if not isinstance(collaborators, list) or len(collaborators) != 1 or collaborators[0].get('login') != 'ru5iru':
+        return ['Collaborator/access scope changed; review the integration alternative.']
+    if read('/actions/secrets').get('total_count') != 0 or read('/environments').get('total_count') != 0:
+        return ['Secrets/environments scope changed; review signing/release isolation before integration.']
+    path = '/actions/workflows/baseline-quality.yml/runs?' + urlencode({'head_sha': candidate, 'per_page': 100})
+    return ci_errors(read(path), candidate)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--candidate', required=True)
+    parser.add_argument('--base', required=True)
+    parser.add_argument('--task', required=True)
+    parser.add_argument('--github', action='store_true', help='Read live remote main and exact-candidate CI using existing Git credentials')
+    args = parser.parse_args()
+    try:
+        policy = json.loads((ROOT / '.github/integration-policy.json').read_text(encoding='utf-8'))
+        errors = approval_errors(policy)
+        errors += local_errors(args.candidate, args.base, args.task)
+        if not errors and args.github:
+            errors += github_errors(args.candidate, args.base)
+        elif not args.github:
+            errors.append('Live GitHub verification not requested; full integration gate did not pass.')
+    except (ValueError, KeyError, TypeError, HTTPError, URLError, OSError, subprocess.SubprocessError):
+        errors = ['Integration evidence unavailable/invalid; no merge or push performed.']
+    for error in errors:
+        print('BLOCKED: ' + error)
+    if not errors:
+        print('PASS: exact candidate/base, clean state, accepted prerequisites and live hosted CI. Owner approval remains separately required; no merge/push performed.')
+    return 1 if errors else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -3,27 +3,43 @@ name: Manual native readiness - blocked until JWD-001
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
 
 jobs:
   windows-native-readiness:
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 45
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
       - name: Require a real reviewed native lockfile
         shell: pwsh
         run: |
           if (-not (Test-Path -LiteralPath Cargo.lock)) {
             throw 'BLOCKED: JWD-001 must generate and review Cargo.lock with real Cargo before native CI can pass.'
           }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
-      - uses: oven-sh/setup-bun@v2
+          node-version: '22.22.1'
+          check-latest: false
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.4.4'
-      - uses: dtolnay/rust-toolchain@stable
+          no-cache: true
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable snapshot, 2026-12-10
         with:
           toolchain: '1.100.1'
           components: rustfmt, clippy
@@ -35,3 +51,4 @@ jobs:
 
 # Supplied configuration, not evidence of a hosted run. JWD-001 moves these
 # native checks into an automatic required Windows gate once they are verified.
+# This job has no signing/publishing identity, secrets or shared cache/artifacts.
