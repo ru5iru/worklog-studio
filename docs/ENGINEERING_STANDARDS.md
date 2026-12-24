@@ -40,3 +40,7 @@ React component state stays scoped; timer ticks cannot reload a ledger or propag
 Backups default Daily/three successful copies with configurable frequency/retention including Never; no silent override or manual-export pruning. A restored provider-bound draft is held for reconciliation because an older backup can predate publication.
 
 Product implementation begins with native readiness, then the offline milestone. Authentication applicability remains a standalone public-release check; no policy certainty or architecture replacement is inferred without evidence.
+
+## SSDLC engineering and finding handling
+
+Read [SSDLC_PLAN.md](SSDLC_PLAN.md). Changes preserve security requirement/threat/mitigation/test traceability; actual engineering, secret, source and dependency checks are established in JWD-117 through JWD-120. Select compatible maintained free tools from verified official sources with exact versions/data-sharing/coverage limits. Use JWD-115/JWD-124 finding rules, justified narrow suppressions and explicit expiry/review; scanner/tool/advisory-data failure cannot silently pass. Extend the real bounded security corpus for new native/provider/file boundaries. Release component/provenance evidence identifies exact built artifacts; maintenance/update and root-cause work continue after initial gate setup. Do not analyze cryptographic primitives/hardness or add unapproved hosted services/security costs.

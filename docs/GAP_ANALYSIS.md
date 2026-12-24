@@ -24,3 +24,7 @@ FR-036 is retired, not silently rewritten: FR-037 through FR-039 replace the per
 ## Diagram gap
 
 NFR-016 adds a maintainable design/model documentation requirement. Only the architecture sketch and generated task dependency graph currently exist. [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) G01-G17 maps the missing views to JWD-094 through JWD-110, with JWD-093 authoring, JWD-111 baseline review and JWD-112 implemented consistency review. JWD-113/JWD-114 map later platform design to LFR-006/LFR-007. Each diagram task has explicit outputs/acceptance/verification; existing product task IDs/statuses and product scope are preserved.
+
+## SSDLC gaps
+
+The approved [SSDLC plan](SSDLC_PLAN.md) adds security traceability/threat modeling (NFR-017; JWD-115/116), engineering and continuous checks (NFR-018; JWD-117 through JWD-121), artifact-specific component/provenance evidence (NFR-019; JWD-122) and disclosure/support/triage/response readiness (NFR-020; JWD-123 through JWD-125). Existing JWD-111/047/049/050/051 gain corresponding review/acceptance criteria; later feature tasks extend the initial security corpus. This closes planning gaps only: all 125 tasks remain TODO and no implemented security capability is inferred.

@@ -4,7 +4,7 @@
 
 The only product-adjacent tests are seven bootstrap IPC contract tests; no worklog/provider/backup implementation or native runtime acceptance exists. bun run check runs plan/project/roadmap checks, Python tooling tests, IPC tests and strict TypeScript/Vite build. React conversion and native checks remain future tasks.
 
-Use python tools/check_repository.py . --brownfield with --previous-plan docs/history/2026-12-23-pre-critique-TASKS.json for this revision. The initial pre-rename snapshot instead needs --allow-project-rename. See [actual revision evidence](evidence/CRITIQUE_REVISION_VERIFICATION.md); structural validation does not establish application correctness.
+Use python tools/check_repository.py . --brownfield with --previous-plan docs/history/2026-12-24-pre-ssdlc-TASKS.json for the current revision. The initial pre-rename snapshot instead needs --allow-project-rename. See [actual revision evidence](evidence/SSDLC_PLANNING_VERIFICATION.md); structural validation does not establish application correctness.
 
 ## Required verification
 
@@ -48,3 +48,7 @@ JWD-090 accepts offline save/list/daily-total/restart and initial measurements. 
 ## Diagram planning and validation
 
 [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) separates syntax/render/freshness checks from semantic design walkthroughs and native acceptance. JWD-093 establishes meaningful render/catalog checks; JWD-111 checks G01-G17 traceability and synthetic failure scenarios. Each real phase walkthrough JWD-090/015/020/028/037/046 reconciles relevant views against observed behavior. JWD-007 checks physical ERD versus actual migrations, JWD-112 reviews implemented Windows consistency, and JWD-049/050/051 update final installer evidence. This planning revision uses existing plan/history/link/tests only; no renderer or native result is invented.
+
+## SSDLC verification
+
+[SSDLC_PLAN.md](SSDLC_PLAN.md) separates planned controls from setup, per-change, release and maintenance evidence. JWD-118/119/120 must demonstrate meaningful positive/negative/tool-failure cases and visible stale/unsupported coverage. JWD-121 begins with real implemented native/local/lock/input boundaries before JWD-090; Jira transport/publication/read, note files, backups/restore and erase extend the actual corpus when those features appear. Use bounded synthetic fuzz/property input exploration of application-owned parsing/authorization; do not test cryptographic hardness or claim unavailable features tested. JWD-122 checks exact SBOM/provenance/artifact identity; JWD-125 rehearses local response/manual upgrade without publishing. JWD-047/050/051 consolidate the threat, test, finding/exception and support evidence. No security scanner or framework label proves absence of vulnerabilities.

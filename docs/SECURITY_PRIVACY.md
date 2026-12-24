@@ -36,3 +36,7 @@ The standalone tool has no planned Marketplace listing. Broader REST token-guida
 ## Diagram review inputs
 
 [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) G08/JWD-101 models trust/data flows before credential and lock implementation; G09/G11/G15 cover publication/restore uncertainty and cleanup. JWD-047 compares implemented permissions, actual interfaces and data boundaries with those views; JWD-112 performs pre-candidate cross-view reconciliation. Only local rendering with synthetic data is planned; no public diagram upload or cryptographic primitive design is required.
+
+## Secure development lifecycle
+
+[SSDLC_PLAN.md](SSDLC_PLAN.md) defines JWD-115 security requirements, JWD-116 threat assessment and JWD-117 through JWD-121 early engineering/check/test gates. JWD-124 tracks contextual severity, root cause, verification and expiring risk decisions. JWD-123 defines owner-approved disclosure/support policy, JWD-122 artifact-specific SBOM/provenance, and JWD-125 a synthetic incident/manual-patch rehearsal. All remain TODO; no actual security tool/control or reporting channel is claimed active. Existing JWD-047/049/050/051 remain real security/installer/release evidence gates. Full policy, tool compatibility and owner decisions are task outputs; no cryptographic primitive design/analysis, paid service, app telemetry, live incident action or auto-updater is implied.

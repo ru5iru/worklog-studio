@@ -4,7 +4,7 @@ Independently distributed personal Windows worklog application; no Jira Marketpl
 
 ## Windows release gates
 
-- Integrate all 94 MVP tasks and the adapted canonical parity checklist. Native/artifact evidence is mandatory; docs/frontend CI is insufficient.
+- Integrate all 105 MVP tasks and the adapted canonical parity checklist. Native/artifact evidence is mandatory; docs/frontend CI is insufficient.
 - JWD-001 proves prerequisites, real Cargo.lock, native compilation and automatic locked checks. JWD-090 first accepts useful offline save/list/daily-total/restart before Jira work.
 - JWD-013/015/091/092 prove per-entry confirmation, minimal receipts, confirmed payload cleanup and Needs checking recovery without automatic retry.
 - JWD-030 through JWD-037 prove bounded on-demand memory history, complete combined coverage and labelled local-only/offline exports with measured resource behavior.
@@ -42,3 +42,7 @@ Historical starter ZIP evidence is not an installer or a current revision archiv
 ## Diagram freshness gate
 
 JWD-112 reviews implemented Windows diagrams before JWD-049, using real schema/interface/phase evidence; proposed installer/signing/distribution remains labelled pending. JWD-049/JWD-050 reconcile delivery/deployment views after installer tests, and JWD-051 verifies final diagram/catalog freshness. The [diagram plan](DIAGRAM_PLAN.md) and NFR-016 define coverage. Android/iOS diagrams are later tasks and cannot block Windows release.
+
+## SSDLC release and maintenance readiness
+
+Follow [SSDLC_PLAN.md](SSDLC_PLAN.md). JWD-047 consolidates current source/secret/dependency/security-regression evidence and threat mitigations with valid finding dispositions. JWD-123 reporting/support policy and JWD-124 triage precede JWD-049 readiness. JWD-049 verifies the chosen integrity/authenticity mechanism under the owner-approved signing/distribution policy; hash equality alone is not publisher authentication. After the actual candidate exists, JWD-122 produces validated component/SBOM/provenance evidence bound to its exact bytes, then JWD-125 rehearses a synthetic incident/manual replacement. JWD-050 requires that evidence; JWD-051 checks exact final identity, support/response readiness and no expired blocking exception. Regenerate evidence after signing/rebuilds. Preserve release manifests and maintenance responsibility without claiming reproducible bytes unless demonstrated. Public contacts, keys/signing, live communications or distribution changes remain owner-authorized; this adds no automatic updater or application telemetry.

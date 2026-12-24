@@ -27,11 +27,11 @@ See [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [pro
 
 ## Plan and workflow
 
-The [canonical tracker](docs/TASKS.json) has **114 TODO tasks: 94 MVP across phases 0-7 and 20 later across phases 8-10**. IDs/history are stable; use dependency/file order. The [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated, not a second status source.
+The [canonical tracker](docs/TASKS.json) has **125 TODO tasks: 105 MVP across phases 0-7 and 20 later across phases 8-10**. IDs/history are stable; use dependency/file order. The [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated, not a second status source.
 
-The [change inventory](docs/REPLANNING_CHANGES.md), [decision ledger](docs/DECISIONS.md), [reference parity](docs/REFERENCE_PARITY.md) and [critique verification](docs/evidence/CRITIQUE_REVISION_VERIFICATION.md) explain the planning history. The current [diagram plan](docs/DIAGRAM_PLAN.md) and [diagram-planning verification](docs/evidence/DIAGRAM_PLANNING_VERIFICATION.md) cover the new design backlog. Prior planning snapshots/evidence remain historical. No product task was completed.
+The [change inventory](docs/REPLANNING_CHANGES.md), [decision ledger](docs/DECISIONS.md), [reference parity](docs/REFERENCE_PARITY.md) and [critique verification](docs/evidence/CRITIQUE_REVISION_VERIFICATION.md) explain the planning history. The [diagram plan](docs/DIAGRAM_PLAN.md) and [diagram-planning verification](docs/evidence/DIAGRAM_PLANNING_VERIFICATION.md) cover that design revision. The current [SSDLC plan](docs/SSDLC_PLAN.md) and [verification](docs/evidence/SSDLC_PLANNING_VERIFICATION.md) cover lifecycle additions. Prior planning snapshots/evidence remain historical. No product task was completed.
 
-After owner integration of this diagram-planning branch, execute only **JWD-093** using [the task skill](SKILL.md). It establishes the local diagram workflow; [the diagram plan](docs/DIAGRAM_PLAN.md) defines the complete view inventory, creation tasks and review gates. JWD-111 reviews the design baseline before product modeling; JWD-112 reconciles implemented diagrams before the release candidate. Native feasibility has no diagram prerequisite. JWD-001 proves native prerequisites, generates a real Cargo.lock and activates working locked native checks. JWD-005 is native/backup readiness; JWD-090 accepts the first offline milestone; Jira work follows. JWD-073 does not block those development tasks.
+After owner integration of the stacked diagram/SSDLC planning revisions, execute only **JWD-115** using [the task skill](SKILL.md). It defines security requirements and acceptance rules; JWD-093 then establishes the local diagram workflow; [the diagram plan](docs/DIAGRAM_PLAN.md) defines the complete view inventory, creation tasks and review gates. JWD-111 reviews the design baseline before product modeling; JWD-112 reconciles implemented diagrams before the release candidate. Native feasibility has no diagram prerequisite. JWD-001 proves native prerequisites, generates a real Cargo.lock and activates working locked native checks. JWD-005 is native/backup readiness; JWD-090 accepts the first offline milestone; Jira work follows. JWD-073 does not block those development tasks.
 
 ## Setup and checks
 
@@ -41,7 +41,7 @@ Frontend/docs tooling: Bun 1.4.4, Node 22.12+ and Python 3.11+. Python/Node/Bun 
 bun install --frozen-lockfile --ignore-scripts
 bun run check
 python tools/check_repository.py . --brownfield
-python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-24-pre-diagrams-TASKS.json
+python tools/check_repository.py . --brownfield --previous-plan docs/history/2026-12-24-pre-ssdlc-TASKS.json
 python tools/check_environment.py --native
 ~~~
 
@@ -63,4 +63,8 @@ The starter desktop build uses --no-bundle and bundling is disabled. JWD-049 mus
 
 frontend/ is the unchanged diagnostic starter; crates/worklog-core/ is the metadata-only portable boundary; src-tauri/ composes the one bootstrap command. docs/ contains active plans, ADRs and evidence; docs/history/ preserves prior plans. Root SKILL.md and .agents/skills/worklog-studio-task/SKILL.md must remain byte-identical.
 
-The inspected base is 87cf482 on main tracking origin/main, which contains the committed critique revision. This diagram-planning update is on docs/plan-design-diagrams; no commit, push, merge, signing or publication is performed by this update. Hosted CI state is unverified. The original jira-time-tracker remains a read-only behavior reference, not a runtime or bundled dependency.
+The SSDLC planning input is pushed diagram commit 2040a62; local main remains at 87cf482. This update is on docs/plan-ssdlc, stacked on docs/plan-design-diagrams. Neither pending planning revision is claimed merged into main; no commit, push, merge, signing or publication is performed by this update. Hosted CI state is unverified. The original jira-time-tracker remains a read-only behavior reference, not a runtime or bundled dependency.
+
+## Secure development lifecycle
+
+[SSDLC_PLAN.md](docs/SSDLC_PLAN.md) maps JWD-115 through JWD-125 to security requirements/threat modeling, engineering and scanning controls, native abuse/fuzz tests, release SBOM/provenance and disclosure/triage/incident readiness. Existing design/security/installer acceptance tasks are extended. All are planned; [verification](docs/evidence/SSDLC_PLANNING_VERIFICATION.md) checks this revision without claiming any security tool/control implemented. Manual downloads and device-local application data remain unchanged.

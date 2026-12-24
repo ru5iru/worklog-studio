@@ -6,7 +6,7 @@ Date: 2026-12-24. Owner request: identify the diagrams Worklog Studio needs and 
 
 Use the approved requirements, architecture, data lifecycle, IPC/provider contracts, reference parity and ADRs as the design inputs. Preserve the offline-first milestone, temporary Jira history, minimal receipts, individual publication confirmations and Needs checking behavior. A diagram that exposes a contradiction must record and resolve it against those contracts; it cannot silently change scope.
 
-JWD-093 establishes the authoring workflow. JWD-094 through JWD-110 create the target design views below. JWD-111 reviews the complete Windows design baseline before JWD-058 starts product modeling. These documentation tasks need neither Rust nor a live Jira account. Native readiness JWD-001 retains no diagram prerequisite, so feasibility is independent rather than evidence supposedly supplied by a drawing. File order places diagram planning first; JWD-093 is the first eligible task after integration of this revision.
+JWD-093 establishes the authoring workflow. JWD-094 through JWD-110 create the target design views below. JWD-111 reviews the complete Windows design baseline before JWD-058 starts product modeling. These documentation tasks need neither Rust nor a live Jira account. Native readiness JWD-001 retains no diagram prerequisite, so feasibility is independent rather than evidence supposedly supplied by a drawing. The later approved SSDLC revision places JWD-115 first to define security criteria; JWD-093 still owns the diagram workflow.
 
 Design precedes implementation; observed behavior is reconciled during each implementation task and phase walkthrough. JWD-112 checks the implemented Windows views before the installer candidate JWD-049. Android/iOS have separate later design tasks JWD-113/JWD-114 before their platform spikes. Windows release does not depend on later platform diagrams.
 
@@ -75,3 +75,7 @@ JWD-007 reconciles physical ERD/constraints against actual migration DDL and syn
 ## Primary references checked on 2026-12-24
 
 The notation choices use the [OMG UML 2.5.1 specification](https://www.omg.org/spec/UML/2.5.1/About-UML), [C4 diagram guidance](https://c4model.com/diagrams), [PlantUML use cases](https://plantuml.com/use-case-diagram), [PlantUML Chen/EER notation](https://plantuml.com/er-diagram), [PlantUML local command line](https://plantuml.com/command-line) and [Mermaid ER notation](https://mermaid.js.org/syntax/entityRelationshipDiagram.html). C4 recommends choosing useful levels rather than automatically drawing all four. PlantUML documents enhanced ER concepts; a plain crow's-foot table drawing alone is not the conceptual EER deliverable. Renderer capabilities/version compatibility and semantic correctness still need JWD-093/JWD-111 evidence.
+
+## SSDLC integration
+
+The approved [SSDLC plan](SSDLC_PLAN.md) makes JWD-115 security requirements inputs to use cases/trust flows. JWD-116 uses G08 plus the related models to record threats, mitigation/test ownership and residual decisions; it precedes JWD-111. A DFD is an input to threat assessment, not the complete threat model. Keep required security acceptance visible in affected diagrams and reconcile it with JWD-047/JWD-112/050 evidence. Native feasibility JWD-001 and release authentication research JWD-073 retain zero prerequisites.

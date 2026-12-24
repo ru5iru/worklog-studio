@@ -33,3 +33,10 @@
 - Add JWD-093 through JWD-114: 19 baseline design/review tasks, one implemented Windows review and two later mobile design tasks; all TODO.
 - Add NFR-016, gate product modeling on design review, reconcile diagrams during implementation/phase walkthroughs and review implemented views before the installer candidate.
 - Preserve all 92 prior task IDs/statuses and existing requirement text; total 114 tasks (94 MVP, 20 later). No diagrams, application features, dependencies or renderer tools are implemented by this planning revision.
+
+## 2026-12-24 - SSDLC backlog (planning only)
+
+- Add JWD-115 through JWD-125 for security requirements/threat modeling, engineering/scan/test gates, release component/provenance evidence and disclosure/triage/incident readiness.
+- Add NFR-017 through NFR-020 and extend existing design/security/installer/acceptance consumers while preserving earlier task IDs/statuses, requirements and dependency edges.
+- Start real native abuse/input testing in the offline milestone and extend coverage alongside later provider/file/backup features; bind release evidence after actual installer creation.
+- Total 125 TODO tasks (105 MVP, 20 later), with continuing maintenance responsibilities and unchanged product/manual-download scope. No application, workflow, dependency, security tool or remote setting is changed by this revision.

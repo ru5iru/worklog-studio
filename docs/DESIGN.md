@@ -35,4 +35,4 @@ Use visible focus, labelled controls, topmost nested-overlay ownership and app-m
 
 ## Behavior diagrams before product UI
 
-[Diagram plan](DIAGRAM_PLAN.md) G02/G10-G16 covers use cases, user activities and navigation, including focus/overlay/cancel/error/locked states. JWD-109 creates behavior maps before JWD-087; it does not redesign the diagnostic screen or supply product mockups. The unchanged diagnostic screen still points to JWD-001 as its native-readiness task; the first eligible documentation task is now JWD-093.
+[Diagram plan](DIAGRAM_PLAN.md) G02/G10-G16 covers use cases, user activities and navigation, including focus/overlay/cancel/error/locked states. JWD-109 creates behavior maps before JWD-087; it does not redesign the diagnostic screen or supply product mockups. The unchanged diagnostic screen still points to JWD-001 as its native-readiness task; the first eligible documentation task is now JWD-115, which defines the security criteria used by the design work.

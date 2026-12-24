@@ -63,3 +63,7 @@ JWD-073 is now a standalone desktop release applicability check rather than an a
 ## Planned diagram tooling
 
 JWD-093 will verify exact official free PlantUML/Mermaid rendering distributions, licenses, local commands and any supporting runtime/layout requirements before adoption. These are documentation tools only; this revision installs none and changes no manifests/lockfiles. Sources and version compatibility are recorded in [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md). No paid renderer or hosted upload is required.
+
+## Planned SSDLC tools and component evidence
+
+JWD-118/119/120 select and verify maintained free secret/source/dependency tooling, exact versions, advisory data, compatible native/frontend/build coverage and allowed data sharing. JWD-122 selects/validates release SBOM/provenance generation from actual built/bundled components and notes OS/runtime exclusions. No scanner, dependency, workflow, signing mechanism or reporting channel is installed/configured by this planning update. See [SSDLC_PLAN.md](SSDLC_PLAN.md); tools do not guarantee a vulnerability-free result or formal certification.

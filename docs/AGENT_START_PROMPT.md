@@ -1,19 +1,20 @@
 # Agent start prompt
 
-Open this repository as the workspace. Read AGENTS.md and use the project-specific task skill at .agents/skills/worklog-studio-task/SKILL.md (identical to root SKILL.md).
+Open this repository and read AGENTS.md. Use the project-specific task skill .agents/skills/worklog-studio-task/SKILL.md (identical to root SKILL.md).
 
-Before task execution, the owner integrates the diagram-planning revision into accepted main. A planning branch does not prove its own integration.
+The SSDLC planning branch is stacked on pushed diagram commit 2040a62, while local main remains 87cf482. Before dependent execution, the owner integrates both planning revisions into accepted main; a candidate branch/document does not approve its own integration.
 
 ## First task
 
 ~~~text
-Use $worklog-studio-task. Execute only JWD-093 from docs/TASKS.json.
-Inspect accepted main and the planning verification. Read docs/DIAGRAM_PLAN.md.
-Establish the documentation index/catalog, source/SVG conventions and exact
-free official local renderer workflow. Prove notation support and meaningful
-syntax/freshness failures with synthetic examples; no product diagram or native
-acceptance is inferred from examples. Record actual tool/provenance/license and
-render evidence, complete the engineering record, hand off and stop.
+Use $worklog-studio-task. Execute only JWD-115 from docs/TASKS.json.
+Inspect accepted main, history and current planning verification. Read
+docs/SSDLC_PLAN.md, existing security requirements, product/data contracts and
+docs/DIAGRAM_PLAN.md. Define the project security requirement/control/test/evidence
+matrix, practical responsibility and owner-reviewed release/exception criteria.
+Exercise representative security decisions with synthetic examples, record
+policy limits/open choices and the engineering learning, hand off and stop.
+Do not implement scans, product features or remote protection changes.
 ~~~
 
 ## Later invocation
@@ -21,12 +22,12 @@ render evidence, complete the engineering record, hand off and stop.
 ~~~text
 Use $worklog-studio-task. Resume the active task or execute the first
 eligible MVP TODO whose prerequisites are accepted on main. Implement one task,
-run its checks and actual surface exercise, document the engineering learning,
-then hand off and stop. Do not begin a dependent task or later phases 8-10.
+run its checks and real surface exercise, document engineering learning,
+then hand off and stop. Do not begin dependents or later phases 8-10.
 ~~~
 
-JWD-094 through JWD-110 create the planned Windows views; JWD-111 reviews their semantic consistency before JWD-058 product modeling. Native feasibility JWD-001 retains no diagram prerequisite, and JWD-073 remains independent public-release authentication research. Documentation tasks do not require fabricated native PASS. JWD-112 and real phase/installer walkthroughs reconcile implementation evidence. Android/iOS designs JWD-113/JWD-114 remain later.
+JWD-116 threat modeling precedes JWD-111 design acceptance; JWD-093 owns diagram tooling. JWD-001 remains independent native feasibility and JWD-073 independent release authentication research. Engineering/secret/dependency gates precede native feature expansion, source analysis follows actual Rust/React setup, and JWD-121 tests real initial native boundaries before JWD-090. Extend security/diagram evidence during implementation, and require actual artifact-bound release/support/response evidence at JWD-047/049/050/051.
 
-Read the approved product contracts: Rust authority, future React in JWD-087, first offline milestone JWD-090, individual confirmation, minimal receipts/confirmed cleanup, on-demand RAM history, Needs checking recovery, configurable Daily/Never and three-copy backups, and single-instance/timer Quit behavior remain unchanged.
+Retain approved product rules: Rust authority, future React, offline milestone before Jira, individual confirmation, minimal receipts/confirmed cleanup, memory-only history, Needs checking recovery, configurable Daily/Never and three-copy backups, single-instance/timer Quit behavior. No app telemetry, automatic updater or cryptographic primitive analysis is added.
 
-Update affected diagram sources/renders/catalog in the same implementation task and list them under Documents affected. Remote Git actions, signing/publishing, live Jira writes and machine-wide installation are not implied. Reuse session authorization only where it actually covers the action.
+List affected diagrams/security evidence under Documents affected. Remote administration/Git/signing/publication, public contact details/messages, real Jira actions and machine-wide installations retain their existing owner authorization requirements. Reuse session approval only where it actually covers the action.

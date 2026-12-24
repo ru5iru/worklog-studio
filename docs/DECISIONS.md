@@ -103,4 +103,15 @@ JWD-005 is the native/backup readiness stop-go; JWD-090 is the first offline mil
 | D-068 | Design baseline JWD-111 precedes product modeling; JWD-001 native feasibility and JWD-073 authentication research have no diagram prerequisite. Reconcile real behavior throughout implementation and before release | Dependency/maintenance plan derived from the requested pre-development design work; JWD-112 precedes JWD-049 |
 | D-069 | Later Android/iOS platform diagrams precede their spikes and do not block Windows; redundant/scope-inapplicable diagram types are conditional with explicit triggers | Planning default, JWD-113/JWD-114 and DIAGRAM_PLAN.md |
 
-The current tracker has 114 TODO tasks (94 MVP, 20 later) across the unchanged 11 phase numbers. JWD-093 through JWD-114 add 22 diagram authoring/design/review tasks; all 92 prior IDs/statuses and all prior requirement objects remain. NFR-016 is additive. The pre-diagram tracker is [archived](history/2026-12-24-pre-diagrams-TASKS.json). No diagram completion or product acceptance is claimed.
+The diagram revision had 114 TODO tasks (94 MVP, 20 later) across the unchanged 11 phase numbers. JWD-093 through JWD-114 add 22 diagram authoring/design/review tasks; all 92 prior IDs/statuses and all prior requirement objects remain. NFR-016 is additive. The pre-diagram tracker is [archived](history/2026-12-24-pre-diagrams-TASKS.json). No diagram completion or product acceptance is claimed.
+
+## 2026-12-24 - SSDLC planning
+
+| ID | Decision | Status / source |
+| --- | --- | --- |
+| D-070 | Add the eleven proposed SSDLC tasks JWD-115 through JWD-125 and extend existing design/security/release acceptance | Confirmed, owner: sure, add them |
+| D-071 | Establish security requirements/finding policy early, trace threats to mitigations, start compatible engineering/source/secret/dependency checks and extend real native security testing during implementation | Approved task direction; exact tools, severity targets/cadence and risk decisions remain task evidence/owner-reviewed policy |
+| D-072 | Bind component/SBOM/provenance evidence to the actual installer after JWD-049, and prepare disclosure/support plus a synthetic incident/manual-patch rehearsal before public readiness | Approved task direction; no actual signing, reporting contact, public communication or release action performed |
+| D-073 | Continue using device-local application data/manual downloads; maintain later vulnerability/advisory/incident work separately after initial setup acceptance | Existing product scope retained; SSDLC adds no telemetry, automatic updater, paid service or cryptographic primitive analysis |
+
+The current tracker has 125 TODO tasks (105 MVP, 20 later), 74 requirements and the same eleven phase numbers. All 114 prior task IDs/statuses and 70 requirement objects remain; NFR-017 through NFR-020 are additive. [SSDLC_PLAN.md](SSDLC_PLAN.md) records placement/ongoing responsibilities, and the exact pre-SSDLC tracker is [archived](history/2026-12-24-pre-ssdlc-TASKS.json). Planning is stacked on pushed diagram commit 2040a62; integration into main remains separate owner work.

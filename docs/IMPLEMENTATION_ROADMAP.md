@@ -34,6 +34,7 @@ flowchart LR
   P1 --> P4
   P1 --> P5
   P1 --> P6
+  P1 --> P7
   P2 --> P3
   P2 --> P4
   P2 --> P5
@@ -57,6 +58,94 @@ flowchart LR
 Per-task prerequisites below are authoritative. MVP phases: 0, 1, 2, 3, 4, 5, 6, 7. Later/owner-selected phases: 8, 9, 10. The first offline milestone precedes Jira publication; authentication applicability is a public-release check.
 
 ## 0 - Design baseline and native readiness
+
+### JWD-115 - Define security requirements and acceptance rules
+
+- Release / kind: MVP / docs
+- Dependencies: None
+- Requirements: NFR-017, NFR-007, NFR-013
+- Surface: Documentation: docs/SECURITY_REQUIREMENTS.md -> control/evidence matrix
+- Deliverable: docs/SECURITY_REQUIREMENTS.md with project-specific security traceability, responsibility, release/exception criteria and a short secure-development checklist aligned to SSDLC_PLAN.md.
+- Gate: Owner accepts security/release criteria and unresolved policy details before dependent work; no new hosted service, license or external action is implied.
+
+Acceptance:
+
+- Map existing/new security requirements and assets to controls, task owners, verification surfaces and retained evidence; preserve the approved desktop/local-data/provider model.
+- Define practical responsibilities, severity/release blockers and documented time-bound risk exceptions; exact response targets and cadence remain owner-reviewed policy choices, not invented commitments.
+- Include targeted Rust/React/native IPC, credentials, dependency, file/backup and publication guidance; walk representative safe/denied/exception decisions and record unresolved policy details.
+- No policy document claims an unimplemented control, active disclosure channel, hosted scan or framework certification.
+
+Verification:
+
+- Open the security requirements/control/evidence matrix and trace representative publication, cross-connection, credential and restore cases to real planned consumers.
+- Exercise a blocking finding and a proposed exception through the documented owner-decision rules with synthetic examples.
+- Run bun run check and the brownfield repository checker; record review limitations in the task learning record.
+
+### JWD-117 - Harden the repository and build environment
+
+- Release / kind: MVP / security
+- Dependencies: JWD-115
+- Requirements: NFR-018, NFR-003, NFR-007
+- Surface: Engineering: reviewed workflows and repository protection evidence
+- Deliverable: Reviewed engineering/workflow controls and docs/ENGINEERING_SECURITY.md covering actual local/CI/repository/release-access protections.
+- Gate: Owner authorizes remote administrative changes separately and accepts any equivalent-control decision; unavailable required protections cannot be silently passed.
+
+Acceptance:
+
+- Pin reviewed CI actions to immutable revisions, keep minimal token/job permissions and isolate untrusted change execution from trusted secrets, caches/artifacts and signing/release jobs.
+- Document actual repository review/required-check protections, maintainer access/recovery responsibilities and signing/release access controls; distinguish configured policy from observed remote enforcement.
+- Exercise allowed/denied paths and workflow safety with synthetic inputs; do not expose credentials or claim a local workflow check proves hosted settings.
+- Use compatible free controls where available; required remote setting/account/secret changes need explicit authorization, and an unavailable control needs owner-approved equivalent evidence before acceptance.
+
+Verification:
+
+- Review the exact workflows and dependency/action provenance; run applicable local workflow/permission checks with recorded tool versions.
+- Verify repository protections read-only where authorized and record concrete evidence or an owner-approved equivalent gate; do not change remote administration silently.
+- Exercise an untrusted-change scenario without real secrets; run bun run check and the brownfield checker.
+
+### JWD-124 - Establish vulnerability triage and remediation
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-115
+- Requirements: NFR-017, NFR-020
+- Surface: Documentation/tracker: vulnerability workflow and synthetic finding walkthrough
+- Deliverable: docs/VULNERABILITY_MANAGEMENT.md and tracking/evidence conventions for contextual severity, remediation, exceptions, root-cause analysis and verification.
+- Gate: Owner accepts severity, targets, maintenance cadence and exception authority before findings are relied upon; do not invent continuous monitoring or fixed response promises.
+
+Acceptance:
+
+- Track safe finding ID/source, affected versions, contextual impact/severity, owner, response/fix targets, due dates and release disposition without storing secrets.
+- Define triage, duplicate/false-positive handling, expiring risk acceptance, fix verification, root-cause review, regression and advisory/release linkage; actual targets/cadence require owner approval.
+- Walk synthetic dependency/source/report findings including a release blocker, a rejected suppression and an expiring exception through the documented process.
+- Setup acceptance proves the workflow is usable; real later findings/maintenance runs create their own tracked evidence and are never fabricated as completed incidents.
+
+Verification:
+
+- Exercise representative synthetic findings through triage -> fix/exception -> regression verification -> closure/advisory decision and inspect retained fields.
+- Check unresolved/overdue/expired-exception release handling and the connection to JWD-047/JWD-051.
+- Run bun run check and the brownfield checker; record policy choices and responsible maintenance owner.
+
+### JWD-118 - Automate secret detection
+
+- Release / kind: MVP / setup
+- Dependencies: JWD-117, JWD-124
+- Requirements: NFR-018, NFR-003
+- Surface: Local/CI: documented secret-detection command and redacted report
+- Deliverable: Versioned compatible local/CI secret detection, redacted source/history baseline and per-change checks with documented exposure handling.
+- Gate: Required findings are fixed or dispositioned under JWD-115/JWD-124; suspected real exposures must not be reproduced in evidence.
+
+Acceptance:
+
+- Scan the repository and relevant source history without printing or retaining discovered secret values; distinguish authentic findings from reviewed synthetic/benign material.
+- An isolated ephemeral synthetic positive case fails and a reviewed benign case passes through the real check entry point; scanner errors are visible failures, not clean results.
+- Document findings, reviewable scoped suppressions and the exposure-response link to JWD-124/JWD-125; no history rewrite, provider contact or credential revocation occurs without authorization.
+- Record official free tool provenance, exact version, data sharing, coverage and integration; do not assume a paid hosted feature is available.
+
+Verification:
+
+- Run the pinned source/history baseline with redacted output and the real changed-content check.
+- Demonstrate positive, benign and tool-failure cases without committing real or synthetic secret values to ordinary application fixtures.
+- Run bun run check and the brownfield repository checker; record actual local/hosted execution separately.
 
 ### JWD-093 - Establish diagram conventions, catalog and local rendering
 
@@ -104,7 +193,7 @@ Verification:
 ### JWD-095 - Model actors and complete Windows use cases
 
 - Release / kind: MVP / docs
-- Dependencies: JWD-094
+- Dependencies: JWD-094, JWD-115
 - Requirements: NFR-016, FR-021, FR-024, FR-025, FR-040, FR-041
 - Surface: Documentation: docs/diagrams/README.md -> G02
 - Deliverable: G02 use-cases.md: formal UML overview and focused local work, Jira, reporting and recovery use-case diagrams plus a use-case/scenario mapping.
@@ -209,7 +298,7 @@ Verification:
 ### JWD-101 - Draw trust boundaries and privacy data flows
 
 - Release / kind: MVP / docs
-- Dependencies: JWD-094, JWD-096
+- Dependencies: JWD-094, JWD-096, JWD-115
 - Requirements: NFR-016, FR-022, FR-027, FR-038, NFR-003, NFR-010, NFR-012, NFR-013
 - Surface: Documentation: docs/diagrams/README.md -> G08
 - Deliverable: G08 security-data-flows.md: context/level-1 DFDs with data classifications, trust boundaries, permitted storage/flows and control references.
@@ -437,28 +526,6 @@ Verification:
 - Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
 - Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
 
-### JWD-111 - Review diagram coverage and the pre-product design baseline
-
-- Release / kind: MVP / docs
-- Dependencies: JWD-094, JWD-095, JWD-096, JWD-097, JWD-098, JWD-099, JWD-100, JWD-101, JWD-102, JWD-103, JWD-104, JWD-105, JWD-106, JWD-107, JWD-108, JWD-109, JWD-110
-- Requirements: NFR-016, NFR-001, NFR-007
-- Surface: Documentation: docs/diagrams/README.md -> Review diagram coverage and the pre-product design baseline
-- Deliverable: A reviewed G01-G17 diagram index/coverage matrix, recorded model walkthroughs and resolved contradiction ledger; all product tasks remain unimplemented.
-- Gate: Owner accepts the exact design baseline before product modeling JWD-058. Native feasibility JWD-001 and independent authentication research JWD-073 retain no diagram prerequisite.
-
-Acceptance:
-
-- Open every rendered view from the index and check notation, legends, source/render freshness, readability, proposed-versus-observed labels and contract consistency across all groups.
-- Trace every active MVP requirement to the useful diagram/scenario groups and existing implementation/acceptance tasks, or give a reviewed no-diagram-needed rationale; exclude retired requirements from live scope.
-- Walk offline reopen, two connections, cleanup, no-ID unknown/local-commit failure, conflict/partial split/cancelled bulk, incomplete/stale reads, stale restored draft/failed restore, sleep and Quit failure through connected models.
-- Record and resolve material contradictions/open decisions before JWD-058; documentation review is not native/provider/product acceptance and does not select new product scope.
-
-Verification:
-
-- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
-- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
-- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
-
 ### JWD-001 - Verify Windows toolchain and lock the native workspace
 
 - Release / kind: MVP / setup
@@ -483,10 +550,77 @@ Verification:
 - cargo clippy --workspace --all-targets --locked -- -D warnings
 - bun run desktop:build
 
+### JWD-116 - Perform threat modeling and document abuse cases
+
+- Release / kind: MVP / security
+- Dependencies: JWD-115, JWD-101
+- Requirements: NFR-017, NFR-003, NFR-005, NFR-013
+- Surface: Documentation: docs/THREAT_MODEL.md -> abuse-case review
+- Deliverable: docs/THREAT_MODEL.md with attacker/access assumptions, prioritized threats/abuse cases, mitigation/test ownership and residual decisions using the G08 design.
+- Gate: Material design risks require approved mitigation or explicit valid risk disposition before JWD-111; no invented security approval or scope replacement.
+
+Acceptance:
+
+- Cover native/webview/OS/provider/file/build boundaries, untrusted provider content, unauthorized publication, cross-connection confusion, stale approvals/generations, malformed restore inputs and distribution tampering.
+- Map each material threat to a control, implementation/verification task, status and reviewed residual risk; record assumptions about same-OS-user/admin access and app-lock/data-at-rest limits.
+- Use existing diagrams as inputs and propose only necessary updates; a trust-boundary drawing alone does not complete threat modeling.
+- Review significant threats/mitigations before JWD-111, and define triggers to revisit the model after design or platform changes; no cryptographic primitive analysis or live provider attack is included.
+
+Verification:
+
+- Walk representative abuse cases through G08/G09 and relevant interaction/deployment views using synthetic data.
+- Check threat -> mitigation -> task/test/evidence links, including an unresolved material risk through the approved decision process.
+- Run bun run check and the brownfield repository checker; record actual review findings and owner decisions.
+
+### JWD-111 - Review diagram coverage and the pre-product design baseline
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-094, JWD-095, JWD-096, JWD-097, JWD-098, JWD-099, JWD-100, JWD-101, JWD-102, JWD-103, JWD-104, JWD-105, JWD-106, JWD-107, JWD-108, JWD-109, JWD-110, JWD-116
+- Requirements: NFR-016, NFR-001, NFR-007
+- Surface: Documentation: docs/diagrams/README.md -> Review diagram coverage and the pre-product design baseline
+- Deliverable: A reviewed G01-G17 diagram index/coverage matrix, recorded model walkthroughs and resolved contradiction ledger; all product tasks remain unimplemented.
+- Gate: Owner accepts the exact design baseline before product modeling JWD-058. Native feasibility JWD-001 and independent authentication research JWD-073 retain no diagram prerequisite.
+
+Acceptance:
+
+- Open every rendered view from the index and check notation, legends, source/render freshness, readability, proposed-versus-observed labels and contract consistency across all groups.
+- Trace every active MVP requirement to the useful diagram/scenario groups and existing implementation/acceptance tasks, or give a reviewed no-diagram-needed rationale; exclude retired requirements from live scope.
+- Walk offline reopen, two connections, cleanup, no-ID unknown/local-commit failure, conflict/partial split/cancelled bulk, incomplete/stale reads, stale restored draft/failed restore, sleep and Quit failure through connected models.
+- Record and resolve material contradictions/open decisions before JWD-058; documentation review is not native/provider/product acceptance and does not select new product scope.
+- Review JWD-116 threats, mitigation/test ownership and valid residual-risk decisions under JWD-115/JWD-124 alongside diagram consistency; material unresolved risks cannot pass by diagram review alone.
+
+Verification:
+
+- Render all task-owned sources locally with the versioned JWD-093 workflow; record actual command/results and visually inspect SVG output.
+- Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
+- Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
+
+### JWD-120 - Establish continuous dependency vulnerability checks
+
+- Release / kind: MVP / setup
+- Dependencies: JWD-001, JWD-117, JWD-118, JWD-124
+- Requirements: NFR-018, NFR-007
+- Surface: Local/CI: native/frontend/build dependency security gate
+- Deliverable: Versioned native/frontend/build dependency advisory checks using actual lockfiles, with coverage/freshness reports and an ongoing update/unsupported-component process.
+- Gate: A real Cargo.lock from JWD-001 is required; unsupported/stale scans and unacceptable findings cannot be silently waived. No external monitoring automation is created without authorization.
+
+Acceptance:
+
+- Inspect actual Cargo.lock and bun.lock graphs including direct/transitive and build dependencies; document bundled versus OS/runtime components and any unsupported tool coverage.
+- Run compatible maintained free advisory tooling at relevant dependency changes, releases and the owner-approved maintenance cadence; scanner/advisory-data failures cannot masquerade as clean scans.
+- Use isolated unsafe/safe dependency cases to prove the real gate and policy handling without introducing a vulnerable production dependency; record source freshness and exact versions.
+- Track findings, expiring exceptions and update verification through JWD-124; new dependencies remain locked/reviewed and scans are repeated when later features change the graph.
+
+Verification:
+
+- Run pinned native/frontend/build dependency checks against the actual lockfiles and inspect advisory coverage/freshness.
+- Exercise isolated failing, reviewed-safe, stale-advisory and tool-failure cases through the real gate.
+- Run bun run check and locked native checks; record reviewable finding disposition and ongoing responsibility.
+
 ### JWD-002 - Exercise the real Rust command boundary on Windows
 
 - Release / kind: MVP / spike
-- Dependencies: JWD-001
+- Dependencies: JWD-001, JWD-120
 - Requirements: NFR-001, NFR-003
 - Surface: Desktop: startup diagnostics
 - Deliverable: An evidence-producing IPC spike with real command invocation, denied invalid requests and verified production CSP.
@@ -497,6 +631,7 @@ Acceptance:
 - The packaged diagnostic screen displays the real Rust bootstrap response.
 - Unexpected payloads and unauthorized window invocations are denied.
 - A plain-browser preview remains visibly unable to report native success.
+- Review any added/changed dependency or engineering boundary under the applicable JWD-115/JWD-117/JWD-120 process; prerequisite/tool availability and later analysis coverage remain explicit rather than a fabricated clean scan.
 
 Verification:
 
@@ -518,6 +653,7 @@ Acceptance:
 - A synthetic credential round-trip and deletion are exercised through an explicitly labelled diagnostic command.
 - Secrets never appear in returned DTOs, application logs or SQLite.
 - A locked/unavailable credential store returns an actionable typed error without persisting plaintext.
+- Review any added/changed dependency or engineering boundary under the applicable JWD-115/JWD-117/JWD-120 process; prerequisite/tool availability and later analysis coverage remain explicit rather than a fabricated clean scan.
 
 Verification:
 
@@ -538,6 +674,7 @@ Acceptance:
 - Both windows observe the same Rust-owned diagnostic sequence without relying on shared browser globals.
 - Closing and reopening the child window cleans subscriptions; unauthorized commands remain denied.
 - Record Windows minimize/restore and suspend/resume observations; identify support gaps before timer implementation.
+- Review any added/changed dependency or engineering boundary under the applicable JWD-115/JWD-117/JWD-120 process; prerequisite/tool availability and later analysis coverage remain explicit rather than a fabricated clean scan.
 
 Verification:
 
@@ -558,6 +695,7 @@ Acceptance:
 - Compare maintained library/format options without custom cryptographic primitives; record license, provenance and target constraints.
 - Prove unattended local-key encryption and user-password portable export/restore; tokens/device keys are excluded from portable content.
 - Wrong password, truncation/tampering and interrupted writes leave the original data and last good backup intact; finalize streams and avoid leftover plaintext backups.
+- Review any added/changed dependency or engineering boundary under the applicable JWD-115/JWD-117/JWD-120 process; prerequisite/tool availability and later analysis coverage remain explicit rather than a fabricated clean scan.
 
 Verification:
 
@@ -643,16 +781,81 @@ Acceptance:
 - Establish reusable form/overlay/focus boundaries and narrow native DTO subscriptions; do not add a framework server or general frontend persistence.
 - Production bundle analysis records actual assets and sizes; no runtime or memory advantage is asserted without measurements.
 - Extend frontend boundary checks to React TSX/JSX sources when introducing them, so native-only networking/storage rules remain checked.
+- Review any added/changed dependency or engineering boundary under the applicable JWD-115/JWD-117/JWD-120 process; prerequisite/tool availability and later analysis coverage remain explicit rather than a fabricated clean scan.
 
 Verification:
 
 - Run frozen Bun installation, frontend contract checks, typecheck and production build.
 - Launch the Windows artifact and exercise keyboard focus and real bootstrap IPC.
 
+### JWD-012 - Specify duration and timezone worklog input rules
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-006
+- Requirements: FR-004, FR-013, FR-024
+- Surface: internal
+- Deliverable: Pure Rust duration/start-time validation with reference fixtures and explicit DST ambiguity policy.
+- Wired by: JWD-014
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- 30 means 1800 seconds; 1.5h and 1h 30m mean 5400 seconds; zero, negatives, unsupported d units and overflow are rejected.
+- Local date/time uses the configured IANA zone; nonexistent/ambiguous DST times require an explicit resolution instead of silent normalization.
+- Reference quarter-hour defaults carry date rollover correctly.
+
+Verification:
+
+- Run table-driven Rust tests using fixtures/reference-scenarios.json and added boundaries.
+- Document DST and rounding examples in contracts.
+
+### JWD-029 - Implement timezone ranges and period metrics in Rust
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-012
+- Requirements: FR-013
+- Surface: internal
+- Deliverable: Pure timezone ranges, daily and selected-period metrics reusable by the first offline list and later transient-history Summary.
+- Wired by: JWD-088
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Monday-Sunday, month and normalized custom ranges include the correct local dates.
+- Average is per logged day; on-target uses 90 percent of target and all selected weekdays including future dates.
+- Grid and CSV selection share the same range; timezone/DST boundaries match the characterized cases.
+
+Verification:
+
+- Run fixture parity tests for Asia/Colombo and America/New_York DST boundaries.
+- Compare Rust outputs to documented expected results, not browser calls.
+
+### JWD-119 - Automate security-focused source analysis
+
+- Release / kind: MVP / setup
+- Dependencies: JWD-001, JWD-087, JWD-117, JWD-124
+- Requirements: NFR-018, NFR-001, NFR-003, NFR-014
+- Surface: Local/CI: security-source-analysis gate for native and React sources
+- Deliverable: Compatible versioned Rust/TypeScript/React/configuration security analysis integrated with existing quality commands and documented finding/suppression rules.
+- Gate: Required findings and coverage gaps need disposition before further workspace feature work; no paid/cloud code-upload service is silently adopted.
+
+Acceptance:
+
+- Analyze actual native and React source/configuration after JWD-087; retain Clippy, strict TypeScript and existing tests rather than treating them as proof of all security properties.
+- Select maintained free tools/checks with verified target/language compatibility; record rule coverage, exclusions, tool failure handling and narrowly scoped reviewed suppressions.
+- Demonstrate a meaningful isolated unsafe-source failure and a corrected pass through the real analysis command; no deliberately vulnerable application behavior ships.
+- Use the accepted finding/exception criteria; unavailable or failed native analysis remains visible and cannot be substituted by a successful browser-only build.
+
+Verification:
+
+- Run the documented pinned analysis checks on real Rust/React/configuration sources and inspect sanitized findings.
+- Exercise isolated negative/corrected/tool-failure examples and suppression expiry/justification handling.
+- Run bun run check and the established locked native gates; record local and hosted results honestly.
+
 ### JWD-089 - Establish single-instance startup ownership
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-005, JWD-087, JWD-103, JWD-110
+- Dependencies: JWD-005, JWD-087, JWD-103, JWD-110, JWD-119
 - Requirements: FR-042, NFR-003
 - Surface: Windows: launch and duplicate launch
 - Deliverable: A native startup guard that routes duplicate launches to the existing process before storage or publication services start.
@@ -690,27 +893,6 @@ Verification:
 
 - Run migration tests against temporary databases, including injected failure.
 - Restart the desktop app and inspect its storage diagnostics.
-
-### JWD-012 - Specify duration and timezone worklog input rules
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-006
-- Requirements: FR-004, FR-013, FR-024
-- Surface: internal
-- Deliverable: Pure Rust duration/start-time validation with reference fixtures and explicit DST ambiguity policy.
-- Wired by: JWD-014
-- Gate: Standard owner review and required checks.
-
-Acceptance:
-
-- 30 means 1800 seconds; 1.5h and 1h 30m mean 5400 seconds; zero, negatives, unsupported d units and overflow are rejected.
-- Local date/time uses the configured IANA zone; nonexistent/ambiguous DST times require an explicit resolution instead of silent normalization.
-- Reference quarter-hour defaults carry date rollover correctly.
-
-Verification:
-
-- Run table-driven Rust tests using fixtures/reference-scenarios.json and added boundaries.
-- Document DST and rounding examples in contracts.
 
 ### JWD-060 - Create and reopen the local personal workspace
 
@@ -792,27 +974,6 @@ Verification:
 - Run local-entry transaction/revision tests.
 - Use quick entry on the native artifact with networking unavailable.
 
-### JWD-029 - Implement timezone ranges and period metrics in Rust
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-012
-- Requirements: FR-013
-- Surface: internal
-- Deliverable: Pure timezone ranges, daily and selected-period metrics reusable by the first offline list and later transient-history Summary.
-- Wired by: JWD-088
-- Gate: Standard owner review and required checks.
-
-Acceptance:
-
-- Monday-Sunday, month and normalized custom ranges include the correct local dates.
-- Average is per logged day; on-target uses 90 percent of target and all selected weekdays including future dates.
-- Grid and CSV selection share the same range; timezone/DST boundaries match the characterized cases.
-
-Verification:
-
-- Run fixture parity tests for Asia/Colombo and America/New_York DST boundaries.
-- Compare Rust outputs to documented expected results, not browser calls.
-
 ### JWD-088 - Display saved local entries and the daily total
 
 - Release / kind: MVP / feature
@@ -834,10 +995,32 @@ Verification:
 - Exercise offline save, list, daily total and restart on the Windows artifact.
 - Record build mode, hardware, dataset and observed resource/timing measurements.
 
+### JWD-121 - Add security abuse tests and bounded fuzz testing
+
+- Release / kind: MVP / test
+- Dependencies: JWD-116, JWD-119, JWD-061, JWD-063
+- Requirements: NFR-017, NFR-018, NFR-003, NFR-013, FR-022
+- Surface: Native test/diagnostic harness: implemented authorization and input boundaries
+- Deliverable: A real native abuse-regression and bounded input-exploration harness for implemented local/IPC/lock/input boundaries, extended by later provider/file/restore features.
+- Gate: Initial native security evidence precedes JWD-090; later consumers must extend the corpus when implemented. Tests never assess cryptographic hardness or use live third-party attack targets.
+
+Acceptance:
+
+- Exercise denied/stale/oversized/malformed IPC and local inputs, profile/connection authorization where implemented, optional lock and available synthetic backup-proof parsing; name absent feature coverage honestly.
+- Use bounded reproducible fuzz/property input exploration on application-owned validators/parsers with retained minimized synthetic regressions and documented resource budgets/toolchain support.
+- Verify rejection leaves durable state/secrets/timer/publication authority safe; production artifacts contain no fuzz/mock/developer authority, and no cryptographic primitive/hardness analysis is included.
+- Establish extension/coverage ownership for real Jira transport/read/publication, note files, restore and erase tasks; initial acceptance before JWD-090 does not claim those later implementations tested.
+
+Verification:
+
+- Run the real native security-regression entry point against implemented IPC/profile/lock/input paths and exercise denied/allowed cases.
+- Run bounded input campaigns with recorded corpus/seeds/time or case budgets; demonstrate one failing application-owned validation example and corrected retained regression in isolation.
+- Run bun run check and locked native checks; record production exclusion and the later-feature coverage matrix.
+
 ### JWD-090 - Walk through the first offline workspace milestone
 
 - Release / kind: MVP / test
-- Dependencies: JWD-088, JWD-061
+- Dependencies: JWD-088, JWD-061, JWD-121
 - Requirements: FR-021, FR-022, FR-023, FR-024, FR-045, NFR-007, NFR-015
 - Surface: Desktop: offline workspace -> save -> list/total -> restart
 - Deliverable: Real Windows evidence for a usable offline product before any Jira integration task becomes eligible.
@@ -892,6 +1075,7 @@ Acceptance:
 - Read retries retain bounded reference 429/5xx behavior and complete pagination. A write is sent only under its exact per-entry confirmation; even a known 429 rejection requires explicit confirmation before a later write attempt.
 - Never automatically replay a mutation after timeout, disconnect or cancellation after send; preserve Needs checking outcomes.
 - Bound global reads/bulk writes to four and serialize conflicting same-connection/issue estimate writes; no credential/raw-body logging.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -953,6 +1137,7 @@ Acceptance:
 - Assigned and unassigned issues can be inspected without redefining the assigned list.
 - Invalid keys fail in Rust without an outgoing Jira call.
 - Only a validated HTTPS Jira issue URL opens in the system browser.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -997,6 +1182,7 @@ Acceptance:
 - Fetch and confirmation-refresh never create a durable imported row, raw history snapshot, persistent month cache or automatic backup payload.
 - Apply generation/revision checks and purge transient history on lock, disconnect, erase and app termination. An explicitly staged edit/duplicate may persist its necessary unpublished payload.
 - Expose strong provider correlation evidence where available for reconciliation; content similarity alone cannot prove two records are the same.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -1020,6 +1206,7 @@ Acceptance:
 - After remote confirmation, one local transaction saves the minimal receipt/associations and removes completed worklog, pending, base/conflict and operation payloads. Never leave a full published copy in another table.
 - If send may have applied but confirmation is lost, retain the full draft and operation as Needs checking. Definite rejections retain the draft with the known error.
 - A failed local receipt/cleanup commit cannot discard the only recovery data; restart reconciles uncertain sending records. A later refresh failure cannot undo durable confirmed success.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -1687,6 +1874,7 @@ Acceptance:
 - Export/link/write failure/cancel flows disclose exactly which local file is affected.
 - No arbitrary frontend path access or automatic browser profile reads are introduced.
 - Bind legacy issue-key notes files to an explicitly selected connection; never merge equal keys from different accounts. Version any local-ID-aware notes extension separately.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -1792,6 +1980,7 @@ Acceptance:
 - Only prune old owned automatic snapshots after a new encrypted snapshot completes successfully. Never delete manual exports; failed output/key retrieval preserves the last good copies.
 - Disclose device-key recovery limits and that older encrypted snapshots can retain draft content until retention rotates them, even after active-database publication cleanup.
 - Serialize only allowed logical records from a consistent snapshot; raw free-page/WAL remnants of completed payloads cannot enter a new backup. Prove exclusion with synthetic marker data without leaving plaintext artifacts.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -1813,6 +2002,7 @@ Acceptance:
 - Include local data, pending changes and publication references; exclude connection tokens, OS keys and app-unlock material.
 - Show success only after encryption finalization and durable file completion; cancelled/failed exports leave no successful-looking artifact.
 - Manual export remains available with automatic frequency Never and excludes memory-only Jira history. Older exported drafts are not evidence that their remote work was never published.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -1835,6 +2025,7 @@ Acceptance:
 - Restore connections as disconnected; require identity-matched reconnection and fresh preflight. Preserve unknown operations without replay, and never resume a restored timer silently.
 - Never is not silently overridden: offer an explicitly approved one-off encrypted recovery copy before replacement, or cancel safely if no approved recovery point is available.
 - Restore provider-bound pending drafts into a held Needs checking state until remote reconciliation, including apparently unsent drafts from a snapshot predating later publication.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -1855,6 +2046,7 @@ Acceptance:
 - Disconnect removes only the selected connection token, advances generation, clears its memory-only history, and retains its unpublished work, minimal receipts and other connections.
 - Explain pending/Needs checking operations before removal; never retarget saved changes to another identity or delete remote records.
 - Explicit local erasure handles owned data/backups/keys according to BACKUP_RECOVERY, reports partial cleanup, and preserves manual backup/CSV/notes exports.
+- Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 
 Verification:
 
@@ -1928,7 +2120,7 @@ Verification:
 ### JWD-047 - Review dependency licenses and desktop trust boundaries
 
 - Release / kind: MVP / security
-- Dependencies: JWD-046, JWD-101, JWD-110
+- Dependencies: JWD-046, JWD-101, JWD-110, JWD-118, JWD-119, JWD-120, JWD-121, JWD-124
 - Requirements: NFR-003, NFR-007, FR-028, NFR-010, NFR-011, NFR-012, NFR-013
 - Surface: Windows release candidate: permission and dependency audit
 - Deliverable: Locked dependency/license inventory, vulnerability findings and negative capability/CSP tests.
@@ -1939,6 +2131,7 @@ Acceptance:
 - Inventory direct/transitive dependencies and bundled font notices using actual lockfiles.
 - Production build has no developer secret/mock IPC commands, remote executable code or broad OS access.
 - Owner resolves product license and any dependency/security exceptions before distribution.
+- Consolidate continuous source/secret/dependency findings, JWD-116 mitigations, real security-abuse corpus coverage and expiring exceptions; resolve unacceptable release risk without treating a clean scanner as a security guarantee.
 
 Verification:
 
@@ -1987,10 +2180,32 @@ Verification:
 - Open the documentation index and exercise the listed synthetic scenarios against requirements, contracts, consumer tasks and connected diagrams.
 - Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations.
 
+### JWD-123 - Define vulnerability disclosure and supported-version policy
+
+- Release / kind: MVP / docs
+- Dependencies: JWD-115, JWD-124
+- Requirements: NFR-020, NFR-011
+- Surface: Documentation: SECURITY.md -> reporting and supported-version guidance
+- Deliverable: SECURITY.md and docs/SUPPORT_POLICY.md with an owner-approved private reporting route, supported-version/update/end-of-support policy and safe report guidance.
+- Gate: Owner supplies/approves public contact details and support commitments before candidate readiness; no public posting or third-party contact is implied.
+
+Acceptance:
+
+- Use only owner-approved contact/reporting details; verify route availability without unsolicited messages or invented email addresses.
+- State supported versions/platform/dependency assumptions, security update expectations and end-of-support handling consistent with manual downloads and the owner-approved response targets.
+- Explain safe reporting content and how reports reach the triage owner; never request tokens, private Jira exports or backup passwords in public issues.
+- Review a synthetic reporter/affected-user walkthrough and distinguish policy readiness from an actual response or public publication.
+
+Verification:
+
+- Open SECURITY.md and support policy from the repository/documentation entry points and exercise reporter/unsupported-version scenarios.
+- Verify approved reporting-route availability read-only; record review of ownership, targets and maintenance trigger without sending external messages.
+- Run bun run check and the brownfield checker; record owner-approved open policy decisions.
+
 ### JWD-049 - Prepare and install a Windows NSIS candidate
 
 - Release / kind: MVP / release
-- Dependencies: JWD-047, JWD-048, JWD-073, JWD-112
+- Dependencies: JWD-047, JWD-048, JWD-073, JWD-112, JWD-123, JWD-124
 - Requirements: NFR-002, NFR-007, NFR-011
 - Surface: Windows: NSIS installer and installed application
 - Deliverable: Product icon/identifier, NSIS configuration and clean-machine install/upgrade/uninstall evidence.
@@ -2003,16 +2218,61 @@ Acceptance:
 - Signing/public update channels remain gated; uninstall data behavior is explicit.
 - Update the packaging command/configuration deliberately to produce NSIS; the starter desktop:build --no-bundle command alone cannot produce installer evidence.
 - Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
+- Exercise actual artifact integrity/authenticity under the owner-selected signing/distribution policy and protect signing access; a colocated plain hash alone does not authenticate a download. JWD-122 binds final component/provenance evidence after the actual candidate exists.
 
 Verification:
 
 - bun run desktop:build
 - Install/upgrade/uninstall the NSIS artifact on a clean Windows test system and inspect retained data.
 
+### JWD-122 - Generate release component inventory and provenance
+
+- Release / kind: MVP / release
+- Dependencies: JWD-049, JWD-120
+- Requirements: NFR-019, NFR-007, NFR-011
+- Surface: Release candidate: component/provenance manifest and artifact verification command
+- Deliverable: Validated machine-readable SBOM, source/build/lock/toolchain/workflow provenance and retained release evidence bound to exact candidate binary/installer hashes.
+- Gate: Exact candidate evidence is required before JWD-050/public distribution; signing, paid services or publication require their existing explicit owner decisions.
+
+Acceptance:
+
+- Generate the component inventory from the actual built native/frontend/bundled graph, document supplied OS/runtime exclusions and validate the selected maintained format/tool output.
+- Bind evidence to the exact commit, locks, build/toolchain/workflow and artifact hashes; retain a reviewed manifest and verification instructions without secrets/private data.
+- Regenerate after signing/rebuild changes artifact bytes; verify authenticity under the owner-selected trust/signing decision separately from plain hash equality.
+- Exercise mismatched/tampered evidence rejection and successful verification for the real local candidate; do not claim bit-for-bit reproducibility without a proven rebuild.
+
+Verification:
+
+- Generate/validate SBOM and provenance for the actual JWD-049 artifact; compare component coverage and artifact hashes.
+- Run release verification on the candidate and isolated modified/mismatched artifact/manifest cases; inspect retained evidence contents.
+- Run relevant build/release checks and the brownfield checker; record actual signing/trust status and remaining publication authorization.
+
+### JWD-125 - Rehearse incident response and emergency patch delivery
+
+- Release / kind: MVP / test
+- Dependencies: JWD-122, JWD-123, JWD-124
+- Requirements: NFR-020, NFR-019, NFR-008
+- Surface: Local Windows candidate and incident-response tabletop: synthetic emergency patch scenario
+- Deliverable: docs/INCIDENT_RESPONSE.md and recorded local tabletop/patch rehearsal using synthetic exposure/compromised-release scenarios and the manual-download model.
+- Gate: Rehearsal and unacceptable gaps must be dispositioned before JWD-050; real publication, contacts, credential actions and remote changes require separate authorization.
+
+Acceptance:
+
+- Define incident ownership, assessment/containment, evidence handling, recovery decisions and review; walk a synthetic credential exposure or compromised release without disclosing secrets.
+- Produce/verify a local replacement candidate/evidence and rehearse safe manual upgrade or compatible recovery; retain unknown Jira outcomes and never auto-send restored drafts.
+- Draft affected-user/advisory/download-withdrawal guidance and exercise authorization boundaries; no real messages, vendor contact, credential revocation or public artifact change is sent/performed.
+- Record observed gaps, response improvements and links to triage/support/release evidence; routine later incidents remain separately tracked maintenance work, not a one-time completion claim.
+
+Verification:
+
+- Run the documented tabletop with synthetic incident facts, record decisions/times/observed gaps and exercise safe evidence handling.
+- Rehearse local replacement artifact verification and compatible manual upgrade/recovery with the real candidate and synthetic workspace.
+- Run relevant native/release/regression checks and the brownfield checker; record remaining owner-only live actions and follow-ups.
+
 ### JWD-050 - Run release acceptance against synthetic and sandbox Jira
 
 - Release / kind: MVP / test
-- Dependencies: JWD-049
+- Dependencies: JWD-049, JWD-122, JWD-125
 - Requirements: NFR-004, NFR-005, NFR-006, NFR-007, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, NFR-010, NFR-011, NFR-012, NFR-013, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-045, NFR-014, NFR-015
 - Surface: Windows release candidate and authorized Jira sandbox
 - Deliverable: Scenario-complete native acceptance and separately authorized live Jira compatibility evidence.
@@ -2024,6 +2284,7 @@ Acceptance:
 - Live writes use an owner-selected disposable Jira sandbox only with explicit test authorization; any exception needs a release decision.
 - No test-only webview automation backend ships in production; record actual resource measurements and disposition of unmet performance targets.
 - Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
+- Require exact final component/provenance/integrity evidence, security-test/finding disposition, no expired blocking exceptions and ready disclosure/support/incident procedures. Re-sign/rebuild changes require renewed artifact-bound verification.
 
 Verification:
 
@@ -2033,7 +2294,7 @@ Verification:
 ### JWD-051 - Walk through final release readiness and hand off
 
 - Release / kind: MVP / release
-- Dependencies: JWD-050
+- Dependencies: JWD-050, JWD-122, JWD-123, JWD-124, JWD-125
 - Requirements: NFR-007, NFR-008, NFR-011
 - Surface: Windows: installed release candidate and release checklist
 - Deliverable: A release-readiness report, recovery instructions and owner-reviewed exact artifact hashes.
@@ -2045,6 +2306,7 @@ Acceptance:
 - Install/recovery/erase/export docs match the executable and no fake completion remains.
 - Remote publishing/updater/signing are performed only under separate explicit authorization.
 - Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
+- Require exact final component/provenance/integrity evidence, security-test/finding disposition, no expired blocking exceptions and ready disclosure/support/incident procedures. Re-sign/rebuild changes require renewed artifact-bound verification.
 
 Verification:
 

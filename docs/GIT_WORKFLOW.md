@@ -1,6 +1,6 @@
 # Git workflow
 
-The inspected base is 87cf482 on main tracking origin/main, containing the committed critique revision. This does not prove branch protection or hosted CI results. The current diagram-planning update is on docs/plan-design-diagrams; no commit/push/merge or remote setting change is performed by this update.
+The SSDLC input is 2040a62 on pushed docs/plan-design-diagrams; local main remains 87cf482. The current docs/plan-ssdlc branch is stacked on that diagram revision. Neither pending revision is claimed integrated into main, and no commit/push/merge or remote setting change is performed by this update. Local tracking references do not prove live hosted protections or CI results.
 
 ## Branch and review
 
@@ -21,3 +21,7 @@ Push, PR creation, merge, branch deletion, protection changes and publication ea
 Use the owner's existing configured Git identity for author and committer. Do not supply an agent, role or placeholder identity through command flags, environment variables, co-author trailers or repository/global configuration. Do not change the configured identity unless the owner explicitly asks. If identity is missing, ask the owner for the intended identity instead of inventing one. The owner explicitly requested correction of the initial local baseline commits to their existing configured identity on 2026-12-23.
 
 Rollback accepted work with a reviewed revert/corrective task. Consider database version/backups and compatible binaries; reverting code does not undo committed Jira mutations or guarantee database downgrade. Re-test the real entry point and record the recovery. No destructive history reset.
+
+## Planned engineering security
+
+[SSDLC_PLAN.md](SSDLC_PLAN.md) JWD-117 verifies workflow/repository/release-access controls, and JWD-118/119/120 establish secret/source/dependency checks with JWD-124 finding rules. These tasks do not authorize remote administrative changes by implication; required protections or owner-approved equivalents need actual evidence. Trusted signing/release jobs remain separate from untrusted change execution. Current planning does not change workflows/settings, create incidents or publish disclosures.

@@ -1,6 +1,6 @@
 # Worklog Studio specification
 
-Status: agreed product requirements amended by the 2026-12-23 critique decisions and the authorized 2026-12-24 diagram-planning update. This is a plan, not implemented product behavior. Begin with the [concise brief](REQUIREMENTS_BRIEF.md).
+Status: agreed product requirements amended by the 2026-12-23 critique decisions and the authorized 2026-12-24 diagram/SSDLC planning updates. This is a plan, not implemented product behavior. Begin with the [concise brief](REQUIREMENTS_BRIEF.md).
 
 ## Outcome and users
 
@@ -108,6 +108,10 @@ Original descriptions/releases remain byte-for-byte in the tracker. FR-036 is re
 | NFR-014 | Build product presentation with React and TypeScript on Vite while Rust retains authoritative rules and data; add and lock frontend dependencies only in the dedicated implementation task. |
 | NFR-015 | Measure production Windows startup, idle resource use, local-save response and bounded-history rendering with representative synthetic workloads before accepting performance budgets; never present unmeasured size, memory or latency claims as verified. |
 | NFR-016 | Maintain version-controlled, locally renderable and reviewed architecture, UML, conceptual EER, relational data, security and interaction diagrams with requirement/task traceability before dependent product work, and reconcile them with implementation and release evidence. |
+| NFR-017 | Maintain project security requirements, a risk-based threat model and reviewed mitigation or residual-risk decisions traced to implementation tasks and acceptance evidence. |
+| NFR-018 | Protect the engineering pipeline and continuously check source, secrets and direct/transitive dependencies using compatible versioned tools, reviewed findings and time-bound exceptions. |
+| NFR-019 | Provide release-specific component inventory, source/build provenance, retained integrity evidence and owner-reviewed authenticity verification for distributed Windows artifacts. |
+| NFR-020 | Maintain vulnerability reporting and supported-version policy, severity-based triage/remediation and rehearsed incident/manual-security-update procedures without adding application telemetry or an automatic update service. |
 
 ## Active later requirements
 
@@ -142,3 +146,7 @@ See [architecture](ARCHITECTURE.md), [data lifecycle](DATA_MODEL.md), [provider 
 ## Diagram deliverables
 
 The [diagram plan](DIAGRAM_PLAN.md) defines required G01-G17 views, notations, scenarios, outputs, conditional views and maintenance. JWD-093 through JWD-111 establish and review the pre-product Windows design pack. JWD-058 requires that baseline; native feasibility JWD-001 and authentication research JWD-073 remain independent. JWD-112 reconciles diagrams against implemented Windows evidence before JWD-049; later Android/iOS designs are JWD-113/JWD-114. This revision plans diagrams; none is claimed created or accepted.
+
+## Secure lifecycle deliverables
+
+[SSDLC_PLAN.md](SSDLC_PLAN.md) assigns JWD-115 through JWD-125 and additive NFR-017 through NFR-020. Security requirements/threat decisions inform design; source/secret/dependency checks and native abuse testing start during foundation work and are extended by later features. Release component/provenance evidence follows actual candidate creation, while disclosure/triage and a synthetic incident/manual-patch rehearsal precede public readiness. No paid service, live response action, application telemetry, automatic updater or new provider/authentication scope is added.

@@ -37,3 +37,7 @@ See [specification](PROJECT_SPECIFICATION.md), [decisions](DECISIONS.md), [archi
 ## Planned design diagrams
 
 The owner requested the complete relevant diagram inventory and creation tasks on 2026-12-24. See [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md): C4 context/container, UML use case/component/package/class/state/activity/sequence/deployment, conceptual EER, logical/physical ERD, security DFD, navigation and delivery flow. JWD-093 through JWD-111 create/review the Windows design baseline before product modeling; JWD-112 checks implementation consistency, with mobile designs later. This adds documentation work, not product features or a completed diagram pack.
+
+## Secure development lifecycle
+
+On 2026-12-24 the owner approved the proposed eleven SSDLC tasks JWD-115 through JWD-125 and extensions to existing design/security/release gates. [SSDLC_PLAN.md](SSDLC_PLAN.md) defines scope, outputs, lifecycle placement, ongoing responsibilities and actual-evidence limits. This adds security engineering and readiness work, preserving all approved product workflows and the manual-download/local-device model. Exact support contacts, response targets, signing/trust choices and maintenance cadence remain owner-reviewed task decisions.

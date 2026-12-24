@@ -1,39 +1,39 @@
 # Replanning changes
 
-Date: 2026-12-24. Accepted input: 87cf482608b454a344b55043ed07bc2d1dc3c79f. Owner request: identify all relevant design diagrams, plan them and add tasks. Branch: docs/plan-design-diagrams. Scope: diagram inventory, canonical backlog/roadmap, documentation/instructions and planning verification. No application implementation, diagram creation, dependency/tool installation, commit/push/merge or publication.
+Date: 2026-12-24. Input: 2040a628bc368780a39b3b676c46eb8b49793370 on the pushed diagram-plan branch; local main is 87cf482. Owner approved the eleven proposed SSDLC tasks and extensions to existing design/security/release tasks. Branch: docs/plan-ssdlc, stacked on docs/plan-design-diagrams; no integration is claimed. Scope: lifecycle/task/documentation revision and verification only.
 
-## Additions
+## New tasks
 
-| Work | New tasks | Release / placement |
+| Scope | IDs | Placement |
 | --- | --- | --- |
-| Diagram conventions, catalog, local rendering and freshness checks | JWD-093 | MVP, phase 0 |
-| Context/container, use cases, components/packages and domain model | JWD-094 through JWD-097 | MVP, phase 0 |
-| Conceptual EER, logical ERD and proposed physical SQLite ERD | JWD-098 through JWD-100 | MVP, phase 0 |
-| Security data flows and publication state models | JWD-101/JWD-102 | MVP, phase 0 |
-| Offline/startup/lock, Jira/recovery, maintenance, timer, reporting and backup interactions | JWD-103 through JWD-108 | MVP, phase 0 |
-| Navigation/activity and deployment/delivery views | JWD-109/JWD-110 | MVP, phase 0 |
-| Cross-view semantic/traceability baseline walkthrough | JWD-111 | MVP, phase 0, before product modeling |
-| Implemented Windows consistency review | JWD-112 | MVP, phase 7, before installer candidate |
-| Platform-specific Android and iOS views | JWD-113/JWD-114 | LATER, existing phases 9/10, before platform spikes |
+| Security requirements and finding policy | JWD-115/JWD-124 | Phase 0; before design/security findings rely on them |
+| Threat model/abuse cases | JWD-116 | Phase 0, after G08/JWD-101 and before JWD-111 |
+| Engineering hardening and secret detection | JWD-117/JWD-118 | Phase 0, before product expansion |
+| Actual-lockfile dependency checks | JWD-120 | Phase 0, after JWD-001 and before JWD-002 |
+| Security-focused native/React source analysis | JWD-119 | Phase 1, after actual JWD-087 and before JWD-089 |
+| Initial native abuse/bounded fuzz input harness | JWD-121 | Phase 1, before JWD-090; later features extend real coverage |
+| Disclosure and supported-version policy | JWD-123 | Phase 7, before JWD-049 candidate readiness |
+| Exact candidate SBOM/provenance/retained evidence | JWD-122 | Phase 7, after actual installer JWD-049 and before JWD-050 |
+| Synthetic incident/manual patch rehearsal | JWD-125 | Phase 7, after artifact/support/triage readiness and before JWD-050 |
 
-[DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) is the view/scenario/output inventory; TASKS.json is canonical for task acceptance, dependencies and status. Additive NFR-016 captures the maintained/traceable diagram requirement. No product feature or scope was added.
+[SSDLC_PLAN.md](SSDLC_PLAN.md) gives outputs, control/standards mapping, risk/tool limits and continuing responsibility. TASKS.json remains canonical for state/acceptance/dependencies; IMPLEMENTATION_ROADMAP.md is regenerated. No additional product feature, security tool, paid service, app telemetry or automatic updater is implemented/selected.
 
-## Dependency changes
+## Existing task extensions
 
-- JWD-001 keeps zero prerequisites: native feasibility does not rely on diagram or product acceptance. JWD-073 remains independent release applicability research with zero prerequisites.
-- JWD-003 reads the trust/data-flow design; JWD-004 reads Windows deployment; the backup feasibility spike JWD-069 reads the proposed backup/recovery flow. These remain feasibility proofs, not confirmations of an already working design.
-- JWD-058 requires JWD-111 design baseline and existing JWD-005 native feasibility. Every product implementation descendant therefore has an accepted diagram baseline.
-- Add explicit first-consumer edges for ports, storage, React/navigation, startup, publication, read coverage, timer, maintenance and backups; all existing dependency edges remain intact.
-- JWD-007 reconciles ERD/constraint design with actual migration DDL; existing real phase walkthroughs reconcile their diagrams and observed evidence.
-- JWD-112 depends on real Windows tools/security/upgrade evidence and the design baseline; JWD-049 depends on it. Installer/release tasks JWD-049/050/051 update final observed artifact status without a circular dependency.
-- JWD-075/JWD-081 require their later platform design task, without making Windows depend on later work.
+- JWD-095/JWD-101 consume security requirements; JWD-111 requires JWD-116 threat mitigation/residual decisions as well as diagram consistency.
+- JWD-001 retains its original content and zero prerequisites; JWD-120 uses the resulting real lockfile and gates JWD-002. JWD-073 retains zero prerequisites and its existing release-only authentication role.
+- JWD-089 requires source analysis setup after real React/native setup. JWD-090 requires initial native security evidence, keeping the agreed offline milestone ahead of Jira.
+- Later transport/inspection/publication/read, note files, backup/restore and erase consumers extend the initial security corpus and threat evidence in the same feature. Native spikes/React setup record applicable dependency/engineering review without inventing later coverage.
+- JWD-047 consolidates source/secret/dependency/security-test findings, threat mitigation and exceptions; no duplicate final audit task is added.
+- JWD-049 requires support/triage readiness and checks integrity/authenticity under the owner-selected signing/trust decision. JWD-122 follows real artifact creation to avoid a cycle.
+- JWD-050 requires candidate component/provenance evidence and response rehearsal; JWD-051 confirms exact final identity and maintained security/support readiness. Public contact, signing keys, remote administration and live external actions retain owner authorization.
 
-Phase 0 is renamed Design baseline and native readiness. All other phase labels/numbers remain. Stable dependency/file order places JWD-093 first, followed by the diagram pack/review and native feasibility; native prerequisites are not installed or inferred by planning.
+Existing eleven phase numbers/labels and real phase-ending walkthroughs remain. JWD-115 is now first eligible after integration. Continuous checks/triage/advisory/incident work are ongoing practices after initial setup; this plan creates no recurring automation and no fabricated completed incident.
 
-## Preserved history and verification
+## History and verification
 
-All JWD-001 through JWD-092 retain TODO status, titles, deliverables, requirement mappings, prior acceptance and verification items, and all original dependency edges. Additions are dependency/acceptance requirements for diagrams; no task was superseded, reopened or marked complete. All 69 previous requirement objects, including retired FR-036/LFR-001/LFR-005, remain identical. New NFR-016 is the 70th requirement.
+All 114 prior IDs/statuses, 70 requirement objects and previous dependency/acceptance/verification content remain. Task edits are additive dependency/acceptance criteria; no task is superseded, reopened or completed. Add NFR-017 through NFR-020 for design/risk traceability, engineering/continuous checks, artifact evidence and maintenance readiness. New totals: 125 TODO tasks, 105 MVP and 20 later, 74 requirements. Future task IDs exceed JWD-125.
 
-The exact pre-change tracker is [archived](history/2026-12-24-pre-diagrams-TASKS.json); an independent temporary snapshot/source-hash set was captured before edits. The current tracker has 114 TODO tasks: 94 MVP and 20 later across the existing 11 phase numbers. New IDs exceed JWD-092; subsequent new IDs must exceed JWD-114. The generated roadmap remains derived from JSON. No new planning tools/tests, product source, manifests, locks, fixtures or CI are modified.
+Archive: [pre-SSDLC tracker](history/2026-12-24-pre-ssdlc-TASKS.json), independently captured before edits and compared with 2040a62. Application/tool/configuration hashes are checked against a separate temporary baseline. Prior [diagram evidence](evidence/DIAGRAM_PLANNING_VERIFICATION.md) and all historical records remain unchanged.
 
-See [verification](evidence/DIAGRAM_PLANNING_VERIFICATION.md). Earlier [critique evidence](evidence/CRITIQUE_REVISION_VERIFICATION.md) and history remain frozen. Next eligible task after owner integration is JWD-093; diagrams and toolchain selection/rendering remain TODO.
+See [current verification](evidence/SSDLC_PLANNING_VERIFICATION.md). No application, tool/test, workflow, manifest, lockfile, fixture or CI change is part of this revision. No commit/push/merge, remote settings change, live provider/security test, tool installation, signing or publication is performed. Next task after owner integration: JWD-115; stop at this reviewable plan.
