@@ -1,0 +1,17 @@
+C4Context
+  title G01 System Context (Proposed Target) — Worklog Studio (Windows 11 x64 First)
+
+  Person(user, "Individual User", "Manages local projects, tasks, timers, drafts, optional Jira connections, reports, and backups")
+
+  System(app, "Worklog Studio Desktop App", "Single-instance Windows 11 x64 desktop app (Tauri 2 + Rust core + planned React/TS UI). Offline-first; zero app cloud, telemetry, or hosted auth helper.")
+
+  System_Ext(jira, "Optional Jira Sites (1..N Connections)", "User-selected Jira REST endpoints. Direct HTTPS only; no Marketplace backend or proxy.")
+  System_Ext(os_fac, "Windows OS Facilities", "Credential Manager (tokens & backup keys), optional OS unlock verification, WebView2 runtime, system tray, native file dialogs.")
+  System_Ext(files, "Selected Local Files", "Encrypted automatic backups (Daily/3 default or Never), portable password-encrypted exports, and user-directed CSV/notes files.")
+
+  Rel(user, app, "Logs work, runs timer, reviews & confirms each entry/retry", "Local UI / keyboard / tray")
+  Rel(app, jira, "Reads issues/history on demand; publishes only per-entry-confirmed writes", "Direct HTTPS / REST v3 + API token")
+  Rel(app, os_fac, "Stores/verifies credentials, enforces single instance, opens native pickers", "Win32 / Tauri native OS APIs")
+  Rel(app, files, "Writes/restores encrypted backups; writes user-selected CSV/notes", "Purpose-bound native file handles")
+
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

@@ -16,7 +16,7 @@
       "kind": "design",
       "title": "C4 system context and container/runtime boundaries",
       "ownerTask": "JWD-094",
-      "status": "planned",
+      "status": "proposed",
       "notation": "mermaid-c4",
       "plannedOutputs": [
         "docs/diagrams/context.md",
@@ -27,6 +27,7 @@
         "NFR-002",
         "NFR-003",
         "NFR-009",
+        "NFR-010",
         "NFR-014",
         "NFR-016"
       ],
@@ -34,6 +35,8 @@
         "docs/adr/0001-native-rust-core.md",
         "docs/adr/0003-windows-first-and-verification.md",
         "docs/adr/0004-neutral-workspace-and-providers.md",
+        "docs/adr/0006-encrypted-local-and-portable-backups.md",
+        "docs/adr/0007-drafts-receipts-and-transient-history.md",
         "docs/adr/0008-react-and-offline-first-milestone.md"
       ],
       "consumers": [
@@ -41,7 +44,20 @@
         "JWD-058",
         "JWD-059"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g01-context.mmd",
+          "svg": "docs/diagrams/g01-context.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "d750dc7982e6b7a35faaa92a9f7c94a515142322a75bf64336463f07bfc0909e"
+        },
+        {
+          "source": "docs/diagrams/g01-containers.mmd",
+          "svg": "docs/diagrams/g01-containers.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "d566cf45b74bb9e5c4baa54dfde2f987f4f9ecdb3c7b3ea7d5b4211349301cb0"
+        }
+      ]
     },
     {
       "id": "DIAG-G02",

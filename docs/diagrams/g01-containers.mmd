@@ -1,0 +1,29 @@
+C4Container
+  title G01 Container & Runtime Boundaries (Proposed Target) — Single Windows Desktop Installation
+
+  Person(user, "Individual User", "Interacts with main window, floating timer, and tray")
+
+  System_Boundary(wls, "Worklog Studio (One Windows Process + WebView2 Renderers; Not Docker/Microservices)") {
+    Container(webviews, "Planned React + TypeScript Webviews", "WebView2 / React / TS (Starter: vanilla diagnostics)", "Main window & floating timer UI. Presentation, focus, and input only; no HTTP, SQL, FS, or credential storage.")
+    Container(host, "Tauri 2 Native Host", "Rust / Tauri 2", "Window-specific capabilities, single-instance guard, tray lifecycle, typed IPC commands, and revisioned events.")
+    Container(services, "Rust Application Services & Portable Core", "Rust (worklog-core + native adapters)", "Authoritative validation, timer accounting, per-entry confirmation, atomic send claims, conflict/recovery, reporting, and backup orchestration.")
+    ContainerDb(sqlite, "Local SQLite Database", "SQLite (device-local)", "Local profile, projects/tasks, unpublished drafts, active staged/Needs checking payloads, minimal receipts, and notes/templates. Zero passive Jira history.")
+    Container(ram, "Bounded Session Memory", "In-process Rust RAM", "On-demand fetched Jira history, reconciliation candidates, last-refresh metadata, and generation-scoped report indexes. Cleared on lock/disconnect/erase/quit.")
+    Container(adapter, "Bundled Provider Adapter", "Rust HTTPS client", "Direct reviewed HTTPS to Jira; rejects redirects; bounded paging/read retries (max 4); zero automatic mutation retries.")
+  }
+
+  System_Ext(os_cred, "Windows Credential Manager & OS Auth", "OS-backed storage for verified API tokens, OS backup keys, and optional app-lock verification")
+  System_Ext(jira, "Optional Jira Sites (1..N)", "Direct HTTPS REST APIs; no app cloud, proxy, or hosted auth helper")
+  System_Ext(files, "Selected Local Files", "Encrypted automatic/portable backups (from SQLite only, excluding RAM history/tokens) and user-directed CSV/notes")
+
+  Rel(user, webviews, "Uses workspace, timer, and confirmation dialogs", "Keyboard / mouse")
+  Rel(webviews, host, "Invokes narrow typed commands; receives revisioned snapshots", "Tauri IPC (window-scoped)")
+  Rel(host, services, "Dispatches authorized use cases", "In-process Rust calls")
+  Rel(services, sqlite, "Transactional reads/writes, atomic claim & receipt/cleanup", "Parameterized SQL")
+  Rel(services, ram, "Stores/deduplicates transient history & coverage", "In-process bounded RAM")
+  Rel(services, adapter, "Executes on-demand reads & individually confirmed writes", "Provider port trait")
+  Rel(adapter, jira, "Direct HTTPS requests", "HTTPS / JSON")
+  Rel(services, os_cred, "Stores/uses verified tokens & backup keys; checks unlock", "OS native APIs")
+  Rel(services, files, "Creates/restores encrypted backups; writes user-selected CSV/notes", "Native file handles")
+
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
