@@ -1,0 +1,41 @@
+@startuml g02-use-cases-overview
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+
+title G02 UML Use-Case Overview (Proposed Target)\nWorklog Studio — Windows 11 x64 MVP (One Personal User)
+
+actor "Individual User" as User
+actor "Optional Jira Sites\n(1..N Connections)" as Jira <<supporting>>
+actor "Windows OS Facilities\n(Credentials, Lock, Tray, Picker)" as OS <<supporting>>
+actor "Selected Local Files\n(Backups, CSV, Notes)" as Files <<supporting>>
+
+rectangle "Worklog Studio Desktop Application" {
+  usecase "Manage Local Profile\n& Optional App Lock" as UC_PROF
+  usecase "Track Local Work &\nRun Shared Timer" as UC_LOCAL
+  usecase "Use Personal Tools\n(Notes, Templates, Palette)" as UC_TOOLS
+  usecase "Connect & Verify\nJira Accounts" as UC_CONN
+  usecase "Stage & Confirm\nJira Publications" as UC_PUB
+  usecase "View Reports &\nExport CSV" as UC_REP
+  usecase "Back Up, Restore,\nDisconnect & Erase" as UC_REC
+}
+
+User --> UC_PROF
+User --> UC_LOCAL
+User --> UC_TOOLS
+User --> UC_CONN
+User --> UC_PUB
+User --> UC_REP
+User --> UC_REC
+
+UC_PROF --> OS
+UC_LOCAL --> OS
+UC_TOOLS --> Files
+UC_CONN --> Jira
+UC_CONN --> OS
+UC_PUB --> Jira
+UC_REP --> Jira
+UC_REP --> Files
+UC_REC --> OS
+UC_REC --> Files
+@enduml

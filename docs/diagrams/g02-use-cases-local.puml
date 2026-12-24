@@ -1,0 +1,45 @@
+@startuml g02-use-cases-local
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+
+title G02 Focused View: Local Work, Timer & Personal Tools (Proposed Target)\nZero Provider Required; Local Save Sends Zero Remote Writes
+
+actor "Individual User" as User
+actor "Windows OS Facilities" as OS <<supporting>>
+actor "Selected Local Files" as Files <<supporting>>
+
+rectangle "Local Workspace, Timer & Tools" {
+  usecase "Initialize Local Profile" as UC_L01
+  usecase "Enable / Unlock\nOptional App Lock" as UC_L02
+  usecase "Manage Local Projects\n& Optional Tasks" as UC_L03
+  usecase "Save Manual Local or\nUnassigned Entry" as UC_L04
+  usecase "Validate Local Input &\nDuration Bounds" as UC_L05
+  usecase "Start / Pause / Resume\nShared Timer" as UC_L06
+  usecase "Control Floating Timer\n& System Tray" as UC_L07
+  usecase "Resolve Sleep-Gap\nDecision Once" as UC_L08
+  usecase "Quit with Active Timer\n(Save / Pause / Cancel)" as UC_L09
+  usecase "Edit Personal Notes &\nImport/Export Note Files" as UC_L10
+  usecase "Use Templates, Recents &\nCommand Palette" as UC_L11
+}
+
+User --> UC_L01
+User --> UC_L02
+User --> UC_L03
+User --> UC_L04
+User --> UC_L06
+User --> UC_L07
+User --> UC_L09
+User --> UC_L10
+User --> UC_L11
+
+UC_L04 ..> UC_L05 : <<include>>
+UC_L09 ..> UC_L04 : <<extend>>
+UC_L06 <.. UC_L08 : <<extend>>
+UC_L07 ..> UC_L06 : <<include>>
+
+UC_L02 --> OS
+UC_L07 --> OS
+UC_L09 --> OS
+UC_L10 --> Files
+@enduml

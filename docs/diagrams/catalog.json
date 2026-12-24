@@ -65,7 +65,7 @@
       "kind": "design",
       "title": "UML use-case overview and focused workflow views",
       "ownerTask": "JWD-095",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/use-cases.md"
@@ -130,7 +130,32 @@
         "JWD-064",
         "JWD-065"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g02-use-cases-overview.puml",
+          "svg": "docs/diagrams/g02-use-cases-overview.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "245d737854f95770ed37d146af3c81e181e8ab8fcdb1d61a2b1418446672d19d"
+        },
+        {
+          "source": "docs/diagrams/g02-use-cases-local.puml",
+          "svg": "docs/diagrams/g02-use-cases-local.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "9eca201c93ee3785277c9fd9192c758dc7ddb0ec3f7ed899001297352696e65b"
+        },
+        {
+          "source": "docs/diagrams/g02-use-cases-jira.puml",
+          "svg": "docs/diagrams/g02-use-cases-jira.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "95610d30cb58eaf70eb6fcecb0ec44bcd6df69c5074d38e89cc36c31818d28b2"
+        },
+        {
+          "source": "docs/diagrams/g02-use-cases-reporting-recovery.puml",
+          "svg": "docs/diagrams/g02-use-cases-reporting-recovery.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "239da64375ddc43700f35a1f7a30ec0a3026a2b51693ca6208ba76cf77d18c2b"
+        }
+      ]
     },
     {
       "id": "DIAG-G03",

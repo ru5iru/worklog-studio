@@ -1,0 +1,46 @@
+@startuml g02-use-cases-reporting-recovery
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+
+title G02 Focused View: Reporting, Backups, Disconnect & Erasure (Proposed Target)\nRAM-Only History; Encrypted Local/Portable Backups; No Auto-Send on Restore
+
+actor "Individual User" as User
+actor "Optional Jira Sites" as Jira <<supporting>>
+actor "Windows OS Facilities" as OS <<supporting>>
+actor "Selected Local Files" as Files <<supporting>>
+
+rectangle "Reporting, Backups & Data Lifecycle" {
+  usecase "View Summary Metrics,\nGrid, Heatmap & Estimates" as UC_R01
+  usecase "Fetch On-Demand Jira\nHistory into Session RAM" as UC_R02
+  usecase "Show Labelled Local-Only\nFallback Coverage" as UC_R03
+  usecase "Export User-Directed CSV\n(Combined or Local-Only)" as UC_R04
+  usecase "Configure & Run Encrypted\nAutomatic Backups (Daily/3/Never)" as UC_R05
+  usecase "Export Portable Password-\nEncrypted Backup" as UC_R06
+  usecase "Validate & Restore Backup\n(Hold Provider Drafts)" as UC_R07
+  usecase "Disconnect Jira Account\n(Retain Labelled Local Work)" as UC_R08
+  usecase "Erase Local Data &\nInvalidate Late Workers" as UC_R09
+}
+
+User --> UC_R01
+User --> UC_R04
+User --> UC_R05
+User --> UC_R06
+User --> UC_R07
+User --> UC_R08
+User --> UC_R09
+
+UC_R01 <.. UC_R02 : <<extend>>
+UC_R01 <.. UC_R03 : <<extend>>
+UC_R04 ..> UC_R01 : <<include>>
+
+UC_R02 --> Jira
+UC_R04 --> Files
+UC_R05 --> OS
+UC_R05 --> Files
+UC_R06 --> Files
+UC_R07 --> OS
+UC_R07 --> Files
+UC_R08 --> OS
+UC_R09 --> OS
+@enduml

@@ -1,0 +1,44 @@
+@startuml g02-use-cases-jira
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+
+title G02 Focused View: Jira Connections, Publication, Maintenance & Recovery (Proposed Target)\nSave/Stage Never Publishes; Every Entry & Retry Requires Exact Final Confirmation
+
+actor "Individual User" as User
+actor "Optional Jira Sites" as Jira <<supporting>>
+actor "Windows OS Facilities" as OS <<supporting>>
+
+rectangle "Jira Integration & Explicit Publication" {
+  usecase "Add & Verify\nJira Connection" as UC_J01
+  usecase "Browse Assigned Issues &\nIssue Inspector" as UC_J02
+  usecase "Stage Create, Edit, Delete,\nDuplicate or Split Locally" as UC_J03
+  usecase "Undo Recent Local\nDelete (Session Transient)" as UC_J04
+  usecase "Review & Confirm Exact\nSingle / Bulk / Split Entry" as UC_J05
+  usecase "Publish Confirmed Write &\nAtomic Receipt/Cleanup" as UC_J06
+  usecase "Compare Fresh Baseline &\nResolve Conflict" as UC_J07
+  usecase "Reconcile Needs Checking\n(Guided Recovery)" as UC_J08
+  usecase "Confirm & Execute Separate\nIssue Status Transition" as UC_J09
+}
+
+User --> UC_J01
+User --> UC_J02
+User --> UC_J03
+User --> UC_J04
+User --> UC_J06
+User --> UC_J08
+User --> UC_J09
+
+UC_J06 ..> UC_J05 : <<include>>
+UC_J06 <.. UC_J07 : <<extend>>
+UC_J06 <.. UC_J08 : <<extend>>
+UC_J04 ..> UC_J03 : <<extend>>
+
+UC_J01 --> Jira
+UC_J01 --> OS
+UC_J02 --> Jira
+UC_J06 --> Jira
+UC_J07 --> Jira
+UC_J08 --> Jira
+UC_J09 --> Jira
+@enduml
