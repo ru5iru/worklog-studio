@@ -13,3 +13,5 @@ Current critique-decision revision: [CRITIQUE_REVISION_VERIFICATION.md](CRITIQUE
 Current diagram-planning revision: [DIAGRAM_PLANNING_VERIFICATION.md](DIAGRAM_PLANNING_VERIFICATION.md). The diagram inventory/backlog is planned; no diagram or product task is completed by this record.
 
 Current SSDLC planning revision: [SSDLC_PLANNING_VERIFICATION.md](SSDLC_PLANNING_VERIFICATION.md). It plans security/lifecycle work without completing tasks or claiming implemented controls; earlier evidence remains historical.
+
+[JWD-124-walkthrough.md](JWD-124-walkthrough.md) contains DEMO-only manual vulnerability-handling cases. Actual sanitized findings and real maintenance reviews belong in [the separate index](../security/FINDINGS.md); never mix synthetic approvals/fixes with live risk decisions or scanner results.

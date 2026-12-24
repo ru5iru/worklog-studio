@@ -461,7 +461,7 @@
         "Run bun run check and the brownfield checker; record policy choices and responsible maintenance owner."
       ],
       "gate": "Owner accepts severity, targets, maintenance cadence and exception authority before findings are relied upon; do not invent continuous monitoring or fixed response promises.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Documentation/tracker: vulnerability workflow and synthetic finding walkthrough"
     },
     {
