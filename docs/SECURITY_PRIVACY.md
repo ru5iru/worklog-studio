@@ -46,3 +46,7 @@ JWD-117 provides [engineering-security controls](ENGINEERING_SECURITY.md): pinne
 ## Vulnerability handling execution
 
 The [JWD-124 policy](VULNERABILITY_MANAGEMENT.md), [safe index](security/FINDINGS.md) and [single finding template](templates/SECURITY_FINDING.md) define contextual assessment, original deadlines, fix/root-cause verification, rejected suppressions and due/expired exception handling. [ADR-0010](adr/0010-vulnerability-management-policy.md) records the owner's explicit 2026-12-24 acceptance of the numerical targets, weekly cadence and owner-only exception authority. Synthetic walkthroughs are document decisions, not real vulnerabilities, operational reviews, scanner results or live incident actions. JWD-123 still owns reporting/support commitments and JWD-125 the later response rehearsal.
+
+## Secret detection execution
+
+JWD-118 establishes [automated secret detection](SECRET_DETECTION.md) using pinned MIT-licensed Gitleaks v8.30.1 ([tools/secret-scanner.json](../tools/secret-scanner.json)) with SHA-256 verification, zero data sharing, redacted history/working-tree scanning, and ephemeral synthetic verification outside Git. Suspected real exposures follow JWD-124 finding triage and require separate explicit owner authorization for credential rotation, history rewriting, or external communications.

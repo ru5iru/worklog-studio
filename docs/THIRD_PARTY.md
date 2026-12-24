@@ -71,3 +71,7 @@ JWD-118/119/120 select and verify maintained free secret/source/dependency tooli
 ## JWD-117 CI action inventory
 
 The five free MIT-licensed CI actions are recorded at exact official commits with source/license URLs and metadata hashes in [tools/ci-actions.json](../tools/ci-actions.json). They are engineering executors, not bundled app dependencies. Metadata/license inspection and pinned source are provenance evidence, not a complete audit of their downloaded runtimes or transitive dependencies. Bun 1.4.4 already supplies the YAML parser; this task adds no package/global tool and does not change bun.lock or product dependencies. See [engineering security](ENGINEERING_SECURITY.md) for reviewed versions, caching/token restrictions and actual compatibility evidence.
+
+## JWD-118 secret detection tool
+
+Gitleaks `v8.30.1` (MIT license, tag commit `83d9cd684c87d95d656c1458ef04895a7f1cbd8e`, published `2026-03-21T02:17:58Z`) is pinned by official archive and executable SHA-256 in [tools/secret-scanner.json](../tools/secret-scanner.json) and invoked locally and in CI via [tools/check_secrets.py](../tools/check_secrets.py). It runs offline against local files and Git objects with zero data sharing, is cached outside Git, is not bundled into the desktop application, and does not change `bun.lock` or product dependencies. See [SECRET_DETECTION.md](SECRET_DETECTION.md).

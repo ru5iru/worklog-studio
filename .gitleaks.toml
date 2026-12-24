@@ -1,0 +1,14 @@
+# Gitleaks configuration for Worklog Studio (JWD-118)
+# Uses Gitleaks v8.30.1 default ruleset with zero blanket suppressions.
+#
+# Suppression policy (ADR-0010 / docs/VULNERABILITY_MANAGEMENT.md):
+# - Never add blanket project, directory, or credential-shaped allowlists.
+# - Any future suppression MUST be narrowly scoped to an exact rule, path,
+#   and/or commit/fingerprint, backed by affirmative evidence, linked to a
+#   WLS-SEC-YYYY-NNN finding ID, approved by ru5iru, and include explicit
+#   reviewDue, expiresOn (UTC), and a removal trigger.
+
+title = "Worklog Studio secret detection policy"
+
+[extend]
+useDefault = true

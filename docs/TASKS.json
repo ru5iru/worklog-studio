@@ -491,7 +491,7 @@
         "Run bun run check and the brownfield repository checker; record actual local/hosted execution separately."
       ],
       "gate": "Required findings are fixed or dispositioned under JWD-115/JWD-124; suspected real exposures must not be reproduced in evidence.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Local/CI: documented secret-detection command and redacted report"
     },
     {
