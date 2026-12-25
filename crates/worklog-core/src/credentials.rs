@@ -89,9 +89,7 @@ pub fn run_synthetic_credential_roundtrip<S: CredentialStore>(
     // Best-effort pre-clean in case a previous interrupted run left a synthetic entry.
     let _ = store.delete_secret(service, account);
 
-    if let Err(err) = store.set_secret(service, account, SYNTHETIC_SECRET_V1) {
-        return Err(err);
-    }
+    store.set_secret(service, account, SYNTHETIC_SECRET_V1)?;
 
     let first_read = match store.get_secret(service, account) {
         Ok(val) => val,
