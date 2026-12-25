@@ -1,8 +1,8 @@
 # Worklog Studio Diagrams
 
-Date: 2026-12-24. Established by JWD-093 under [DIAGRAM_PLAN.md](../DIAGRAM_PLAN.md).
+Date: 2026-12-25. Established by JWD-093 under [DIAGRAM_PLAN.md](../DIAGRAM_PLAN.md); baseline-reviewed by `JWD-111` ([DESIGN_BASELINE_REVIEW.md](DESIGN_BASELINE_REVIEW.md)).
 
-**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). All seventeen Windows MVP design groups (`DIAG-G01` through `DIAG-G17`) are now **`proposed`** (awaiting `JWD-111` baseline review). Later mobile groups (`DIAG-L01`, `DIAG-L02`) remain **`later`**. No fake completed application views exist.
+**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). All seventeen Windows MVP design groups (`DIAG-G01` through `DIAG-G17`) are now **`reviewed`** under `JWD-111` ([DESIGN_BASELINE_REVIEW.md](DESIGN_BASELINE_REVIEW.md)); all product tasks remain unimplemented. Later mobile groups (`DIAG-L01`, `DIAG-L02`) remain **`later`**. No fake completed application views exist.
 
 ## Stable IDs and status lifecycle
 
@@ -56,23 +56,23 @@ python tools/check_diagrams.py --mode check --verify-syntax
 
 | ID | Group | Owner | Planned output | Notation | Status |
 | --- | --- | --- | --- | --- | --- |
-| `DIAG-G01` | G01 | JWD-094 | [context.md](context.md), [containers.md](containers.md) | `mermaid-c4` | `proposed` |
-| `DIAG-G02` | G02 | JWD-095 | [use-cases.md](use-cases.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G03` | G03 | JWD-096 | [components.md](components.md), [packages.md](packages.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G04` | G04 | JWD-097 | [domain.md](domain.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G05` | G05 | JWD-098 | [conceptual-eer.md](conceptual-eer.md) | `plantuml-chen-eer` | `proposed` |
-| `DIAG-G06` | G06 | JWD-099 | [logical-erd.md](logical-erd.md) | `mermaid-erd` | `proposed` |
-| `DIAG-G07` | G07 | JWD-100 | [physical-erd.md](physical-erd.md) | `mermaid-erd` | `proposed` |
-| `DIAG-G08` | G08 | JWD-101 | [security-data-flows.md](security-data-flows.md) | `mermaid-dfd` | `proposed` |
-| `DIAG-G09` | G09 | JWD-102 | [publication-states.md](publication-states.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G10` | G10 | JWD-103 | [offline-sequences.md](offline-sequences.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G11` | G11 | JWD-104 | [jira-sequences.md](jira-sequences.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G12` | G12 | JWD-105 | [maintenance-sequences.md](maintenance-sequences.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G13` | G13 | JWD-106 | [timer-lifecycle.md](timer-lifecycle.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G14` | G14 | JWD-107 | [reporting-sequences.md](reporting-sequences.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G15` | G15 | JWD-108 | [recovery-sequences.md](recovery-sequences.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G16` | G16 | JWD-109 | [navigation.md](navigation.md) | `mermaid-flow` | `proposed` |
-| `DIAG-G17` | G17 | JWD-110 | [windows-deployment.md](windows-deployment.md), [delivery-flow.md](delivery-flow.md) | `plantuml-uml` | `proposed` |
+| `DIAG-G01` | G01 | JWD-094 | [context.md](context.md), [containers.md](containers.md) | `mermaid-c4` | `reviewed` |
+| `DIAG-G02` | G02 | JWD-095 | [use-cases.md](use-cases.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G03` | G03 | JWD-096 | [components.md](components.md), [packages.md](packages.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G04` | G04 | JWD-097 | [domain.md](domain.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G05` | G05 | JWD-098 | [conceptual-eer.md](conceptual-eer.md) | `plantuml-chen-eer` | `reviewed` |
+| `DIAG-G06` | G06 | JWD-099 | [logical-erd.md](logical-erd.md) | `mermaid-erd` | `reviewed` |
+| `DIAG-G07` | G07 | JWD-100 | [physical-erd.md](physical-erd.md) | `mermaid-erd` | `reviewed` |
+| `DIAG-G08` | G08 | JWD-101 | [security-data-flows.md](security-data-flows.md) | `mermaid-dfd` | `reviewed` |
+| `DIAG-G09` | G09 | JWD-102 | [publication-states.md](publication-states.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G10` | G10 | JWD-103 | [offline-sequences.md](offline-sequences.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G11` | G11 | JWD-104 | [jira-sequences.md](jira-sequences.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G12` | G12 | JWD-105 | [maintenance-sequences.md](maintenance-sequences.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G13` | G13 | JWD-106 | [timer-lifecycle.md](timer-lifecycle.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G14` | G14 | JWD-107 | [reporting-sequences.md](reporting-sequences.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G15` | G15 | JWD-108 | [recovery-sequences.md](recovery-sequences.md) | `plantuml-uml` | `reviewed` |
+| `DIAG-G16` | G16 | JWD-109 | [navigation.md](navigation.md) | `mermaid-flow` | `reviewed` |
+| `DIAG-G17` | G17 | JWD-110 | [windows-deployment.md](windows-deployment.md), [delivery-flow.md](delivery-flow.md) | `plantuml-uml` | `reviewed` |
 | `DIAG-L01` | Later-Android | JWD-113 | `android-design.md` | `plantuml-uml` | `later` |
 | `DIAG-L02` | Later-iOS | JWD-114 | `ios-design.md` | `plantuml-uml` | `later` |
 

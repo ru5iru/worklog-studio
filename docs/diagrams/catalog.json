@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedOn": "2026-12-24",
+  "updatedOn": "2026-12-25",
   "statusDefinitions": {
     "planned": "Scheduled diagram group not yet authored; no source or rendered SVG artifact is claimed.",
     "proposed": "Authored source and rendered SVG exist locally/in branch, awaiting semantic baseline review (JWD-111).",
@@ -16,7 +16,7 @@
       "kind": "design",
       "title": "C4 system context and container/runtime boundaries",
       "ownerTask": "JWD-094",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "mermaid-c4",
       "plannedOutputs": [
         "docs/diagrams/context.md",
@@ -65,7 +65,7 @@
       "kind": "design",
       "title": "UML use-case overview and focused workflow views",
       "ownerTask": "JWD-095",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/use-cases.md"
@@ -163,7 +163,7 @@
       "kind": "design",
       "title": "UML component and package dependency diagrams",
       "ownerTask": "JWD-096",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/components.md",
@@ -209,7 +209,7 @@
       "kind": "design",
       "title": "UML domain class and value-object diagrams",
       "ownerTask": "JWD-097",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/domain.md"
@@ -260,7 +260,7 @@
       "kind": "design",
       "title": "Conceptual enhanced ER diagram (Chen/EER)",
       "ownerTask": "JWD-098",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-chen-eer",
       "plannedOutputs": [
         "docs/diagrams/conceptual-eer.md"
@@ -306,7 +306,7 @@
       "kind": "design",
       "title": "Logical crow's-foot ERD",
       "ownerTask": "JWD-099",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "mermaid-erd",
       "plannedOutputs": [
         "docs/diagrams/logical-erd.md"
@@ -354,7 +354,7 @@
       "kind": "design",
       "title": "Proposed SQLite physical ERD and constraint/index map",
       "ownerTask": "JWD-100",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "mermaid-erd",
       "plannedOutputs": [
         "docs/diagrams/physical-erd.md"
@@ -399,7 +399,7 @@
       "kind": "design",
       "title": "Security and privacy data-flow diagrams",
       "ownerTask": "JWD-101",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "mermaid-dfd",
       "plannedOutputs": [
         "docs/diagrams/security-data-flows.md"
@@ -453,7 +453,7 @@
       "kind": "design",
       "title": "UML worklog/change and publication-attempt state machines",
       "ownerTask": "JWD-102",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/publication-states.md"
@@ -508,7 +508,7 @@
       "kind": "design",
       "title": "Offline, startup, and lock activity and sequence views",
       "ownerTask": "JWD-103",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/offline-sequences.md"
@@ -556,7 +556,7 @@
       "kind": "design",
       "title": "Jira connection, publication, and guided-recovery sequence diagrams",
       "ownerTask": "JWD-104",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/jira-sequences.md"
@@ -617,7 +617,7 @@
       "kind": "design",
       "title": "Maintenance activities and sequence diagrams",
       "ownerTask": "JWD-105",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/maintenance-sequences.md"
@@ -678,7 +678,7 @@
       "kind": "design",
       "title": "UML timer state machine and lifecycle sequences",
       "ownerTask": "JWD-106",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/timer-lifecycle.md"
@@ -733,7 +733,7 @@
       "kind": "design",
       "title": "Read-coverage state, aggregation activity, and reporting sequences",
       "ownerTask": "JWD-107",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/reporting-sequences.md"
@@ -788,7 +788,7 @@
       "kind": "design",
       "title": "Backup/restore, upgrade, and data-removal activities and sequences",
       "ownerTask": "JWD-108",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/recovery-sequences.md"
@@ -843,7 +843,7 @@
       "kind": "design",
       "title": "UI navigation map and user activity/journey diagrams",
       "ownerTask": "JWD-109",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "mermaid-flow",
       "plannedOutputs": [
         "docs/diagrams/navigation.md"
@@ -882,7 +882,7 @@
       "kind": "design",
       "title": "UML Windows deployment and build/release artifact flow",
       "ownerTask": "JWD-110",
-      "status": "proposed",
+      "status": "reviewed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/windows-deployment.md",

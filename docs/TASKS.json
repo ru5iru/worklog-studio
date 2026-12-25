@@ -1212,7 +1212,7 @@
         "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
       ],
       "gate": "Owner accepts the exact design baseline before product modeling JWD-058. Native feasibility JWD-001 and independent authentication research JWD-073 retain no diagram prerequisite.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Documentation: docs/diagrams/README.md -> Review diagram coverage and the pre-product design baseline"
     },
     {
