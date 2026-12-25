@@ -1,0 +1,31 @@
+@startuml g09-worklog-change-states
+!pragma layout smetana
+skinparam shadowing false
+
+title G09 UML State Machine — Worklog & Staged Change Lifecycle (Proposed Target)\nSave/Stage/Restore Send Zero Writes; Edits Invalidate Approval; Atomic Receipt/Cleanup Terminal
+
+[*] --> LocalOnlyDraft : save_local [no provider target]
+[*] --> RestoredHeld : restore_backup [provider-bound draft]
+
+LocalOnlyDraft --> LocalOnlyDraft : edit_local [increment revision]
+LocalOnlyDraft --> StagedChange : assign_target_and_stage [zero writes]
+LocalOnlyDraft --> [*] : delete_local
+
+RestoredHeld --> MinimalReceiptTerminal : reconcile_linked [supported ID match]
+RestoredHeld --> StagedChange : mark_not_applied [needs fresh review]
+
+StagedChange --> StagedChange : edit_or_cancel [invalidate approval; rev++]
+StagedChange --> ConflictDetected : preflight_mismatch [remote changed]
+ConflictDetected --> StagedChange : resolve_conflict [rev++; needs fresh approval]
+
+StagedChange --> ApprovedForSend : confirm_exact [rev & target bound;\nboth split parts approved]
+ApprovedForSend --> StagedChange : edit_or_cancel [invalidate approval]
+ApprovedForSend --> NeedsChecking : attempt_unknown [retain full payload\n& known split step IDs]
+ApprovedForSend --> StagedChange : attempt_rejected [retain draft & error;\nno auto-retry]
+ApprovedForSend --> MinimalReceiptTerminal : attempt_confirmed [atomic receipt +\nfull payload cleanup]
+
+NeedsChecking --> MinimalReceiptTerminal : guided_link [supported ID/marker;\nno remote mutation]
+NeedsChecking --> StagedChange : resolve_not_applied [requires fresh approval]
+
+MinimalReceiptTerminal --> [*] : minimal receipt & associations only\n(not counted in worklog totals)
+@enduml

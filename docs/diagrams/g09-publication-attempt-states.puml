@@ -1,0 +1,23 @@
+@startuml g09-publication-attempt-states
+!pragma layout smetana
+skinparam shadowing false
+
+title G09 UML State Machine — Publication Operation Attempt Lifecycle (Proposed Target)\nAtomic Claim Before Send; Crash/Timeout/Cancel After Send -> Unknown (Never Auto-Resend)
+
+[*] --> Prepared : atomic_claim [unique entry_revision + attempt_id;\njournal intent before network send]
+
+Prepared --> [*] : pre_send_abort [definitely unsent;\nrelease claim, retain draft]
+Prepared --> Sending : dispatch_https [single confirmed request;\nno generic HTTP retry]
+
+Sending --> Confirmed : remote_ack [known remote IDs;\nbegin local receipt/cleanup tx]
+Sending --> Rejected : definite_provider_error [4xx / rate-limit;\nno automatic retry]
+Sending --> Unknown : timeout / disconnect / cancel /\ncrash_after_send [may have applied]
+
+Confirmed --> Confirmed : local_tx_failure [preserve known IDs\nfor recovery; never discard]
+Confirmed --> [*] : atomic_local_commit [write minimal receipt +\nassociations; purge completed payloads;\nkeep unfinished split group data]
+
+Rejected --> [*] : retain draft + safe error\n(new attempt requires fresh approval)
+
+Unknown --> Confirmed : guided_reconcile_match [supported ID/marker;\ncommit receipt/cleanup without send]
+Unknown --> [*] : explicit_not_applied [return to StagedChange;\nrequires fresh approval]
+@enduml

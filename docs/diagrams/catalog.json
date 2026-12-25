@@ -439,7 +439,7 @@
       "kind": "design",
       "title": "UML worklog/change and publication-attempt state machines",
       "ownerTask": "JWD-102",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/publication-states.md"
@@ -473,7 +473,20 @@
         "JWD-067",
         "JWD-091"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g09-worklog-change-states.puml",
+          "svg": "docs/diagrams/g09-worklog-change-states.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "037348a18b5896b6760dde7f1586e70f5cd9ad2952fd76b54e452ddcfe6bb1ff"
+        },
+        {
+          "source": "docs/diagrams/g09-publication-attempt-states.puml",
+          "svg": "docs/diagrams/g09-publication-attempt-states.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "076b87a58c4a5b3972825e5f441e94811e2e2096172b08d5169ff3cbe7755ecc"
+        }
+      ]
     },
     {
       "id": "DIAG-G10",

@@ -2,7 +2,7 @@
 
 Date: 2026-12-24. Established by JWD-093 under [DIAGRAM_PLAN.md](../DIAGRAM_PLAN.md).
 
-**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). `DIAG-G01`–`DIAG-G06` and `DIAG-G08` are now **`proposed`** (awaiting `JWD-111` baseline review). Remaining Windows design groups remain **`planned`** (`TODO`). No fake completed application views exist.
+**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). `DIAG-G01`–`DIAG-G06` and `DIAG-G08`–`DIAG-G09` are now **`proposed`** (awaiting `JWD-111` baseline review). Remaining Windows design groups remain **`planned`** (`TODO`). No fake completed application views exist.
 
 ## Stable IDs and status lifecycle
 
@@ -64,7 +64,7 @@ python tools/check_diagrams.py --mode check --verify-syntax
 | `DIAG-G06` | G06 | JWD-099 | [logical-erd.md](logical-erd.md) | `mermaid-erd` | `proposed` |
 | `DIAG-G07` | G07 | JWD-100 | `physical-erd.md` | `mermaid-erd` | `planned` |
 | `DIAG-G08` | G08 | JWD-101 | [security-data-flows.md](security-data-flows.md) | `mermaid-dfd` | `proposed` |
-| `DIAG-G09` | G09 | JWD-102 | `publication-states.md` | `plantuml-uml` | `planned` |
+| `DIAG-G09` | G09 | JWD-102 | [publication-states.md](publication-states.md) | `plantuml-uml` | `proposed` |
 | `DIAG-G10` | G10 | JWD-103 | `offline-sequences.md` | `plantuml-uml` | `planned` |
 | `DIAG-G11` | G11 | JWD-104 | `jira-sequences.md` | `plantuml-uml` | `planned` |
 | `DIAG-G12` | G12 | JWD-105 | `maintenance-sequences.md` | `plantuml-uml` | `planned` |
