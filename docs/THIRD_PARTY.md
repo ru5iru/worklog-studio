@@ -10,6 +10,7 @@ Accessed on 2026-12-23. Official documentation/registry facts are researched, no
 | tauri | 2.13.1 | Native shell/IPC | Registry version verified; full locked dependency/license review pending |
 | tauri-build | 2.8.1 | Native metadata and command permission generation | Registry/API verified; native build pending |
 | serde | 1.0.230 | Safe bootstrap DTO serialization | Registry verified; full transitive review pending |
+| keyring | 3.6.3 | Windows Credential Manager native adapter (`windows-native`, `JWD-003`) | `MIT OR Apache-2.0` (`open-source-cooperative/keyring-rs`); audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
 | @tauri-apps/api | 2.13.0 | Narrow webview IPC | Exact installed version recorded in bun.lock |
 | @tauri-apps/cli | 2.13.1 | Desktop developer CLI | Exact installed version recorded in bun.lock |
 | Vite | 8.4.5 | Local frontend development/build only | Exact installed version recorded in bun.lock |

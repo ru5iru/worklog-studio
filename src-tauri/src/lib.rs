@@ -1,4 +1,10 @@
+mod credentials;
+
+use credentials::WindowsCredentialStore;
 use serde::{Deserialize, Serialize};
+use worklog_core::credentials::{
+    run_synthetic_credential_roundtrip, UnavailableCredentialStore, DIAGNOSTIC_SERVICE_PREFIX,
+};
 use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};
 
 #[derive(Serialize)]
@@ -23,6 +29,20 @@ struct DiagnosticProbeResponse {
     probe_id: String,
     window_label: String,
     boundary: &'static str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CredentialProbeResponse {
+    schema_version: u32,
+    target_scope: String,
+    created: bool,
+    read_matched: bool,
+    replaced: bool,
+    replaced_read_matched: bool,
+    deleted: bool,
+    confirmed_absent: bool,
+    unavailable_store_error: String,
 }
 
 /// Metadata only; this command makes no network, credential or storage calls.
@@ -59,12 +79,50 @@ fn denied_privileged_probe(_window: tauri::Window) -> Result<String, String> {
     Err("Command is not authorized for this window.".to_owned())
 }
 
+/// Pre-release developer diagnostic only (JWD-003); must be removed before JWD-049 release builds.
+/// Exercises Windows Credential Manager with a temporary synthetic key and returns sanitized metadata only.
+#[tauri::command]
+fn dev_credential_roundtrip_probe(
+    window: tauri::Window,
+) -> Result<CredentialProbeResponse, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let service = format!("{DIAGNOSTIC_SERVICE_PREFIX}desktop-probe");
+    let report = run_synthetic_credential_roundtrip(
+        &WindowsCredentialStore,
+        &service,
+        "synthetic-desktop-user",
+    )
+    .map_err(|err| err.to_string())?;
+
+    let unavailable_store_error = match run_synthetic_credential_roundtrip(
+        &UnavailableCredentialStore,
+        &format!("{DIAGNOSTIC_SERVICE_PREFIX}locked-probe"),
+        "synthetic-desktop-user",
+    ) {
+        Ok(_) => return Err("Unavailable credential store unexpectedly succeeded.".to_owned()),
+        Err(err) => err.to_string(),
+    };
+
+    Ok(CredentialProbeResponse {
+        schema_version: 1,
+        target_scope: report.target_scope,
+        created: report.created,
+        read_matched: report.read_matched,
+        replaced: report.replaced,
+        replaced_read_matched: report.replaced_read_matched,
+        deleted: report.deleted,
+        confirmed_absent: report.confirmed_absent,
+        unavailable_store_error,
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             bootstrap_info,
             diagnostic_ipc_probe,
-            denied_privileged_probe
+            denied_privileged_probe,
+            dev_credential_roundtrip_probe
         ])
         .run(tauri::generate_context!())
 }

@@ -1,8 +1,10 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   parseBootstrapInfo,
+  parseCredentialProbeResult,
   parseDiagnosticProbeResult,
   type BootstrapInfo,
+  type CredentialProbeResult,
   type DiagnosticProbeResult,
 } from "./contracts";
 
@@ -65,4 +67,11 @@ export async function verifyDeniedIpcBoundaries(): Promise<DeniedBoundaryChecks>
     unexpectedPayloadDenied,
     unauthorizedCommandDenied,
   };
+}
+
+export async function runCredentialDiagnosticProbe(): Promise<CredentialProbeResult> {
+  if (!hasNativeRuntime()) {
+    throw new Error("Open the Windows desktop build to run credential diagnostics.");
+  }
+  return parseCredentialProbeResult(await invoke<unknown>("dev_credential_roundtrip_probe"));
 }

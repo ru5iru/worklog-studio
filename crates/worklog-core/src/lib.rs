@@ -4,6 +4,8 @@
 //! Jira, worklog, timer, storage and reporting behavior are specified in
 //! docs/TASKS.json and not implemented.
 
+pub mod credentials;
+
 /// Where the future authoritative application rules execute.
 pub const BUSINESS_LOGIC_RUNTIME: &str = "rust";
 

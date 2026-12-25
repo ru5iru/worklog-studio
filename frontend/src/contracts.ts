@@ -13,6 +13,18 @@ export interface DiagnosticProbeResult {
   boundary: "rust-validated";
 }
 
+export interface CredentialProbeResult {
+  schemaVersion: 1;
+  targetScope: string;
+  created: boolean;
+  readMatched: boolean;
+  replaced: boolean;
+  replacedReadMatched: boolean;
+  deleted: boolean;
+  confirmedAbsent: boolean;
+  unavailableStoreError: string;
+}
+
 export function parseBootstrapInfo(value: unknown): BootstrapInfo {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Invalid native bootstrap response.");
@@ -41,4 +53,33 @@ export function parseDiagnosticProbeResult(value: unknown): DiagnosticProbeResul
     throw new Error("Unsupported diagnostic probe contract.");
   }
   return item as unknown as DiagnosticProbeResult;
+}
+
+export function parseCredentialProbeResult(value: unknown): CredentialProbeResult {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid credential diagnostic response.");
+  }
+  const item = value as Record<string, unknown>;
+  const expected = [
+    "schemaVersion",
+    "targetScope",
+    "created",
+    "readMatched",
+    "replaced",
+    "replacedReadMatched",
+    "deleted",
+    "confirmedAbsent",
+    "unavailableStoreError",
+  ];
+  if (Object.keys(item).length !== expected.length || expected.some((key) => !(key in item))
+      || item.schemaVersion !== 1
+      || typeof item.targetScope !== "string" || !item.targetScope.startsWith("worklog-studio.dev.jwd003.")
+      || typeof item.created !== "boolean" || typeof item.readMatched !== "boolean"
+      || typeof item.replaced !== "boolean" || typeof item.replacedReadMatched !== "boolean"
+      || typeof item.deleted !== "boolean" || typeof item.confirmedAbsent !== "boolean"
+      || typeof item.unavailableStoreError !== "string" || item.unavailableStoreError.length === 0
+      || item.unavailableStoreError.includes("wls-synthetic-")) {
+    throw new Error("Unsupported credential diagnostic contract.");
+  }
+  return item as unknown as CredentialProbeResult;
 }
