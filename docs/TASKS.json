@@ -1274,7 +1274,7 @@
         "Record a denied command attempt and inspect packaged CSP/network requests."
       ],
       "gate": "IPC and local-only asset policy must pass in a real Windows executable before credential/network features.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: startup diagnostics"
     },
     {
