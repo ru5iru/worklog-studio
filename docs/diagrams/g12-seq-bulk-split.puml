@@ -1,0 +1,50 @@
+@startuml g12-seq-bulk-split
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G12 Sequence — Bulk Per-Entry Approval & Ordered Split Preserving Original ID (Proposed Target)\nBounded Max 4 Writes; Both Split Parts Approved Before Step 1; Zero Compensating Deletion
+
+actor User
+participant "React UI\n(Per-Entry Review)" as UI
+participant "Rust Publication\nCoordinator" as Coord
+database "SQLite\n(Claims + Steps)" as DB
+participant "Jira HTTPS\nAdapter" as Jira
+
+group Bulk Publication (Separate Approval Per Entry)
+  User -> UI : Select N staged entries for bulk review
+  loop For each entry i in 1..N
+    UI -> User : Show exact entry i diff, revision & connection
+    alt User approves entry i
+      User -> UI : Approve entry i (exact ConfirmationBinding)
+    else User skips or cancels entry i
+      UI -> UI : Mark skipped (zero send for entry i)
+    end
+  end
+  UI -> Coord : execute_approved_bulk(bindings[])
+  Coord -> Jira : Dispatch approved entries only\n(bounded max 4 concurrent; serialize same-issue estimates)
+  Coord --> UI : Independent per-item outcomes\n(Confirmed / Rejected / Unknown; zero blind retry)
+end
+
+group Ordered Split (Original ID + Positive Total Preserved)
+  User -> UI : Review Split Part A (update original) & Part B (new worklog)
+  User -> UI : Separately confirm BOTH Part A and Part B before any send
+  UI -> Coord : execute_ordered_split(binding_A, binding_B)
+  Coord -> DB : Atomic claim for split_group_id (step 1 & step 2)
+  Coord -> Jira : Step 1: POST new Part B worklog
+  alt Step 1 confirmed (new_id_B)
+    Coord -> DB : Record step 1 known new_id_B
+    Coord -> Jira : Step 2: PUT original worklog with Part A duration\n(preserves original remote worklog ID)
+    alt Step 2 confirmed
+      Coord -> DB : Atomic tx: INSERT receipts + associations;\nDELETE completed split group payloads
+      Coord --> UI : Split Confirmed
+    else Step 2 rejected or unknown
+      Coord -> DB : Retain split group, known new_id_B, and unfinished Step 2\n(NO compensating delete of Part B; NO blind retry)
+      Coord --> UI : Partial Split -> Needs checking / manual resolution
+    end
+  else Step 1 rejected or unknown
+    Coord -> DB : Retain full split draft (Step 2 NOT sent)
+    Coord --> UI : Failed or Needs checking (zero blind retry)
+  end
+end
+@enduml

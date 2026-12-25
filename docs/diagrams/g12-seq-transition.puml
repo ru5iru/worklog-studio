@@ -1,0 +1,35 @@
+@startuml g12-seq-transition
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G12 Sequence — Separate Per-Issue-Confirmed Status Transition (Proposed Target)\nNever Implicitly Bundled with Worklog Publication (FR-010)
+
+actor User
+participant "React UI\n(Issue Inspector)" as UI
+participant "Rust Transition\nService" as Svc
+participant "Jira HTTPS\nAdapter" as Jira
+participant "Session RAM\nIssue State" as RAM
+
+User -> UI : Select verified connection + issue -> Change Status
+UI -> Svc : list_available_transitions(connection_id, issue_key)
+Svc -> Jira : GET /rest/api/3/issue/{key}/transitions (direct HTTPS)
+Jira --> Svc : Available transitions for current workflow state
+Svc --> UI : Display exact issue, connection, and transition choices
+
+alt User confirms exact issue + target transition
+  User -> UI : Confirm transition(issue_key, transition_id)
+  UI -> Svc : execute_transition(connection_id, issue_key, transition_id)
+  Svc -> Jira : POST /rest/api/3/issue/{key}/transitions (single request)
+  alt transition confirmed (204)
+    Jira --> Svc : Ok
+    Svc -> RAM : Refresh issue status in session memory
+    Svc --> UI : Transition Confirmed
+  else rejected / unavailable / network error
+    Jira --> Svc : Err(CONFLICT / FORBIDDEN / NETWORK_UNAVAILABLE)
+    Svc --> UI : Safe error (zero automatic retry)
+  end
+else User cancels
+  UI --> User : Cancelled (zero remote mutation)
+end
+@enduml

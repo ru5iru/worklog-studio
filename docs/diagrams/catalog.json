@@ -603,7 +603,7 @@
       "kind": "design",
       "title": "Maintenance activities and sequence diagrams",
       "ownerTask": "JWD-105",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/maintenance-sequences.md"
@@ -615,6 +615,7 @@
         "FR-008",
         "FR-009",
         "FR-010",
+        "FR-026",
         "FR-030",
         "FR-041",
         "NFR-005",
@@ -636,7 +637,26 @@
         "JWD-067",
         "JWD-068"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g12-seq-edit-conflict-undo.puml",
+          "svg": "docs/diagrams/g12-seq-edit-conflict-undo.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "f722f020efd4772ef3a81e81ec7d79c0bd81c4524e507809abf2bf1887c2842d"
+        },
+        {
+          "source": "docs/diagrams/g12-seq-bulk-split.puml",
+          "svg": "docs/diagrams/g12-seq-bulk-split.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "0d6ea18210f7413ff6931a432d768a5624ac12d26354a6e8c01e044e576d5c5b"
+        },
+        {
+          "source": "docs/diagrams/g12-seq-transition.puml",
+          "svg": "docs/diagrams/g12-seq-transition.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "2cb0b0dc532d6f7cac89e4f5e186b500a6358de7fe1a9719cea4d3eb3edb049a"
+        }
+      ]
     },
     {
       "id": "DIAG-G13",

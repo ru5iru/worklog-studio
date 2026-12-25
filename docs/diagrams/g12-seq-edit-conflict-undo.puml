@@ -1,0 +1,48 @@
+@startuml g12-seq-edit-conflict-undo
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G12 Sequence — Stage Edit/Delete/Duplicate, Conflict Preflight & Session-Transient Undo (Proposed Target)\nStaging Sends Zero Writes; Fresh Preflight Guards Edits; Minimal Receipts Never Reconstruct Deleted Content
+
+actor User
+participant "React UI" as UI
+participant "Rust Maintenance\nService" as Svc
+database "SQLite\n(Active + Receipts)" as DB
+participant "Jira HTTPS\nAdapter" as Jira
+participant "Session RAM\n(Transient Undo)" as Undo
+
+User -> UI : Edit, Duplicate, or Stage Delete on remote worklog
+UI -> Svc : stage_change(kind, base_snapshot, desired)
+Svc -> DB : Save active local_worklogs + pending_changes (zero remote writes)
+Svc --> UI : Staged locally (Pending)
+
+group Fresh Conflict Preflight & Publish (Edit / Delete)
+  User -> UI : Request publish review
+  UI -> Svc : preflight_compare(change_id)
+  Svc -> Jira : GET latest remote worklog (read-only)
+  alt remote matches staged base
+    Jira --> Svc : Baseline matches
+    Svc --> UI : Show exact per-entry confirmation
+    User -> UI : Confirm exact entry
+    Svc -> Jira : Single PUT / DELETE (note: no conditional-write\nAPI still permits external race)
+    alt confirmed delete
+      Svc -> DB : Atomic tx: INSERT receipt; DELETE full draft/pending
+      Svc -> Undo : Store session-limited expiring Undo snapshot (RAM only)
+      Svc --> UI : Confirmed (transient Undo offered; expires on quit)
+    end
+  else remote changed or missing
+    Jira --> Svc : Mismatch / 404
+    Svc -> DB : INSERT conflicts (base vs latest)
+    Svc --> UI : ConflictDetected (block send until explicit resolution\n+ fresh per-entry confirmation)
+  end
+end
+
+opt User triggers Undo before session expiry
+  User -> UI : Undo recent delete
+  UI -> Svc : recreate_from_undo(undo_id)
+  Svc -> Undo : Consume transient RAM snapshot (never from minimal receipt)
+  Svc -> DB : Create NEW local draft (requires fresh review & confirmation)
+  Svc --> UI : New draft ready for review
+end
+@enduml
