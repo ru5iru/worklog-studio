@@ -843,12 +843,13 @@
       "kind": "design",
       "title": "UI navigation map and user activity/journey diagrams",
       "ownerTask": "JWD-109",
-      "status": "planned",
+      "status": "proposed",
       "notation": "mermaid-flow",
       "plannedOutputs": [
         "docs/diagrams/navigation.md"
       ],
       "requirements": [
+        "FR-014",
         "FR-017",
         "FR-018",
         "FR-019",
@@ -856,6 +857,7 @@
         "FR-045",
         "NFR-006",
         "NFR-013",
+        "NFR-014",
         "NFR-016"
       ],
       "adrs": [
@@ -865,7 +867,14 @@
         "JWD-087",
         "JWD-045"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g16-navigation-map.mmd",
+          "svg": "docs/diagrams/g16-navigation-map.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "21d3d6c1be2028003eb7b32f66d0be9ef28c2d478e5c768913e6b1fa68f05a7b"
+        }
+      ]
     },
     {
       "id": "DIAG-G17",

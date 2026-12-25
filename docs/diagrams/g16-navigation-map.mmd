@@ -1,0 +1,42 @@
+flowchart TD
+  %% G16 Product Navigation Map & Topmost-Overlay Stack (Proposed Target)
+  %% Behavior & Keyboard/Focus Map Only — Not a Visual Mockup or UI Redesign
+
+  LAUNCH["App Launch / Duplicate Focus\n(See G10 Startup)"] --> LOCK{"Optional App Lock\nEnabled?"}
+  LOCK -- "Locked\n(Sensitive IPC Blocked)" --> UNLOCK["Lock Screen\n(OS Verification)"]
+  UNLOCK -- "Verified" --> SHELL
+  LOCK -- "Disabled" --> SHELL
+
+  subgraph SHELL["Main Workspace Shell (Offline-First; Keyboard Navigable)"]
+    TODAY["Today / Entries & Projects/Tasks\n(Empty / Offline / Saved List & Daily Total)"]
+    ISSUES["Optional Jira Issues & Inspector\n(Assigned List Separate; Search; Status Transition)"]
+    PENDING["Pending Changes, Needs Checking & Conflicts\n(Staged Drafts; Guided Recovery; Conflict Diff)"]
+    SUMMARY["Summary & Reports\n(Selected Period Grid/Metrics/CSV;\nIndependent Heatmap; Jira-Wide Estimates;\nLocal-Only Fallback Banner)"]
+    TOOLS["Personal Tools\n(Notes & Purpose-Bound Linked File Disclosure;\nTemplates & Recents; Never Auto-Publishes)"]
+    SETTINGS["Settings & Lifecycle\n(Connections, Preferences, Auto/Manual Backups,\nRestore, Disconnect & Local Erasure)"]
+  end
+
+  subgraph GLOBAL["Global Entry Points & Shared Timer"]
+    PALETTE["Command Palette (Ctrl+K)\n(Quick Navigation & Actions)"]
+    FLOAT["Floating Timer Window\n(Timer-Scoped IPC; Locked-Safe)"]
+    TRAY["Windows System Tray\n(Main Close Hides Here; Explicit Quit)"]
+  end
+
+  subgraph OVERLAYS["Topmost-Overlay Focus Stack (Esc Closes Topmost & Restores Trigger Focus)"]
+    CONFIRM["Per-Entry Exact Confirmation Dialog\n(Single / Bulk Loop / Both Split Parts)"]
+    RECOVER["Guided Recovery / Conflict Drawer\n(Read-Only Candidates; Link or Return)"]
+    QUITDLG["Active-Timer Quit Dialog\n(Save Locally & Quit / Pause & Quit / Cancel)"]
+    PICKER["OS Native File Picker\n(Purpose-Bound CSV / Notes / Backup Handle)"]
+  end
+
+  PALETTE -. "Jumps to any view" .-> SHELL
+  FLOAT -. "Shared Rust timer (G13)" .-> TODAY
+  TRAY -- "Show main window" --> LOCK
+  TRAY -- "Explicit Quit (active timer)" --> QUITDLG
+
+  PENDING -- "Publish / Retry / Split (G11/G12)" --> CONFIRM
+  PENDING -- "Needs checking / Conflict (G11/G12)" --> RECOVER
+  ISSUES -- "Separate status transition (G12)" --> CONFIRM
+  SUMMARY -- "User-directed CSV (G14)" --> PICKER
+  TOOLS -- "Note file import/export" --> PICKER
+  SETTINGS -- "Manual backup / restore (G15)" --> PICKER
