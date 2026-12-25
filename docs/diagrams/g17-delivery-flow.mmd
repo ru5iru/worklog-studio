@@ -1,0 +1,28 @@
+flowchart TD
+  %% G17 Build, Verification, and Proposed Release Delivery Flow
+  %% Current Starter: bundling disabled (--no-bundle); Cargo.lock awaits JWD-001
+
+  subgraph CURRENT["Observed Current Starter & Engineering Gates (Active Today)"]
+    SRC["Git Source + Exact Pins\n(bun.lock; Cargo.lock PENDING JWD-001)"]
+    CI["Read-Only CI & Local Checks\n(bun run check: workflows, Gitleaks secrets,\ndiagrams, repo, tests, TS/Vite build)"]
+    STARTER["Starter Desktop Build (--no-bundle)\nBundling DISABLED; No Installer Exists Yet"]
+    SRC --> CI
+    CI --> STARTER
+  end
+
+  subgraph FUTURE["Proposed Future Native & Release Pipeline (Not Yet Implemented)"]
+    NATIVE["JWD-001: Real Cargo.lock +\nLocked Native CI (fmt, clippy, cargo test)"]
+    SEC["JWD-047 / JWD-119 / JWD-120 / JWD-121:\nSAST, Dep Audit, Abuse Corpus & License Review"]
+    NSIS["JWD-049: Proposed Windows NSIS Installer\n+ Separate Owner Signing Gate"]
+    SBOM["JWD-122: SBOM & Provenance Manifest\nBound to Exact Final Installer Bytes\n(Regenerate After Any Rebuild/Sign)"]
+    ACCEPT["JWD-050 / JWD-051 / JWD-123 / JWD-125:\nClean-Windows Install, Upgrade, Uninstall,\nRecovery Acceptance & Support/Incident Readiness"]
+    PUB["Explicit Owner Publication Authorization\n(Manual Download Only; Zero Auto-Updater)"]
+
+    NATIVE --> SEC
+    SEC --> NSIS
+    NSIS --> SBOM
+    SBOM --> ACCEPT
+    ACCEPT --> PUB
+  end
+
+  STARTER -. "Unblocked after JWD-001 & MVP phases" .-> NATIVE

@@ -1,0 +1,44 @@
+@startuml g17-windows-deployment
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+
+title G17 UML Deployment Diagram — Windows 11 x64 Runtime Topology (Proposed Target)\nSingle App Instance Distinct from Multiple Windows & Durable Send Claims; No Proxy or Cloud Helper
+
+node "Windows 11 x64 User Workstation" {
+  node "WebView2 Renderer Processes" as WV {
+    artifact "Main Window UI\n(Bundled React + TS;\nCSP; No HTTP/SQL/FS)" as MainWin
+    artifact "Floating Timer UI\n(Narrow Timer Capability)" as FloatWin
+  }
+
+  node "Windows Shell / Tray" as Tray {
+    artifact "System Tray Icon &\nSingle-Instance Focus" as TrayArt
+  }
+
+  node "Worklog Studio Native Process (One Instance)" as Proc {
+    artifact "worklog-studio.exe\n(Tauri 2 Host + Rust Core +\nServices + Bundled Jira Adapter)" as Exe
+    artifact "Bounded Session RAM\n(On-Demand Jira History;\nCleared on Lock/Quit)" as Ram
+  }
+
+  database "Local AppData\nSQLite Database\n(Drafts, Claims, Minimal Receipts)" as SqlDb
+  database "Windows Credential Manager\n(Verified Tokens & OS Backup Keys)" as WinCred
+  folder "Selected Local Files\n(Encrypted Auto/Portable Backups,\nUser-Directed CSV & Notes)" as LocalFiles
+}
+
+cloud "Optional Jira Sites (1..N)\n(External REST v3)" as JiraCloud
+
+MainWin --> Exe : Narrow Tauri IPC
+FloatWin --> Exe : Timer-Scoped IPC
+TrayArt --> Exe : Show / Quit / Status
+Exe --> Ram : In-process memory
+Exe --> SqlDb : Parameterized SQL\n(Atomic Claims)
+Exe --> WinCred : Win32 Cred APIs\n(Native Only)
+Exe --> LocalFiles : Purpose-Bound\nNative File Handles
+Exe --> JiraCloud : Direct HTTPS Only\n(Reject Redirects;\nNo Proxy / No Cloud)
+
+note bottom of Proc
+  Single app instance (OS mutex) != multiple UI windows
+  != durable SQLite send ownership (partial unique claim).
+  Windows tray/floating semantics are NOT assumed on Android/iOS.
+end note
+@enduml

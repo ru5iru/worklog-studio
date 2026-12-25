@@ -859,15 +859,18 @@
       "kind": "design",
       "title": "UML Windows deployment and build/release artifact flow",
       "ownerTask": "JWD-110",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/windows-deployment.md",
         "docs/diagrams/delivery-flow.md"
       ],
       "requirements": [
+        "FR-042",
         "NFR-002",
+        "NFR-003",
         "NFR-007",
+        "NFR-008",
         "NFR-011",
         "NFR-016",
         "NFR-018",
@@ -885,7 +888,20 @@
         "JWD-047",
         "JWD-049"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g17-windows-deployment.puml",
+          "svg": "docs/diagrams/g17-windows-deployment.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "906b8ad29b41d202e65f42ecee0916fca1f813a0c49166bee64f1236230c9c31"
+        },
+        {
+          "source": "docs/diagrams/g17-delivery-flow.mmd",
+          "svg": "docs/diagrams/g17-delivery-flow.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "20ccc68ef6c1d2928d11f2c64c9abe2f4696da945630b6bfc74cc27e0e9fe1d0"
+        }
+      ]
     },
     {
       "id": "DIAG-L01",

@@ -2,7 +2,7 @@
 
 Date: 2026-12-24. Established by JWD-093 under [DIAGRAM_PLAN.md](../DIAGRAM_PLAN.md).
 
-**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). `DIAG-G01`–`DIAG-G09` and `DIAG-G11`–`DIAG-G15` are now **`proposed`** (awaiting `JWD-111` baseline review). Remaining Windows design groups remain **`planned`** (`TODO`). No fake completed application views exist.
+**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). `DIAG-G01`–`DIAG-G09`, `DIAG-G11`–`DIAG-G15`, and `DIAG-G17` are now **`proposed`** (awaiting `JWD-111` baseline review). Remaining Windows design groups (`DIAG-G10`, `DIAG-G16`) remain **`planned`** (`TODO`). No fake completed application views exist.
 
 ## Stable IDs and status lifecycle
 
@@ -72,7 +72,7 @@ python tools/check_diagrams.py --mode check --verify-syntax
 | `DIAG-G14` | G14 | JWD-107 | [reporting-sequences.md](reporting-sequences.md) | `plantuml-uml` | `proposed` |
 | `DIAG-G15` | G15 | JWD-108 | [recovery-sequences.md](recovery-sequences.md) | `plantuml-uml` | `proposed` |
 | `DIAG-G16` | G16 | JWD-109 | `navigation.md` | `mermaid-flow` | `planned` |
-| `DIAG-G17` | G17 | JWD-110 | `windows-deployment.md`, `delivery-flow.md` | `plantuml-uml` | `planned` |
+| `DIAG-G17` | G17 | JWD-110 | [windows-deployment.md](windows-deployment.md), [delivery-flow.md](delivery-flow.md) | `plantuml-uml` | `proposed` |
 | `DIAG-L01` | Later-Android | JWD-113 | `android-design.md` | `plantuml-uml` | `later` |
 | `DIAG-L02` | Later-iOS | JWD-114 | `ios-design.md` | `plantuml-uml` | `later` |
 
