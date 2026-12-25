@@ -354,7 +354,7 @@
       "kind": "design",
       "title": "Proposed SQLite physical ERD and constraint/index map",
       "ownerTask": "JWD-100",
-      "status": "planned",
+      "status": "proposed",
       "notation": "mermaid-erd",
       "plannedOutputs": [
         "docs/diagrams/physical-erd.md"
@@ -366,6 +366,7 @@
         "FR-040",
         "FR-042",
         "NFR-008",
+        "NFR-013",
         "NFR-016"
       ],
       "adrs": [
@@ -377,7 +378,20 @@
         "JWD-013",
         "JWD-070"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g07-physical-erd-core.mmd",
+          "svg": "docs/diagrams/g07-physical-erd-core.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "db02f03302950ede5a8335ec388212d2cba31ef2b071e314b07e61bb6dd816be"
+        },
+        {
+          "source": "docs/diagrams/g07-physical-erd-publication.mmd",
+          "svg": "docs/diagrams/g07-physical-erd-publication.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "76008008c1b0aa8e4ff91aa11084ff2e6cb269dd01a805da988344eb612dd0a6"
+        }
+      ]
     },
     {
       "id": "DIAG-G08",

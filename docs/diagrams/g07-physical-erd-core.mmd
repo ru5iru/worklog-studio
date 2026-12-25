@@ -1,0 +1,70 @@
+erDiagram
+  %% G07 Proposed SQLite Physical ERD — Core, Connections, Timer & Backups
+  %% Proposed DDL Only; JWD-007 Reconciles Actual SQLite Migrations (PRAGMA foreign_keys = ON)
+
+  local_profile ||--o{ local_projects : "ON DELETE RESTRICT"
+  local_projects ||--o{ local_tasks : "ON DELETE RESTRICT"
+  local_profile ||--o{ connections : "ON DELETE RESTRICT"
+  local_profile ||--o| active_timer : "UNIQUE(profile_id)"
+  active_timer ||--o{ timer_pauses : "ON DELETE CASCADE"
+  active_timer ||--o{ timer_sleep_gaps : "ON DELETE CASCADE"
+  local_profile ||--o{ backup_catalog : "ON DELETE CASCADE"
+
+  schema_migrations {
+    INTEGER version PK "NOT NULL"
+    TEXT checksum "NOT NULL"
+    TEXT applied_at_utc "NOT NULL"
+  }
+  local_profile {
+    TEXT profile_id PK "UUID NOT NULL"
+    TEXT display_name "NOT NULL"
+    INTEGER lock_enabled "CHECK(0,1)"
+    TEXT created_at_utc "NOT NULL"
+  }
+  connections {
+    TEXT connection_id PK "UUID NOT NULL"
+    TEXT profile_id FK "NOT NULL"
+    TEXT provider_kind UK "NOT NULL"
+    TEXT resource_id UK "NOT NULL"
+    TEXT verified_user_id UK "NOT NULL"
+    TEXT credential_ref "NOT NULL (no token)"
+    INTEGER generation "CHECK(>=1)"
+  }
+  local_projects {
+    TEXT project_id PK "UUID NOT NULL"
+    TEXT profile_id FK "NOT NULL"
+    TEXT name "NOT NULL"
+    INTEGER archived "CHECK(0,1)"
+  }
+  local_tasks {
+    TEXT task_id PK "UUID NOT NULL"
+    TEXT project_id FK "NOT NULL"
+    TEXT title "NOT NULL"
+    INTEGER archived "CHECK(0,1)"
+  }
+  active_timer {
+    TEXT session_id PK "UUID NOT NULL"
+    TEXT profile_id FK,UK "NOT NULL (one timer)"
+    INTEGER revision "CHECK(>=1)"
+    TEXT state "CHECK(running,paused,review)"
+    TEXT started_at_utc "NOT NULL"
+  }
+  timer_pauses {
+    TEXT session_id PK,FK "NOT NULL"
+    TEXT paused_at_utc PK "NOT NULL"
+    TEXT resumed_at_utc "NULLABLE"
+  }
+  timer_sleep_gaps {
+    TEXT session_id PK,FK "NOT NULL"
+    TEXT gap_start_utc PK "NOT NULL"
+    TEXT gap_end_utc "NOT NULL"
+    INTEGER included "CHECK(0,1)"
+  }
+  backup_catalog {
+    TEXT backup_id PK "UUID NOT NULL"
+    TEXT profile_id FK "NOT NULL"
+    TEXT backup_type "CHECK(auto,manual)"
+    INTEGER schema_version "NOT NULL"
+    TEXT safe_key_ref "NULLABLE (no key)"
+    TEXT created_at_utc "NOT NULL"
+  }

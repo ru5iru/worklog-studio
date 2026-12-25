@@ -1,0 +1,73 @@
+erDiagram
+  %% G07 Proposed SQLite Physical ERD — Active Publication & Surviving Minimal Identity
+  %% Zero FK from publication_receipts / external_associations to local_worklogs (FR-037)
+
+  connections |o--o{ local_worklogs : "ON DELETE RESTRICT"
+  local_worklogs ||--o| pending_changes : "ON DELETE CASCADE"
+  pending_changes ||--o{ publication_operations : "ON DELETE CASCADE"
+  publication_operations ||--|{ publication_operation_steps : "ON DELETE CASCADE"
+  pending_changes ||--o| conflicts : "ON DELETE CASCADE"
+
+  connections ||--o{ publication_receipts : "ON DELETE RESTRICT"
+  connections ||--o{ external_associations : "ON DELETE RESTRICT"
+
+  connections {
+    TEXT connection_id PK "UUID NOT NULL"
+    INTEGER generation "NOT NULL"
+  }
+  local_worklogs {
+    TEXT local_id PK "UUID NOT NULL"
+    TEXT profile_id FK "NOT NULL"
+    TEXT project_id FK "NULLABLE"
+    TEXT task_id FK "NULLABLE"
+    TEXT connection_id FK "NULLABLE (max 1)"
+    INTEGER revision "CHECK(>=1)"
+    INTEGER duration_secs "CHECK(>0)"
+    TEXT start_utc "NOT NULL"
+    TEXT iana_zone "NOT NULL"
+    TEXT description "NOT NULL"
+  }
+  pending_changes {
+    TEXT change_id PK "UUID NOT NULL"
+    TEXT local_id FK,UK "NOT NULL"
+    INTEGER entry_revision "CHECK(>=1)"
+    TEXT change_kind "CHECK(create,update,delete,split)"
+    TEXT split_group_id "NULLABLE"
+    TEXT approval_hash "NULLABLE"
+    TEXT base_payload_json "NULLABLE"
+  }
+  publication_operations {
+    TEXT operation_id PK "UUID NOT NULL"
+    TEXT change_id FK "NOT NULL"
+    TEXT attempt_id UK "UUID NOT NULL"
+    INTEGER bound_revision "CHECK(>=1)"
+    TEXT state "CHECK(prepared,sending,confirmed,rejected,unknown)"
+    TEXT created_at_utc "NOT NULL"
+  }
+  publication_operation_steps {
+    TEXT operation_id PK,FK "NOT NULL"
+    INTEGER step_index PK "CHECK(>=1)"
+    TEXT remote_worklog_id "NULLABLE"
+    INTEGER preserves_original_id "CHECK(0,1)"
+  }
+  conflicts {
+    TEXT conflict_id PK "UUID NOT NULL"
+    TEXT change_id FK,UK "NOT NULL"
+    TEXT base_version "NOT NULL"
+    TEXT remote_version "NOT NULL"
+    TEXT comparison_json "NOT NULL"
+  }
+  publication_receipts {
+    TEXT operation_id PK "UUID NOT NULL"
+    TEXT original_local_id "UUID value (NO FK)"
+    TEXT connection_id FK "NOT NULL"
+    TEXT remote_worklog_id "NOT NULL"
+    TEXT outcome "CHECK(confirmed_create,update,delete,split)"
+    TEXT confirmed_at_utc "NOT NULL"
+  }
+  external_associations {
+    TEXT connection_id PK,FK "NOT NULL"
+    TEXT remote_worklog_id PK "NOT NULL"
+    TEXT local_project_id FK "NULLABLE"
+    TEXT local_task_id FK "NULLABLE"
+  }
