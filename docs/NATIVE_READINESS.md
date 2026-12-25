@@ -56,3 +56,7 @@ The original local installation attempt executed no installer and changed no mac
 The setup walkthrough uses the official Apache-2.0 Playwright CLI 0.1.27 (Microsoft repository; npm registry metadata reviewed 2026-12-25) as a temporary test tool, with its exact upstream Playwright/core 1.67.0-alpha-2026-12-17 dependencies. It is not a product dependency, browser install or global installation. The CLI supports `attach --cdp=http://127.0.0.1:<port>`, snapshot, button activation and screenshot of the actual WebView2 target. Only the spawned test process receives the diagnostic arguments and isolated ignored profile; no system registry/environment setting is changed.
 
 Official references: [Playwright CLI](https://github.com/microsoft/playwright-cli) and [Microsoft WebView2 environment/debugging reference](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/webview2-idl). Tool availability and these references are not runtime acceptance; the task record must contain the actual result.
+
+## Dependency prerequisite
+
+JWD-120 adds `bun run check:dependencies` and `bun run check:dependency-probes` immediately after native CI installation, before the environment/format/test/Clippy/build commands above. Both are mandatory in the workflow guard. The gate/probes are engineering CLI surfaces described in [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md); they do not replace the actual locked native commands or a product task's native runtime surface.

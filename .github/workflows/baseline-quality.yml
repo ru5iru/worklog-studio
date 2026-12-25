@@ -1,4 +1,4 @@
-name: Baseline docs and frontend only
+name: Baseline quality and dependency advisories
 
 on:
   push:

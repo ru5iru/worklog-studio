@@ -2,8 +2,8 @@ flowchart TD
   %% G17: ADR-0011 approved development flow; actual proof lives in JWD-001 evidence
   subgraph DEV["Approved Development Flow - ADR-0011"]
     SRC["Exact Git Source + bun.lock + Cargo-generated Cargo.lock"]
-    BASE["Read-Only Baseline CI + Local Checks\nWorkflows, Secrets, Diagrams, Repo, Tests, TS/Vite"]
-    NATIVE["Windows CI Build Host\nActual MSVC/SDK Compile-Link-Run Probe\nLocked Tests, Clippy, Unbundled Desktop Build"]
+    BASE["Read-Only Baseline CI + Local Checks\nWorkflows, Secrets, Cargo/npm Advisory Gate,\nDiagrams, Repo, Tests, TS/Vite"]
+    NATIVE["Windows CI Build Host\nActual MSVC/SDK Compile-Link-Run Probe\nLive Advisory Gate + Isolated Unsafe/Safe Probes\nLocked Tests, Clippy, Unbundled Desktop Build"]
     ART["Private Development EXE + Source/Run/Input Digests\nOne-Day Retention; No Signing or Release Consumer"]
     VERIFY["Verify Exact Run/Commit, ZIP and EXE Digests\nBounded Flat Files; No Credential Forwarding"]
     LOCAL["Standard-User Windows Runtime Client\nActual WebView2 Render + Rust Bootstrap IPC\nLocal MSVC Remains Unavailable"]
@@ -14,7 +14,7 @@ flowchart TD
     LOCAL --> GATE
   end
   subgraph FUTURE["Proposed Product and Release Gates - Not Implemented by Native Setup"]
-    SEC["MVP Phases + JWD-047/119/120/121\nSAST, Dependency Audit, Abuse Corpus, License Review"]
+    SEC["MVP Phases + JWD-047/119/121\nSAST, Ongoing Dependency Review, Abuse Corpus, License Review"]
     NSIS["JWD-049: Windows NSIS Installer\nSeparate Owner Signing/Trust Gate"]
     SBOM["JWD-122: SBOM + Provenance\nBound to Exact Final Installer Bytes"]
     ACCEPT["JWD-050/051/123/125\nClean-Windows Install, Upgrade, Recovery\nSupport Policy and Incident Readiness"]

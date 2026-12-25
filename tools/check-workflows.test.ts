@@ -24,6 +24,8 @@ describe("CI trust boundary", () => {
     const fresh = () => Bun.YAML.parse(texts["native-readiness.yml"]) as any;
     for (const mutate of [
       (doc: any) => { delete doc.on.push; },
+      (doc: any) => { doc.jobs["windows-native-readiness"].steps = doc.jobs["windows-native-readiness"].steps.filter((s: any) => s.run !== "bun run check:dependencies"); },
+      (doc: any) => { doc.jobs["windows-native-readiness"].steps = doc.jobs["windows-native-readiness"].steps.filter((s: any) => s.run !== "bun run check:dependency-probes"); },
       (doc: any) => { doc.jobs["windows-native-readiness"].steps = doc.jobs["windows-native-readiness"].steps.filter((s: any) => s.run !== "cargo test --workspace --locked"); },
       (doc: any) => { doc.jobs["windows-native-readiness"].steps.at(-1).with.path = "**/*"; },
       (doc: any) => { doc.jobs["windows-native-readiness"].steps.at(-1).with["retention-days"] = 90; },
@@ -34,6 +36,7 @@ describe("CI trust boundary", () => {
     }
   });
   test("deny privileged PR target event", () => deny(doc => { doc.on.pull_request_target = null; }));
+  test("baseline cannot omit the quality/dependency gate", () => deny((_doc, job) => { job.steps = job.steps.filter((s: any) => s.run !== "bun run check"); }));
   test("deny write and OIDC permission escalation", () => deny((_doc, job) => { job.permissions = { contents: "write", "id-token": "write" }; }));
   test("deny secrets inherited by a reusable job", () => deny(doc => { doc.jobs.privileged = { uses: "./release.yml", secrets: "inherit" }; }));
   test("deny a signing secret bound to PR execution", () => deny((_doc, job) => { job.env = { SIGNING_KEY: "${{ secrets.SYNTHETIC_SIGNING_KEY }}" }; }));

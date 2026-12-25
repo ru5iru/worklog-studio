@@ -87,3 +87,7 @@ JWD-124 is integrated on main at dd8ac6f. JWD-118 establishes [automated secret 
 ## JWD-116 threat modeling execution
 
 JWD-116 establishes [docs/THREAT_MODEL.md](THREAT_MODEL.md) from JWD-115 security requirements and the proposed G01–G17 views (particularly G08/G09/G17), documenting desktop threat-boundary limits, twelve prioritized threats/abuse cases (`TM-01`–`TM-12`) mapped to controls and verification tasks, synthetic abuse-case walkthroughs, explicit pre-implementation hold disposition for unverified native/release controls, and revisit triggers before `JWD-111` baseline review. See [JWD-116 evidence](evidence/JWD-116.md).
+
+## JWD-120 dependency execution
+
+JWD-001 integrated the real Cargo lock and approved Windows CI build/client runtime model. JWD-120 establishes [dependency checks](DEPENDENCY_SECURITY.md) using pinned official cargo-audit 0.23.0, existing Bun 1.4.4, both actual lock graphs, tested safe/unsafe fixtures and fail-closed data/tool/exception handling. Both CI workflows enforce the gate; native CI runs the real isolated probes. Coverage/freshness/disclosure limits and the owner-directed seven-day maintenance responsibility remain explicit; later dependency changes/releases repeat the gate and JWD-124 disposition. No automatic monitor, product feature, live risk exception or release approval is created. Current execution/CI evidence is in [JWD-120](evidence/JWD-120.md) and TASKS.json.

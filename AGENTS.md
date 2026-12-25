@@ -32,6 +32,7 @@ bun run check; python tools/check_repository.py . --brownfield; cargo fmt --all 
 - Never add webview HTTP/SQL/filesystem access, frontend credential persistence, remote executable code or generic IPC relays. Tauri capabilities are window-specific.
 - Use bounded Rust Summary DTOs: selected-period metrics/grid/CSV share ranges; heatmap keeps its independent window; report labels Jira-wide totals. On-demand Jira history stays in memory; unavailable coverage gives labelled local-only totals/export.
 - Keep diagnostics honest and clearly development-only. The starter bootstrap response is metadata, not working Jira connectivity.
+- Run the live Cargo/Bun advisory gate in bun run check and native CI; read docs/DEPENDENCY_SECURITY.md. Missing/stale/tool-error coverage never passes. Review new npm scopes before metadata disclosure, preserve the empty-by-default exact exception list, and run isolated metadata-only probes in native CI. Weekly maintenance remains owner-directed; no scheduled automation is implied.
 - The old repository is read-only reference material and is not part of this repository, build, ZIP or history.
 
 ## Git identity

@@ -907,6 +907,7 @@
         "docs/adr/0011-ci-build-and-local-runtime.md"
       ],
       "consumers": [
+        "JWD-120",
         "JWD-001",
         "JWD-004",
         "JWD-089",
@@ -924,7 +925,7 @@
           "source": "docs/diagrams/g17-delivery-flow.mmd",
           "svg": "docs/diagrams/g17-delivery-flow.svg",
           "renderer": "mermaid",
-          "sourceSha256": "944473b59297fe2536ded84e2d10b424abc52b362e3dfca32bef963fe320f3e3"
+          "sourceSha256": "03ecdddfe1ac19e64af728a9b7283c5313189b27caad307dec1c64e05285c96d"
         }
       ]
     },

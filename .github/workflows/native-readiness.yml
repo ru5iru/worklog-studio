@@ -44,6 +44,8 @@ jobs:
           toolchain: '1.100.1'
           components: rustfmt, clippy
       - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run check:dependencies
+      - run: bun run check:dependency-probes
       - run: python tools/check_environment.py --native
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked

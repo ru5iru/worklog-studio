@@ -1244,7 +1244,7 @@
         "Run bun run check and locked native checks; record reviewable finding disposition and ongoing responsibility."
       ],
       "gate": "A real Cargo.lock from JWD-001 is required; unsupported/stale scans and unacceptable findings cannot be silently waived. No external monitoring automation is created without authorization.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Local/CI: native/frontend/build dependency security gate"
     },
     {

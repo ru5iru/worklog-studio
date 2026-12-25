@@ -1,0 +1,20 @@
+{
+  "reviewedOn": "2026-12-25",
+  "tool": "cargo-audit",
+  "version": "0.23.0",
+  "sourceCommit": "e3cf3703ed640854af152d019c976ae78211aa22",
+  "source": "https://github.com/rustsec/rustsec/tree/e3cf3703ed640854af152d019c976ae78211aa22/cargo-audit",
+  "license": "Apache-2.0 OR MIT",
+  "licenseUrl": "https://github.com/rustsec/rustsec/blob/e3cf3703ed640854af152d019c976ae78211aa22/cargo-audit/LICENSE-MIT",
+  "downloadUrl": "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-pc-windows-msvc-v0.23.0.zip",
+  "archiveSha256": "aafeb61206730029601a72e669a12231f8674427e6248d02f6cb382cb36d56b4",
+  "binaryMember": "cargo-audit-x86_64-pc-windows-msvc-v0.23.0/cargo-audit.exe",
+  "binarySha256": "da6176c4ff085a66c3c56053d373b9599f72dabad90fc8e318f0f054929cbb5a",
+  "bunVersion": "1.4.4",
+  "rustsecDatabase": "https://github.com/RustSec/advisory-db.git",
+  "rustsecMaxCommitAgeHours": 168,
+  "reportMaxAgeHours": 24,
+  "npmRegistry": "https://registry.npmjs.org",
+  "publicNpmScopes": ["@fontsource", "@oxc-project", "@rolldown", "@tauri-apps", "@typescript"],
+  "dataSharing": "RustSec database is downloaded and the Cargo graph stays local; Bun sends public npm package names/versions to the official npm advisory endpoint. No source, credentials, worklogs or reports are uploaded."
+}

@@ -87,9 +87,14 @@ export function checkWorkflow(name: string, document: unknown): string[] {
     ? ["actions/checkout", "actions/setup-python", "actions/setup-node", "oven-sh/setup-bun"]
     : ["actions/checkout", "actions/setup-python", "actions/setup-node", "oven-sh/setup-bun", "dtolnay/rust-toolchain", "actions/upload-artifact"];
   require([...seen].sort().join() === expectedActions.sort().join(), "Reviewed setup actions required");
+  const runs = job.steps.filter((step: any) => "run" in step).map((step: any) => step.run);
+  if (name === "baseline-quality.yml")
+    require(runs.join("\n") === ["bun install --frozen-lockfile --ignore-scripts", "bun run check", "git diff --exit-code"].join("\n"),
+      "Baseline quality gate must run exactly once in reviewed order");
   if (name === "native-readiness.yml") {
     const requiredRuns = [
       "bun install --frozen-lockfile --ignore-scripts",
+      "bun run check:dependencies", "bun run check:dependency-probes",
       "python tools/check_environment.py --native", "cargo fmt --all -- --check",
       "cargo test --workspace --locked",
       "cargo clippy --workspace --all-targets --locked -- -D warnings",

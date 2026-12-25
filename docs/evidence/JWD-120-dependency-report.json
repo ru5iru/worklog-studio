@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-25T12:12:21.329561+00:00",
+  "inputs": {
+    "Cargo.lock": "77fc6a24f425436a08569bb17055ce4c60a6783022009ebf0ad615754643deb2",
+    "bun.lock": "1edf5666c0f3b4866975fcce9ca3bd43cc0fbcc6052d4dc45326df67365b99f3"
+  },
+  "tools": {
+    "cargo-audit": "0.23.0",
+    "bun-audit": "1.4.4"
+  },
+  "rustsec": {
+    "source": "https://github.com/RustSec/advisory-db.git",
+    "commit": "bc59f0e1a3b483937cc168f612e1fee83e0216ec",
+    "committedAt": "2026-12-24T13:07:25+01:00",
+    "fetchedAt": "2026-12-25T12:12:04.798164+00:00",
+    "advisoryCount": 1691
+  },
+  "npm": {
+    "source": "https://registry.npmjs.org",
+    "queriedAt": "2026-12-25T12:12:21.329575+00:00",
+    "upstreamSnapshotTime": null,
+    "freshnessLimit": "live query; npm exposes no database snapshot timestamp"
+  },
+  "coverage": {
+    "cargoTotal": 379,
+    "cargoRegistry": 377,
+    "cargoWorkspace": [
+      "worklog-core",
+      "worklog-studio"
+    ],
+    "npmTotal": 79,
+    "npmDirect": 6,
+    "scope": "all locked targets, direct/transitive/build/dev/optional; no target/severity/ID exclusions",
+    "limits": [
+      "registry yank status excluded; RustSec advisory warnings included",
+      "OS/WebView2, embedded native code and tooling internals require upstream/manual review"
+    ]
+  },
+  "findings": [],
+  "blockingFindings": [],
+  "status": "PASS"
+}
