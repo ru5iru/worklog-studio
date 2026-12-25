@@ -1,0 +1,55 @@
+@startuml g03-packages
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+
+title G03 UML Package Dependency Diagram (Proposed Target — Compile-Time Direction)\nTwo-Crate Workspace Preserved; worklog-core Imports Zero Tauri, OS, SQLite, or Jira JSON
+
+package "frontend (Webview TypeScript Package)" {
+  rectangle "ui.views\n(Main, Floating, Overlays)" as FE_Views
+  rectangle "ui.ipc\n(Typed DTO Client)" as FE_IPC
+}
+
+package "src-tauri (Native Binary Crate — Composition Root)" {
+  rectangle "shell\n(Capabilities, Single-Instance, Tray)" as T_Shell
+  rectangle "commands\n(Narrow Tauri IPC Handlers)" as T_Cmd
+  rectangle "services\n(Use Cases, Timer, Session RAM)" as T_Svc
+  rectangle "adapters\n(SQLite, Jira HTTPS, WinCred, Backup)" as T_Adp
+}
+
+package "crates/worklog-core (Portable Library Crate)" as P_CORE {
+  rectangle "domain\n(Neutral IDs, Entries, Receipts, Timer)" as C_Dom
+  rectangle "rules\n(Validation, Overlays, Recovery Policy)" as C_Rules
+  rectangle "ports\n(Storage, Provider, Credential, Clock, File)" as C_Ports
+}
+
+package "Platform & External Libraries" {
+  rectangle "tauri + Win32 OS" as E_OS
+  rectangle "rusqlite + Backup Crypto" as E_DB
+  rectangle "tokio + reqwest HTTPS" as E_HTTP
+  rectangle "serde + Pure Time/Validation" as E_PURE
+}
+
+FE_Views ..> FE_IPC
+FE_IPC ..> T_Cmd : IPC DTO contract\n(no Rust compile link)
+
+T_Shell ..> T_Cmd
+T_Cmd ..> T_Svc
+T_Svc ..> C_Rules
+T_Svc ..> C_Ports
+T_Adp ..> C_Ports
+
+C_Rules ..> C_Dom
+C_Ports ..> C_Dom
+C_Dom ..> E_PURE
+
+T_Shell ..> E_OS
+T_Adp ..> E_OS
+T_Adp ..> E_DB
+T_Adp ..> E_HTTP
+
+note bottom of P_CORE
+  Invariant: crates/worklog-core NEVER depends on
+  src-tauri, tauri, Win32, rusqlite, reqwest, or Jira JSON.
+end note
+@enduml

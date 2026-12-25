@@ -1,0 +1,59 @@
+@startuml g03-components
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam componentStyle uml2
+
+title G03 UML Component & Port Boundaries (Proposed Target — Runtime Calls)\nNarrow Window-Scoped IPC; Core Owns Rules & Ports; Native Adapters Compose Implementations
+
+package "Presentation Layer (WebView2 — No HTTP / SQL / FS / Credentials)" {
+  component [Main Window UI\n(Planned React + TS)] as MainUI
+  component [Floating Timer UI\n(Planned React + TS)] as FloatUI
+}
+
+interface "Main IPC" as I_MainIPC
+interface "Timer IPC" as I_TimerIPC
+
+package "Native Desktop Shell (src-tauri Composition Root)" {
+  component [Tauri 2 Host\n(Capabilities, Single-Instance,\nTray, Command Dispatch)] as Host
+  component [Application Services\n(Profile/Lock, Workspace, Publication,\nShared Timer, Reports, Backup)] as AppSvc
+  component [Bounded Session RAM\n(On-Demand History &\nGeneration Indexes)] as RamStore
+}
+
+package "Portable Domain Core (crates/worklog-core)" {
+  component [Portable Rules & State\n(Validation, Timer Math,\nMerge/Overlays, Ranges)] as Core
+  rectangle "<<port>>\nStoragePort" as P_Storage
+  rectangle "<<port>>\nProviderPort" as P_Provider
+  rectangle "<<port>>\nCredentialPort" as P_Cred
+  rectangle "<<port>>\nClockPort" as P_Clock
+  rectangle "<<port>>\nFileBackupPort" as P_File
+}
+
+package "Native Adapters (src-tauri::adapters)" {
+  component [SQLite Repository\n(Transactions, Claims,\nMinimal Receipts)] as Ad_Sql
+  component [Jira HTTPS Adapter\n(Direct REST v3,\nNo Write Retry)] as Ad_Jira
+  component [Windows Credential &\nApp-Lock Adapter] as Ad_Cred
+  component [OS System Clock] as Ad_Clock
+  component [Encrypted Backup &\nNative File Adapter] as Ad_File
+}
+
+MainUI --> I_MainIPC : commands / events
+FloatUI --> I_TimerIPC : timer snapshots
+I_MainIPC -- Host
+I_TimerIPC -- Host
+
+Host --> AppSvc : authorized dispatch
+AppSvc --> Core : pure rules
+AppSvc --> RamStore : generation-scoped history
+AppSvc ..> P_Storage
+AppSvc ..> P_Provider
+AppSvc ..> P_Cred
+AppSvc ..> P_Clock
+AppSvc ..> P_File
+
+P_Storage -- Ad_Sql
+P_Provider -- Ad_Jira
+P_Cred -- Ad_Cred
+P_Clock -- Ad_Clock
+P_File -- Ad_File
+@enduml

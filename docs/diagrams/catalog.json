@@ -163,15 +163,17 @@
       "kind": "design",
       "title": "UML component and package dependency diagrams",
       "ownerTask": "JWD-096",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/components.md",
         "docs/diagrams/packages.md"
       ],
       "requirements": [
+        "FR-028",
         "NFR-001",
         "NFR-002",
+        "NFR-003",
         "NFR-009",
         "NFR-014",
         "NFR-016"
@@ -186,7 +188,20 @@
         "JWD-059",
         "JWD-087"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g03-components.puml",
+          "svg": "docs/diagrams/g03-components.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "32e1294f18ee4ab7557ef7d8a2f1d821b1d593b0f1e83722bfa721c3f74cca5b"
+        },
+        {
+          "source": "docs/diagrams/g03-packages.puml",
+          "svg": "docs/diagrams/g03-packages.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "87c3f09ee1013b9f84953642618c7aeb0dd722d0c1225c81396fca8835ce6463"
+        }
+      ]
     },
     {
       "id": "DIAG-G04",
