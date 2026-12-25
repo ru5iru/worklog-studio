@@ -45,7 +45,7 @@ JWD-117 provides [engineering-security controls](ENGINEERING_SECURITY.md): pinne
 
 ## Vulnerability handling execution
 
-The [JWD-124 policy](VULNERABILITY_MANAGEMENT.md), [safe index](security/FINDINGS.md) and [single finding template](templates/SECURITY_FINDING.md) define contextual assessment, original deadlines, fix/root-cause verification, rejected suppressions and due/expired exception handling. [ADR-0010](adr/0010-vulnerability-management-policy.md) records the owner's explicit 2026-12-24 acceptance of the numerical targets, weekly cadence and owner-only exception authority. Synthetic walkthroughs are document decisions, not real vulnerabilities, operational reviews, scanner results or live incident actions. JWD-123 still owns reporting/support commitments and JWD-125 the later response rehearsal.
+The [JWD-124 policy](VULNERABILITY_MANAGEMENT.md), [safe index](security/FINDINGS.md) and [single finding template](templates/SECURITY_FINDING.md) define contextual assessment, original deadlines, fix/root-cause verification, rejected suppressions and due/expired exception handling. [ADR-0010](adr/0010-vulnerability-management-policy.md) records the owner's explicit 2026-12-24 acceptance of the numerical targets, weekly cadence and owner-only exception authority. Synthetic walkthroughs are document decisions, not real vulnerabilities, operational reviews, scanner results or live incident actions. [SECURITY.md](../SECURITY.md) and [SUPPORT_POLICY.md](SUPPORT_POLICY.md) (`JWD-123`) record the owner-approved reporting route and supported-version policy (with live PVR enablement required at public release `JWD-051`); JWD-125 owns the later response rehearsal.
 
 ## Secret detection execution
 

@@ -3641,7 +3641,7 @@
         "Run bun run check and the brownfield checker; record owner-approved open policy decisions."
       ],
       "gate": "Owner supplies/approves public contact details and support commitments before candidate readiness; no public posting or third-party contact is implied.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Documentation: SECURITY.md -> reporting and supported-version guidance"
     },
     {
