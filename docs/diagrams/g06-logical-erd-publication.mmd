@@ -1,0 +1,84 @@
+erDiagram
+  %% G06 Logical Crow's-Foot ERD — Active Drafts, Publication & Surviving Minimal Identity (Proposed Target)
+  %% Publication Receipts & External Associations Have ZERO FK to LOCAL_WORKLOGS (Survive Cleanup)
+
+  LOCAL_PROFILE ||--o{ LOCAL_WORKLOGS : owns
+  LOCAL_PROJECTS |o--o{ LOCAL_WORKLOGS : optional_project
+  LOCAL_TASKS |o--o{ LOCAL_WORKLOGS : optional_task
+  CONNECTIONS |o--o{ LOCAL_WORKLOGS : at_most_one_target
+
+  LOCAL_WORKLOGS ||--o| PENDING_CHANGES : stages
+  PENDING_CHANGES ||--o{ PUBLICATION_OPERATIONS : attempts
+  PUBLICATION_OPERATIONS ||--|{ PUBLICATION_OPERATION_STEPS : steps
+  PENDING_CHANGES ||--o| CONFLICTS : unresolved
+
+  CONNECTIONS ||--o{ PUBLICATION_RECEIPTS : scopes
+  CONNECTIONS ||--o{ EXTERNAL_ASSOCIATIONS : scopes
+  LOCAL_PROJECTS |o--o{ EXTERNAL_ASSOCIATIONS : optional_label
+  LOCAL_TASKS |o--o{ EXTERNAL_ASSOCIATIONS : optional_label
+
+  LOCAL_PROFILE {
+    uuid profile_id PK
+  }
+  LOCAL_PROJECTS {
+    uuid project_id PK
+  }
+  LOCAL_TASKS {
+    uuid task_id PK
+  }
+  CONNECTIONS {
+    uuid connection_id PK
+    int generation
+  }
+  LOCAL_WORKLOGS {
+    uuid local_id PK
+    uuid profile_id FK
+    uuid project_id FK
+    uuid task_id FK
+    uuid connection_id FK
+    int revision
+    int duration_secs
+    string start_utc
+    string iana_zone
+  }
+  PENDING_CHANGES {
+    uuid change_id PK
+    uuid local_id FK,UK
+    int entry_revision
+    string change_kind
+    uuid split_group_id
+    string approval_state
+  }
+  PUBLICATION_OPERATIONS {
+    uuid operation_id PK
+    uuid change_id FK
+    uuid attempt_id UK
+    int bound_revision
+    string state
+  }
+  PUBLICATION_OPERATION_STEPS {
+    uuid operation_id PK,FK
+    int step_index PK
+    string remote_worklog_id
+    bool preserves_original_id
+  }
+  CONFLICTS {
+    uuid conflict_id PK
+    uuid change_id FK,UK
+    string base_version
+    string remote_version
+  }
+  PUBLICATION_RECEIPTS {
+    uuid operation_id PK
+    uuid original_local_id
+    uuid connection_id FK
+    string remote_worklog_id
+    string outcome
+    string confirmed_at_utc
+  }
+  EXTERNAL_ASSOCIATIONS {
+    uuid connection_id PK,FK
+    string remote_worklog_id PK
+    uuid local_project_id FK
+    uuid local_task_id FK
+  }

@@ -1,0 +1,116 @@
+erDiagram
+  %% G06 Logical Crow's-Foot ERD — Workspace, Connections, Issues, Timer & Tools (Proposed Target)
+  %% Durable SQLite Logical Relations Only; Zero Tokens; Zero Passive Jira Worklog History
+
+  LOCAL_PROFILE ||--o{ LOCAL_PROJECTS : owns
+  LOCAL_PROJECTS ||--o{ LOCAL_TASKS : groups
+  LOCAL_PROFILE ||--o{ CONNECTIONS : isolates
+  LOCAL_PROFILE ||--o{ PREFERENCES : configures
+  LOCAL_PROFILE ||--o| ACTIVE_TIMER : runs
+  ACTIVE_TIMER ||--o{ TIMER_PAUSES : records
+  ACTIVE_TIMER ||--o{ TIMER_SLEEP_GAPS : decides
+  LOCAL_PROFILE ||--o{ NOTES : owns
+  NOTES ||--o| LINKED_NOTE_FILES : links
+  LOCAL_PROFILE ||--o{ TEMPLATES : owns
+  LOCAL_PROFILE ||--o{ RECENTS : tracks
+  LOCAL_PROFILE ||--o{ BACKUP_CATALOG : catalogs
+
+  CONNECTIONS ||--o{ EXTERNAL_WORK_ITEMS : scopes
+  CONNECTIONS ||--o{ ASSIGNED_QUERIES : scopes
+  ASSIGNED_QUERIES ||--o{ ASSIGNED_QUERY_MEMBERS : lists
+  EXTERNAL_WORK_ITEMS ||--o{ ASSIGNED_QUERY_MEMBERS : member_of
+
+  LOCAL_PROFILE {
+    uuid profile_id PK
+    string display_name
+    string created_at_utc
+  }
+  SCHEMA_MIGRATIONS {
+    int version PK
+    string checksum
+    string applied_at_utc
+  }
+  LOCAL_PROJECTS {
+    uuid project_id PK
+    uuid profile_id FK
+    string name
+    bool archived
+  }
+  LOCAL_TASKS {
+    uuid task_id PK
+    uuid project_id FK
+    string title
+    bool archived
+  }
+  CONNECTIONS {
+    uuid connection_id PK
+    uuid profile_id FK
+    string provider_kind UK
+    string resource_id UK
+    string verified_user_id UK
+    string credential_ref
+    int generation
+  }
+  EXTERNAL_WORK_ITEMS {
+    uuid connection_id PK,FK
+    string remote_item_key PK
+    string summary
+  }
+  ASSIGNED_QUERIES {
+    uuid query_id PK
+    uuid connection_id FK
+    int generation
+    bool complete
+  }
+  ASSIGNED_QUERY_MEMBERS {
+    uuid query_id PK,FK
+    uuid connection_id FK
+    string remote_item_key PK,FK
+  }
+  ACTIVE_TIMER {
+    uuid session_id PK
+    uuid profile_id FK,UK
+    int revision
+    string state
+  }
+  TIMER_PAUSES {
+    uuid session_id PK,FK
+    string paused_at_utc PK
+    string resumed_at_utc
+  }
+  TIMER_SLEEP_GAPS {
+    uuid session_id PK,FK
+    string gap_start_utc PK
+    bool included
+  }
+  NOTES {
+    uuid note_id PK
+    uuid profile_id FK
+    string body
+  }
+  LINKED_NOTE_FILES {
+    uuid note_id PK,FK
+    string native_handle_ref
+    string last_write_status
+  }
+  TEMPLATES {
+    uuid template_id PK
+    uuid profile_id FK
+    int default_secs
+  }
+  RECENTS {
+    uuid recent_id PK
+    uuid profile_id FK
+    string target_ref
+  }
+  PREFERENCES {
+    uuid profile_id PK,FK
+    string pref_key PK
+    string pref_value
+  }
+  BACKUP_CATALOG {
+    uuid backup_id PK
+    uuid profile_id FK
+    string backup_type
+    string safe_key_ref
+  }

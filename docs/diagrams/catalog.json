@@ -306,7 +306,7 @@
       "kind": "design",
       "title": "Logical crow's-foot ERD",
       "ownerTask": "JWD-099",
-      "status": "planned",
+      "status": "proposed",
       "notation": "mermaid-erd",
       "plannedOutputs": [
         "docs/diagrams/logical-erd.md"
@@ -322,6 +322,7 @@
         "FR-040",
         "FR-042",
         "NFR-008",
+        "NFR-013",
         "NFR-016"
       ],
       "adrs": [
@@ -332,7 +333,20 @@
         "JWD-100",
         "JWD-007"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g06-logical-erd-workspace.mmd",
+          "svg": "docs/diagrams/g06-logical-erd-workspace.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "7c82e69632002a47cd2ba9e8c65bd17d8e404935a813ea1d095095c500e19700"
+        },
+        {
+          "source": "docs/diagrams/g06-logical-erd-publication.mmd",
+          "svg": "docs/diagrams/g06-logical-erd-publication.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "84225cf1c15e297c5b924eb34310864e666a6d8d9d8a7794b3ea78d33dc8551a"
+        }
+      ]
     },
     {
       "id": "DIAG-G07",
