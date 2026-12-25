@@ -774,12 +774,13 @@
       "kind": "design",
       "title": "Backup/restore, upgrade, and data-removal activities and sequences",
       "ownerTask": "JWD-108",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/recovery-sequences.md"
       ],
       "requirements": [
+        "FR-020",
         "FR-031",
         "FR-032",
         "FR-033",
@@ -801,7 +802,26 @@
         "JWD-044",
         "JWD-048"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g15-seq-backup.puml",
+          "svg": "docs/diagrams/g15-seq-backup.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "11794daae4463baac89bf96d74dd8e4199e643bf4a487f16e7ca1ed45443d404"
+        },
+        {
+          "source": "docs/diagrams/g15-seq-restore-migration.puml",
+          "svg": "docs/diagrams/g15-seq-restore-migration.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "1cdebf62f31e3ee9d3585c2f9288bb61e4d5ca452264f92c7c139ecea6384714"
+        },
+        {
+          "source": "docs/diagrams/g15-seq-disconnect-erase.puml",
+          "svg": "docs/diagrams/g15-seq-disconnect-erase.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "64d53bfcf2c60650e377448c66721b3196030a358aa25f1d9a49be30be84980c"
+        }
+      ]
     },
     {
       "id": "DIAG-G16",

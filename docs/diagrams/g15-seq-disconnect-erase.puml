@@ -1,0 +1,40 @@
+@startuml g15-seq-disconnect-erase
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G15 Sequence — Account Disconnect vs. Local Data Erasure (Proposed Target)\nInvalidate Late Workers via Generation; Never Delete Remote Jira Records or User Exports
+
+actor User
+participant "React UI" as UI
+participant "Rust Lifecycle\nService" as Svc
+database "Windows Cred\nManager" as Cred
+participant "Session RAM\nHistory" as RAM
+database "SQLite DB" as DB
+database "Owned Auto\nBackups" as Bkp
+
+group Disconnect Jira Account
+  User -> UI : Confirm Disconnect(connection_id)
+  UI -> Svc : disconnect_connection(connection_id)
+  Svc -> DB : Increment connections.generation
+  Svc -> RAM : Purge connection_id transient history (late reads rejected)
+  Svc -> Cred : Delete OS token for connection_id only
+  Svc --> UI : Disconnected (labelled local work, minimal receipts &\nassociations retained; zero Jira deletion)
+end
+
+group Explicit Local Data Erasure
+  User -> UI : Review erasure disclosure (pending/unknown work,\nowned auto backups/keys, logical-deletion limits;\nJira work & manual exports untouched)
+  User -> UI : Confirm local erasure
+  UI -> Svc : erase_local_data()
+  Svc -> DB : Bump all connection generations
+  Svc -> RAM : Purge all session history & sensitive events
+  Svc -> Cred : Remove owned tokens & OS backup keys
+  Svc -> DB : Delete owned local workspace & backup_catalog
+  Svc -> Bkp : Remove owned automatic backup files (never manual exports)
+  alt Any step partially fails
+    Svc --> UI : Report partial cleanup explicitly (never claim clean erase)
+  else All owned local items removed
+    Svc --> UI : Local erasure complete (remote Jira & user exports untouched)
+  end
+end
+@enduml

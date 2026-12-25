@@ -1,0 +1,36 @@
+@startuml g15-seq-restore-migration
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G15 Sequence — Validated Restore & Safe Schema Upgrade (Proposed Target)\nNever Is Not Overridden; Restored Provider Drafts Stay Held; Historical Timer Never Auto-Resumes
+
+actor User
+participant "React UI" as UI
+participant "Rust Restore &\nMigration Service" as Svc
+participant "Established\nAuth-Enc Lib" as Enc
+database "Local Backup\nFiles" as Files
+database "SQLite DB" as DB
+
+User -> UI : Select encrypted backup (native picker) + key/password
+UI -> Svc : preview_and_validate_restore(handle, secret)
+Svc -> Files : Read encrypted artifact
+Svc -> Enc : Decrypt & authenticate
+alt Wrong password, corrupt, or truncated artifact
+  Enc --> Svc : Err(BACKUP_PASSWORD_REJECTED / BACKUP_INVALID)
+  Svc --> UI : Abort safely (prior workspace untouched)
+else Decrypted payload valid
+  Svc -> Svc : Validate schema version, bounds, relations, paths\n(reject unsupported newer schema or traversal)
+  alt Auto-backup is Never
+    Svc --> UI : Prompt explicit approval for one-off verified\nrecovery copy OR safe Cancel (never override Never)
+  end
+  User -> UI : Confirm restore replacement
+  Svc -> DB : BEGIN IMMEDIATE: replace logical tables;\nmark restored provider drafts RestoredHeld;\nleave historical timer inactive; COMMIT
+  alt Commit succeeds
+    Svc --> UI : Restored (zero provider writes; reconnect accounts\n& reconcile RestoredHeld drafts before any send)
+  else Commit / migration failure
+    Svc -> DB : ROLLBACK (preserve prior workspace / recovery copy)
+    Svc --> UI : Safe error (prior workspace preserved)
+  end
+end
+@enduml

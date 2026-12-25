@@ -1,0 +1,40 @@
+@startuml g15-seq-backup
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G15 Sequence — Encrypted Automatic & Portable Manual Backup (Proposed Target)\nDaily/3 Defaults, Configurable Never; Excludes Tokens/Keys/RAM History; Last-Good Retained on Failure
+
+actor User
+participant "Rust Backup\nService" as Bkp
+database "SQLite\n(Logical Data)" as DB
+database "Windows Cred\nManager" as Cred
+participant "Established\nAuth-Enc Lib" as Enc
+database "Local Backup\nFiles" as Files
+
+alt Automatic scheduled backup (frequency != Never)
+  Bkp -> DB : Read consistent allowed logical records\n(excludes A1 tokens/keys & A4 RAM history;\nno raw SQLite WAL/free pages)
+  Bkp -> Cred : Fetch OS-held backup key
+else Manual portable export (always available, even if Never)
+  User -> Bkp : Provide separate transient backup password\n+ purpose-bound native Save handle
+  Bkp -> DB : Read consistent allowed logical records
+end
+
+alt Key / password available
+  Bkp -> Enc : Encrypt & authenticate logical payload
+  Enc --> Bkp : Ciphertext artifact
+  Bkp -> Files : Write temp file -> fsync -> atomic rename
+  alt Write succeeds
+    Bkp -> DB : INSERT backup_catalog (safe_key_ref only)
+    opt Automatic backup only (never prune manual exports)
+      Bkp -> Files : Rotate oldest beyond retention count (default 3)
+    end
+    Bkp --> User : Backup succeeded
+  else Disk full / partial write / IO error
+    Bkp -> Files : Remove incomplete temp file;\nRETAIN all last-good copies
+    Bkp --> User : Safe error (last-good backups intact)
+  end
+else Missing OS key / credential store unavailable
+  Bkp --> User : Err(CREDENTIAL_STORE_UNAVAILABLE; last-good intact)
+end
+@enduml
