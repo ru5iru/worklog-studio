@@ -1303,7 +1303,7 @@
         "Use the native diagnostic entry point and confirm cleanup; inspect sanitized output."
       ],
       "gate": "Credential lifecycle must pass before storing a real Jira token; remove developer-only secret test commands from release builds.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: developer credential diagnostics"
     },
     {
