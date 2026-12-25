@@ -1,0 +1,35 @@
+@startuml g11-seq-connection
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G11 Sequence — Verify Jira Identity Before Credential Persistence (Proposed Target)\nZero Credential Saved on Verification Failure or Duplicate Binding
+
+actor User
+participant "React UI\n(Transient Input)" as UI
+participant "Rust Connection\nService" as Svc
+participant "Jira HTTPS\nAdapter" as Jira
+database "Windows Cred\nManager" as Cred
+database "SQLite\nconnections" as DB
+
+User -> UI : Enter site URL, email, API token
+UI -> Svc : verify_and_add_connection(dto)
+UI -> UI : Clear transient token field
+Svc -> Jira : GET /rest/api/3/myself (direct HTTPS; reject redirects)
+alt verification succeeds
+  Jira --> Svc : verified accountId + resourceId
+  Svc -> DB : Check UNIQUE(provider, resourceId, accountId)
+  alt new distinct connection
+    Svc -> Cred : Store token under opaque credential_ref
+    Cred --> Svc : Ok(credential_ref)
+    Svc -> DB : INSERT connection (generation=1, credential_ref only)
+    DB --> Svc : Ok(connection_id)
+    Svc --> UI : Safe connection metadata (no token)
+  else duplicate binding detected
+    Svc --> UI : Err(CONFLICT: duplicate verified binding; zero token saved)
+  end
+else auth rejected / redirect / network error
+  Jira --> Svc : Err(AUTH_REJECTED / NETWORK_UNAVAILABLE)
+  Svc --> UI : Safe error (zero credential persisted)
+end
+@enduml

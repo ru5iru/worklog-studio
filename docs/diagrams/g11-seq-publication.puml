@@ -1,0 +1,44 @@
+@startuml g11-seq-publication
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G11 Sequence — Exact-Confirmed Publication, Atomic Cleanup & Uncertain Outcomes (Proposed Target)\nAtomic Claim Before Send; Zero Auto-Retry; Crash/Timeout/Cancel After Send -> Needs Checking
+
+actor User
+participant "React UI" as UI
+participant "Rust Publication\nService" as Pub
+database "SQLite\n(Active + Receipts)" as DB
+participant "Jira HTTPS\nAdapter" as Jira
+participant "Session RAM\nHistory" as RAM
+
+User -> UI : Confirm exact entry (rev, target, connection, attempt)
+UI -> Pub : publish_confirmed(confirmation_binding)
+Pub -> DB : BEGIN IMMEDIATE: verify rev & atomic claim\n(INSERT publication_operations state='prepared')
+alt stale revision or competing active claim
+  DB --> Pub : Err(STALE_REVISION / UNIQUE conflict)
+  Pub --> UI : Zero send; require fresh review
+else claim committed (Prepared)
+  Pub -> DB : UPDATE state='sending'
+  Pub -> Jira : Single direct HTTPS write (no generic retry)
+  alt remote confirmed (2xx + remote_worklog_id)
+    Jira --> Pub : Ok(remote_worklog_id)
+    Pub -> DB : BEGIN IMMEDIATE: INSERT publication_receipts +\nexternal_associations; DELETE completed local_worklogs/\npending_changes/conflicts/operations; COMMIT
+    alt local tx succeeds
+      Pub -> RAM : Optional on-demand readback refresh
+      note right of RAM : Readback failure does NOT\nrevoke durable confirmation
+      Pub --> UI : Confirmed (safe receipt metadata)
+    else local tx fails
+      Pub --> UI : Err(STORAGE_UNAVAILABLE; preserve known remote ID)
+    end
+  else definite rejection (4xx / 429 rate-limit)
+    Jira --> Pub : Err(REJECTED / RATE_LIMITED)
+    Pub -> DB : UPDATE state='rejected' (retain draft + error)
+    Pub --> UI : Rejected (no auto-retry; fresh approval needed)
+  else timeout / drop / crash / cancel after send
+    Jira --> Pub : Unknown outcome
+    Pub -> DB : UPDATE state='unknown' (retain full draft & payload)
+    Pub --> UI : Needs checking (zero auto-resend)
+  end
+end
+@enduml

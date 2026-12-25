@@ -1,0 +1,36 @@
+@startuml g11-seq-recovery
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G11 Sequence — Guided Recovery for Needs Checking & Restored Drafts (Proposed Target)\nRead-Only Candidate Inspection; Supported Identity Evidence Only; Zero Fuzzy Auto-Match
+
+actor User
+participant "React UI\n(Guided Recovery)" as UI
+participant "Rust Recovery\nService" as Rec
+participant "Jira HTTPS\nAdapter" as Jira
+participant "Session RAM\nCandidates" as RAM
+database "SQLite\n(Drafts + Receipts)" as DB
+
+User -> UI : Open Needs checking or restored provider-bound draft
+UI -> Rec : check_publication_candidates(operation_or_draft_id)
+Rec -> Jira : Read bounded recent remote worklogs (zero mutations)
+Jira --> Rec : Candidate list (untrusted JSON)
+Rec -> RAM : Store temporary candidates (never in SQLite)
+Rec -> Rec : Evaluate known remote ID or supported marker\n(never auto-match by text/time/duration)
+Rec --> UI : Present candidates + evidence strength
+
+alt User explicitly links supported matching record
+  User -> UI : Confirm link(remote_worklog_id)
+  UI -> Rec : link_confirmed_match(local_id, remote_worklog_id)
+  Rec -> DB : BEGIN IMMEDIATE: INSERT publication_receipts +\nexternal_associations; DELETE completed draft/pending;\nCOMMIT (zero remote mutation)
+  Rec --> UI : Resolved as Confirmed
+else Evidence unclear / ambiguous
+  UI --> User : Retain in Needs checking (held safely)
+else User explicitly marks Not Applied
+  User -> UI : Mark not applied
+  UI -> Rec : resolve_not_applied(local_id)
+  Rec -> DB : Return draft to StagedChange (clear approval)
+  Rec --> UI : Returned to review (requires fresh per-entry confirmation)
+end
+@enduml

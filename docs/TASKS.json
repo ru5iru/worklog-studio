@@ -850,7 +850,7 @@
         "Run bun run check and python tools/check_repository.py . --brownfield; record the engineering learning record and diagram coverage/limitations."
       ],
       "gate": "Owner reviews the exact diagram candidate and semantic consistency before dependent work; a rendered diagram is not product acceptance.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Documentation: docs/diagrams/README.md -> G11"
     },
     {

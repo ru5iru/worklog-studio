@@ -542,7 +542,7 @@
       "kind": "design",
       "title": "Jira connection, publication, and guided-recovery sequence diagrams",
       "ownerTask": "JWD-104",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/jira-sequences.md"
@@ -576,7 +576,26 @@
         "JWD-091",
         "JWD-092"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g11-seq-connection.puml",
+          "svg": "docs/diagrams/g11-seq-connection.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "e34fdbac48fbbb974ac0bdf263fa518c5c3b09b8d79632497d301be0ca54d5d7"
+        },
+        {
+          "source": "docs/diagrams/g11-seq-publication.puml",
+          "svg": "docs/diagrams/g11-seq-publication.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "70b8b609c037bee5ec68e406cc7cfa916ae316b2e3bb5b0293c9de310de097dd"
+        },
+        {
+          "source": "docs/diagrams/g11-seq-recovery.puml",
+          "svg": "docs/diagrams/g11-seq-recovery.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "88f088d958741e6b0bbab84a3853d93d39e11491646f6d12965342a35d492736"
+        }
+      ]
     },
     {
       "id": "DIAG-G12",
