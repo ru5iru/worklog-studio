@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "diagnostic-child-window",
+  "description": "The secondary diagnostic window may observe and increment the shared Rust sequence only. Credential diagnostics, bootstrap metadata, and window-management commands are explicitly excluded.",
+  "windows": [
+    "diagnostic-child"
+  ],
+  "permissions": [
+    "core:event:default",
+    "allow-diagnostic-sequence-state",
+    "allow-diagnostic-sequence-increment"
+  ]
+}

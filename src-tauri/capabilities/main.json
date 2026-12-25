@@ -1,13 +1,18 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-bootstrap",
-  "description": "The main window may invoke starter metadata, bounded IPC diagnostics, and pre-release synthetic credential diagnostics only. No OS shell, file, HTTP, or privileged probe commands are exposed.",
+  "description": "The main window may invoke starter metadata, bounded IPC diagnostics, pre-release synthetic credential diagnostics, and diagnostic child-window controls only. No OS shell, file, HTTP, or privileged probe commands are exposed.",
   "windows": [
     "main"
   ],
   "permissions": [
+    "core:event:default",
     "allow-bootstrap-info",
     "allow-diagnostic-ipc-probe",
-    "allow-dev-credential-roundtrip-probe"
+    "allow-dev-credential-roundtrip-probe",
+    "allow-diagnostic-sequence-state",
+    "allow-diagnostic-sequence-increment",
+    "allow-open-diagnostic-child-window",
+    "allow-close-diagnostic-child-window"
   ]
 }

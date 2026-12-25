@@ -1,12 +1,17 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
   parseBootstrapInfo,
   parseCredentialProbeResult,
   parseDiagnosticProbeResult,
+  parseSequenceSnapshot,
   type BootstrapInfo,
   type CredentialProbeResult,
   type DiagnosticProbeResult,
+  type SequenceSnapshot,
 } from "./contracts";
+
+export const DIAGNOSTIC_SEQUENCE_EVENT = "diagnostic://sequence-updated";
 
 export function hasNativeRuntime(): boolean {
   return isTauri();
@@ -74,4 +79,57 @@ export async function runCredentialDiagnosticProbe(): Promise<CredentialProbeRes
     throw new Error("Open the Windows desktop build to run credential diagnostics.");
   }
   return parseCredentialProbeResult(await invoke<unknown>("dev_credential_roundtrip_probe"));
+}
+
+export async function readDiagnosticSequence(): Promise<SequenceSnapshot> {
+  if (!hasNativeRuntime()) {
+    throw new Error("Open the Windows desktop build to read Rust-owned sequence state.");
+  }
+  return parseSequenceSnapshot(await invoke<unknown>("diagnostic_sequence_state"));
+}
+
+export async function incrementDiagnosticSequence(): Promise<SequenceSnapshot> {
+  if (!hasNativeRuntime()) {
+    throw new Error("Open the Windows desktop build to increment Rust-owned sequence state.");
+  }
+  return parseSequenceSnapshot(await invoke<unknown>("diagnostic_sequence_increment"));
+}
+
+export async function openDiagnosticChildWindow(): Promise<SequenceSnapshot> {
+  if (!hasNativeRuntime()) {
+    throw new Error("Open the Windows desktop build to open the secondary window.");
+  }
+  return parseSequenceSnapshot(await invoke<unknown>("open_diagnostic_child_window"));
+}
+
+export async function closeDiagnosticChildWindow(): Promise<boolean> {
+  if (!hasNativeRuntime()) {
+    throw new Error("Open the Windows desktop build to close the secondary window.");
+  }
+  return Boolean(await invoke<unknown>("close_diagnostic_child_window"));
+}
+
+export async function subscribeDiagnosticSequence(
+  onUpdate: (snapshot: SequenceSnapshot) => void,
+): Promise<UnlistenFn> {
+  if (!hasNativeRuntime()) {
+    return () => {};
+  }
+  return listen<unknown>(DIAGNOSTIC_SEQUENCE_EVENT, (event) => {
+    onUpdate(parseSequenceSnapshot(event.payload));
+  });
+}
+
+export async function verifyChildCredentialDenied(): Promise<string> {
+  if (!hasNativeRuntime()) {
+    throw new Error("Open the Windows desktop build to verify child window denial.");
+  }
+  try {
+    await invoke<unknown>("dev_credential_roundtrip_probe");
+    throw new Error("Child window unexpectedly invoked credential diagnostic command.");
+  } catch (error: unknown) {
+    return typeof error === "string"
+      ? error
+      : error instanceof Error ? error.message : String(error);
+  }
 }

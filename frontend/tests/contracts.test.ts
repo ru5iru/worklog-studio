@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   parseBootstrapInfo,
   parseCredentialProbeResult,
   parseDiagnosticProbeResult,
+  parseSequenceSnapshot,
 } from "../src/contracts";
 
 const valid = { schemaVersion: 1, kind: "starter", appVersion: "0.0.0", businessLogicRuntime: "rust" };
@@ -17,6 +20,14 @@ const validCred = {
   deleted: true,
   confirmedAbsent: true,
   unavailableStoreError: "Credential store unavailable: OS credential store is locked or unavailable; no plaintext was persisted.",
+};
+const validSeq = {
+  schemaVersion: 1,
+  sequence: 2,
+  lastUpdatedBy: "diagnostic-child",
+  childOpenCount: 1,
+  childCloseCount: 0,
+  childIsOpen: true,
 };
 
 describe("native bootstrap trust boundary", () => {
@@ -76,5 +87,23 @@ describe("developer credential diagnostic trust boundary", () => {
       ...validCred,
       unavailableStoreError: "failed with wls-synthetic-v1-ephemeral",
     })).toThrow();
+  });
+});
+
+describe("secondary-window sequence and capability boundary (JWD-004)", () => {
+  test("accepts a valid Rust-owned sequence snapshot", () => {
+    expect(parseSequenceSnapshot(validSeq)).toEqual(validSeq);
+  });
+  test("rejects negative sequence or untrusted actor labels", () => {
+    expect(() => parseSequenceSnapshot({ ...validSeq, sequence: -1 })).toThrow();
+    expect(() => parseSequenceSnapshot({ ...validSeq, lastUpdatedBy: "unknown" })).toThrow();
+  });
+  test("child window capability explicitly excludes credential and window-management mutations", () => {
+    const capPath = resolve(import.meta.dir, "../../src-tauri/capabilities/diagnostic-child.json");
+    const cap = JSON.parse(readFileSync(capPath, "utf8")) as { windows: string[]; permissions: string[] };
+    expect(cap.windows).toEqual(["diagnostic-child"]);
+    expect(cap.permissions).not.toContain("allow-dev-credential-roundtrip-probe");
+    expect(cap.permissions).not.toContain("allow-open-diagnostic-child-window");
+    expect(cap.permissions).not.toContain("allow-bootstrap-info");
   });
 });

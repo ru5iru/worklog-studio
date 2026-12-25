@@ -25,6 +25,15 @@ export interface CredentialProbeResult {
   unavailableStoreError: string;
 }
 
+export interface SequenceSnapshot {
+  schemaVersion: 1;
+  sequence: number;
+  lastUpdatedBy: "rust-init" | "main" | "diagnostic-child";
+  childOpenCount: number;
+  childCloseCount: number;
+  childIsOpen: boolean;
+}
+
 export function parseBootstrapInfo(value: unknown): BootstrapInfo {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Invalid native bootstrap response.");
@@ -82,4 +91,30 @@ export function parseCredentialProbeResult(value: unknown): CredentialProbeResul
     throw new Error("Unsupported credential diagnostic contract.");
   }
   return item as unknown as CredentialProbeResult;
+}
+
+export function parseSequenceSnapshot(value: unknown): SequenceSnapshot {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid sequence snapshot response.");
+  }
+  const item = value as Record<string, unknown>;
+  const expected = [
+    "schemaVersion",
+    "sequence",
+    "lastUpdatedBy",
+    "childOpenCount",
+    "childCloseCount",
+    "childIsOpen",
+  ];
+  const validActors = ["rust-init", "main", "diagnostic-child"];
+  if (Object.keys(item).length !== expected.length || expected.some((key) => !(key in item))
+      || item.schemaVersion !== 1
+      || typeof item.sequence !== "number" || !Number.isInteger(item.sequence) || item.sequence < 0
+      || typeof item.lastUpdatedBy !== "string" || !validActors.includes(item.lastUpdatedBy)
+      || typeof item.childOpenCount !== "number" || !Number.isInteger(item.childOpenCount) || item.childOpenCount < 0
+      || typeof item.childCloseCount !== "number" || !Number.isInteger(item.childCloseCount) || item.childCloseCount < 0
+      || typeof item.childIsOpen !== "boolean") {
+    throw new Error("Unsupported sequence snapshot contract.");
+  }
+  return item as unknown as SequenceSnapshot;
 }

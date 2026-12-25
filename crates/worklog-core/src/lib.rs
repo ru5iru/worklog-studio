@@ -5,6 +5,7 @@
 //! docs/TASKS.json and not implemented.
 
 pub mod credentials;
+pub mod window_sync;
 
 /// Where the future authoritative application rules execute.
 pub const BUSINESS_LOGIC_RUNTIME: &str = "rust";
