@@ -1,11 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-bootstrap",
-  "description": "The main window may read starter metadata only. No OS, secret, file or HTTP plugins are exposed.",
+  "description": "The main window may invoke starter metadata and bounded IPC diagnostics only. No OS, secret, file, HTTP, or privileged probe commands are exposed.",
   "windows": [
     "main"
   ],
   "permissions": [
-    "allow-bootstrap-info"
+    "allow-bootstrap-info",
+    "allow-diagnostic-ipc-probe"
   ]
 }

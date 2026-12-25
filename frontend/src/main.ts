@@ -3,7 +3,7 @@ import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./styles.css";
-import { hasNativeRuntime, readBootstrapInfo } from "./bridge";
+import { hasNativeRuntime, readBootstrapInfo, verifyDeniedIpcBoundaries } from "./bridge";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application mount point is missing.");
@@ -19,30 +19,41 @@ app.innerHTML = `
     <aside aria-label="Starter context">
       <p class="aside-title">Development baseline</p>
       <p>The local worklog foundation is being prepared. Product workflows are not available yet.</p>
-      <dl class="scope-list"><dt>First target</dt><dd>Windows</dd><dt>Application core</dt><dd>Rust</dd><dt>First task</dt><dd class="mono">JWD-001</dd></dl>
+      <dl class="scope-list"><dt>First target</dt><dd>Windows</dd><dt>Application core</dt><dd>Rust</dd><dt>Active spike</dt><dd class="mono">JWD-002</dd></dl>
     </aside>
     <main>
-      <div class="title-row"><div><h1>Startup diagnostics</h1><p class="subtitle">Verify the desktop connection before beginning product development.</p></div><span class="baseline-label">Pre-development</span></div>
+      <div class="title-row"><div><h1>Startup diagnostics</h1><p class="subtitle">Verify the desktop connection and Rust IPC trust boundary before beginning product development.</p></div><span class="baseline-label">Pre-development</span></div>
       <section class="settings-row" aria-labelledby="runtime-heading">
         <div><h2 id="runtime-heading">Native runtime</h2><p>The desktop application answers this check. A browser preview cannot verify Rust.</p></div>
         <div class="diagnostic-panel"><p id="runtime-status" role="status" aria-live="polite">Not checked</p><button id="runtime-check" type="button">Check native runtime</button><p id="runtime-detail" class="detail"></p></div>
+      </section>
+      <section class="settings-row" aria-labelledby="ipc-heading">
+        <div><h2 id="ipc-heading">IPC boundary checks</h2><p>Exercises valid Rust command validation alongside denied unexpected payloads and unauthorized commands.</p></div>
+        <div class="diagnostic-panel"><p id="ipc-status" role="status" aria-live="polite">Not checked</p><button id="ipc-deny-check" type="button">Verify denied IPC attempts</button><p id="ipc-detail" class="detail"></p></div>
       </section>
       <section class="settings-row" aria-labelledby="jira-heading">
         <div><h2 id="jira-heading">Jira connection</h2><p>Setup, issues, worklogs and reporting will be added through the implementation roadmap.</p></div>
         <div class="plain-panel"><strong>Not implemented</strong><p>No account is connected. This starter does not request or store credentials.</p></div>
       </section>
-      <section class="next-step" aria-labelledby="next-heading"><h2 id="next-heading">Next development step</h2><p><span class="mono">JWD-001</span> — Verify the Windows toolchain and lock the native workspace.</p><p class="detail">See the repository README and task skill for commands and acceptance checks.</p></section>
+      <section class="next-step" aria-labelledby="next-heading"><h2 id="next-heading">Next development step</h2><p><span class="mono">JWD-002</span> — Exercise the real Rust command boundary on Windows.</p><p class="detail">See the repository README and task skill for commands and acceptance checks.</p></section>
     </main>
   </div>`;
 
 const button = document.querySelector<HTMLButtonElement>("#runtime-check");
 const status = document.querySelector<HTMLParagraphElement>("#runtime-status");
 const detail = document.querySelector<HTMLParagraphElement>("#runtime-detail");
-if (!button || !status || !detail) throw new Error("Diagnostic controls are missing.");
+const ipcButton = document.querySelector<HTMLButtonElement>("#ipc-deny-check");
+const ipcStatus = document.querySelector<HTMLParagraphElement>("#ipc-status");
+const ipcDetail = document.querySelector<HTMLParagraphElement>("#ipc-detail");
+if (!button || !status || !detail || !ipcButton || !ipcStatus || !ipcDetail) {
+  throw new Error("Diagnostic controls are missing.");
+}
 
 if (!hasNativeRuntime()) {
   status.textContent = "Browser preview";
   detail.textContent = "Native runtime verification is unavailable here.";
+  ipcStatus.textContent = "Browser preview";
+  ipcDetail.textContent = "Native IPC boundary checks require the Windows desktop build.";
 }
 
 button.addEventListener("click", async () => {
@@ -58,5 +69,21 @@ button.addEventListener("click", async () => {
     detail.textContent = error instanceof Error ? error.message : "The native runtime check failed.";
   } finally {
     button.disabled = false;
+  }
+});
+
+ipcButton.addEventListener("click", async () => {
+  ipcButton.disabled = true;
+  ipcStatus.textContent = "Checking IPC boundaries…";
+  ipcDetail.textContent = "";
+  try {
+    const result = await verifyDeniedIpcBoundaries();
+    ipcStatus.textContent = "IPC boundary denials verified";
+    ipcDetail.textContent = `Valid: ${result.validProbeId} | Invalid payload denied: ${result.unexpectedPayloadDenied} | Unauthorized command denied: ${result.unauthorizedCommandDenied}`;
+  } catch (error: unknown) {
+    ipcStatus.textContent = "IPC boundary check failed";
+    ipcDetail.textContent = error instanceof Error ? error.message : "Native IPC boundary check failed.";
+  } finally {
+    ipcButton.disabled = false;
   }
 });
