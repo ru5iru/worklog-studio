@@ -1398,7 +1398,7 @@
         "bun run check"
       ],
       "gate": "Owner accepts actual native runtime, credential/window behavior and backup feasibility. JWD-073 is a standalone authentication applicability check before public Jira release, not a prerequisite for offline or native product development.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: installed or unpacked Windows diagnostic executable"
     },
     {
