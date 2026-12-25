@@ -1333,7 +1333,7 @@
         "Run window/event contract tests and verify the child capability excludes credential mutations."
       ],
       "gate": "Owner reviews actual window behavior before the floating-timer design is finalized.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: developer window diagnostics"
     },
     {
