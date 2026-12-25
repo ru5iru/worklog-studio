@@ -4,7 +4,7 @@ Owner-approved environment: [ADR-0011](adr/0011-ci-build-and-local-runtime.md), 
 
 ## Host responsibilities
 
-The client can edit, run Bun/Python repository/secret/diagram/frontend checks and use the installed Rust formatter. A browser preview is presentation evidence only. `python tools/check_environment.py --native` correctly exits nonzero here because no MSVC exists. No system installation, automatic elevation or security-policy change is needed or attempted under this model.
+The validated client uses Python 3.13.14, Node 22.22.1 and Bun 1.4.4. Artifact retrieval requires Python 3.12+ for junction detection. The client can edit, run Bun/Python repository/secret/diagram/frontend checks and use the installed Rust formatter. A browser preview is presentation evidence only. `python tools/check_environment.py --native` correctly exits nonzero here because no MSVC exists. No system installation, automatic elevation or security-policy change is needed or attempted under this model.
 
 The CI build host must verify actual Rust/MSVC/Windows SDK compatibility, compile and execute the fixed temporary link probe, and run every native command below. Hosted image software changes independently; record actual job environment/tool output rather than assuming a directory proves readiness. Existing exact pins are Rust 1.100.1 with rustfmt/Clippy, Tauri 2.13.1, tauri-build 2.8.1, serde 1.0.230, Bun 1.4.4, Node 22.22.1 and Python 3.13.14. Cargo.lock is real Cargo output, with 379 packages at initial resolution, not hand-authored dependency data.
 
@@ -47,6 +47,12 @@ Automation may attach to that native WebView2 instance for the same button/respo
 
 ## Completion and future tasks
 
-JWD-001 remains IN_PROGRESS until its real CI/native runtime evidence exists. The final task candidate must pass local applicable checks, both exact-commit hosted workflows and the live integration guard before the authorized normal fast-forward/push. No missing client compiler is relabelled as installed. Future Rust changes use the same approved host/client surfaces and retain their own feature/native acceptance; JWD-120 separately owns advisory scanning, not this setup task.
+JWD-001 can be DONE only with real CI/native runtime evidence; its task record links the observed setup run and local result. The final task candidate must pass local applicable checks, both exact-commit hosted workflows and the live integration guard before the authorized normal fast-forward/push. No missing client compiler is relabelled as installed. Future Rust changes use the same approved host/client surfaces and retain their own feature/native acceptance; JWD-120 separately owns advisory scanning, not this setup task.
 
 The original local installation attempt executed no installer and changed no machine-wide component. Administrator access is unavailable; do not keep retrying it. No public release, signing identity, app credentials, repository administration or independent review is established here.
+
+## Local automation reference
+
+The setup walkthrough uses the official Apache-2.0 Playwright CLI 0.1.27 (Microsoft repository; npm registry metadata reviewed 2026-12-25) as a temporary test tool, with its exact upstream Playwright/core 1.67.0-alpha-2026-12-17 dependencies. It is not a product dependency, browser install or global installation. The CLI supports `attach --cdp=http://127.0.0.1:<port>`, snapshot, button activation and screenshot of the actual WebView2 target. Only the spawned test process receives the diagnostic arguments and isolated ignored profile; no system registry/environment setting is changed.
+
+Official references: [Playwright CLI](https://github.com/microsoft/playwright-cli) and [Microsoft WebView2 environment/debugging reference](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/webview2-idl). Tool availability and these references are not runtime acceptance; the task record must contain the actual result.

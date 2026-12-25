@@ -24,4 +24,4 @@ The artifact is executable development output, not independently signed publishe
 
 ## Verification and maintenance
 
-See [NATIVE_READINESS.md](../NATIVE_READINESS.md) and [JWD-001 evidence](../evidence/JWD-001.md). Initial implementation is pending real CI/runtime proof; acceptance is never supplied by this ADR itself. Update workflow guards, input/action provenance, artifact verifier/tests, G17 delivery source/render/catalog and task records in the same change. Future native tasks use the same build-host/client split and still exercise their real native surface.
+See [NATIVE_READINESS.md](../NATIVE_READINESS.md) and [JWD-001 evidence](../evidence/JWD-001.md). The task record links actual CI build and local native runtime proof; final candidate integration still requires its exact hosted checks and live guard. Acceptance is never supplied by this ADR itself. Update workflow guards, input/action provenance, artifact verifier/tests, G17 delivery source/render/catalog and task records in the same change. Future native tasks use the same build-host/client split and still exercise their real native surface.

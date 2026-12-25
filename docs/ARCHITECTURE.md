@@ -77,3 +77,7 @@ See [data model](DATA_MODEL.md), [provider API](PROVIDER_API.md), [IPC](INTERFAC
 ## Planned architecture views
 
 The overview above is a target sketch, not the complete design pack. [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) assigns context/container G01, components/packages G03, domain G04, trust flows G08 and runtime/delivery G17, with scenario/state/data views alongside them. JWD-111 reviews cross-view consistency before product modeling. Runtime/schema/interface changes update the diagrams in the same task; JWD-112 reconciles the implemented Windows views before the release candidate. Actual native evidence remains separate.
+
+## Native development environment
+
+Owner-approved [ADR-0011](adr/0011-ci-build-and-local-runtime.md) separates the Windows CI build host from this standard-user editing/runtime-test client, which has no MSVC/SDK. Both exact-candidate workflows and local execution of the verified private native artifact remain required per [NATIVE_READINESS.md](NATIVE_READINESS.md). This engineering arrangement does not add a hosted application service or alter the Rust/webview runtime boundary. Actual setup evidence lives in [JWD-001](evidence/JWD-001.md).

@@ -1132,7 +1132,7 @@
         "bun run desktop:build"
       ],
       "gate": "Owner approved the CI-build/local-runtime environment and private artifact transfer in ADR-0011 on 2026-12-25. Native readiness still blocks product work until actual CI build/test and local artifact runtime evidence exist; system installation still requires separate authorization and administrator access.",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "surface": "Windows CI PowerShell: locked bun run desktop:build -> verified private artifact -> native startup diagnostic on the standard-user Windows client"
     },
     {

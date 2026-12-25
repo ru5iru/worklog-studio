@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "purpose": "private-native-development",
+  "sourceCommit": "853c5a1316ceab87306b7ca2c5fc9545971867fc",
+  "workflowRunId": "51775084242",
+  "target": "x86_64-pc-windows-msvc",
+  "executable": {
+    "file": "worklog-studio.exe",
+    "bytes": 8565760,
+    "sha256": "36369a17ae46fae35722160ec63b107592e8aa31c10e5466ee3ec75baae70175"
+  },
+  "inputs": {
+    "Cargo.lock": "77fc6a24f425436a08569bb17055ce4c60a6783022009ebf0ad615754643deb2",
+    "bun.lock": "1edf5666c0f3b4866975fcce9ca3bd43cc0fbcc6052d4dc45326df67365b99f3",
+    "rust-toolchain.toml": "7b16a1848c7f6d33fa6f19eb638f590069b46300c8e247c59802b858b4c48cf9"
+  }
+}

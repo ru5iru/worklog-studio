@@ -32,3 +32,7 @@ Read ADR-0004 through ADR-0006 and the current REQUIREMENTS_BRIEF/DECISIONS unde
 ## 2026-12-23 critique amendment
 
 Single-instance ownership is enforced by JWD-089 before storage/publication. Main close hides to tray. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel. JWD-073 is a public-release applicability check, not a native/offline readiness dependency.
+
+## 2026-12-25 development environment amendment
+
+The owner approved [ADR-0011](0011-ci-build-and-local-runtime.md): Windows CI supplies actual MSVC/SDK compilation and locked native checks, while the standard-user client verifies and runs the exact private development artifact for WebView2/IPC evidence. The client has Rust but no administrator access or local MSVC; that prerequisite check still fails honestly. [NATIVE_READINESS.md](../NATIVE_READINESS.md) defines the required host/client evidence and narrow one-day artifact exception. The original generation-machine observation above remains historical; no browser substitution, signing or public release is approved by this amendment.
