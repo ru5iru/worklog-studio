@@ -1365,7 +1365,7 @@
         "Record actual Windows behavior and mobile compatibility as verified or pending."
       ],
       "gate": "Owner accepts format/key/recovery trade-offs and dependency provenance before backup implementation.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Windows: developer backup proof with synthetic data"
     },
     {

@@ -70,4 +70,38 @@ mod tests {
             assert!(summary.confirmed_absent);
         }
     }
+
+    #[test]
+    fn windows_local_key_encrypted_backup_roundtrip_and_cleanup() {
+        let service = "worklog-studio.dev.jwd069.ci-backup";
+        let account = "synthetic-backup-key";
+        let path =
+            std::env::temp_dir().join(format!("wls-jwd069-win-{}.wlsbak", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let payload = br#"{"schemaVersion":1,"synthetic":"windows-backup-proof"}"#;
+
+        let enc = worklog_core::backup::encrypt_local_backup(
+            &WindowsCredentialStore,
+            service,
+            account,
+            &path,
+            payload,
+        );
+        assert!(enc.is_ok());
+
+        let dec = worklog_core::backup::decrypt_local_backup(
+            &WindowsCredentialStore,
+            service,
+            account,
+            &path,
+        );
+        assert_eq!(dec, Ok(payload.to_vec()));
+
+        let _ = std::fs::remove_file(&path);
+        let _ = worklog_core::credentials::CredentialStore::delete_secret(
+            &WindowsCredentialStore,
+            service,
+            account,
+        );
+    }
 }
