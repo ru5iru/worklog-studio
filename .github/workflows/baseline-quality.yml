@@ -44,5 +44,5 @@ jobs:
       - run: git diff --exit-code
 
 # This workflow does not prove native compilation or product acceptance.
-# JWD-001 must add automatic locked native checks after generating Cargo.lock.
+# ADR-0011: native-readiness.yml separately runs automatic locked native checks.
 # No secrets, environments, shared caches, artifacts or release/signing authority.

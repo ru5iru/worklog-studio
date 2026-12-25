@@ -22,7 +22,7 @@ State: `TODO -> IN_PROGRESS -> DONE` or `IN_PROGRESS -> BLOCKED`; a blocked task
 
 `bun run check` runs workflow-policy/negative tests, project/plan checks, Python tooling/integration-guard tests, IPC contract tests, TypeScript checks and production frontend build. It is intentionally a docs/frontend gate, not native acceptance.
 
-Native tasks additionally require `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `bun run desktop:build` and the task's real Windows surface exercise. JWD-001 generates the real Cargo.lock and enables the automatic native workflow gate. Native readiness remains BLOCKED until prerequisites/build evidence exist.
+Native tasks additionally require `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `bun run desktop:build` and the task's real Windows surface exercise. JWD-001 generates the real Cargo.lock and enables the automatic native workflow gate. Owner-approved [ADR-0011](adr/0011-ci-build-and-local-runtime.md) uses Windows CI as the MSVC build host and this standard-user PC as the runtime client. Run every native command on that host and exercise the verified exact-commit artifact locally per [NATIVE_READINESS.md](NATIVE_READINESS.md). Missing client MSVC remains a truthful local prerequisite failure. Both exact-candidate workflows and actual native runtime evidence are required; no browser substitute.
 
 Every phase ends with its specified scenario walk-through. Stubs/fixtures/constants standing in for behavior stay visibly labelled with removal owners. Update inaccurate design documents, README and AGENTS.md in the same task.
 

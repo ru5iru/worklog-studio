@@ -2,7 +2,7 @@ import copy
 import unittest
 from unittest.mock import patch
 
-from check_integration import approval_errors, ci_errors, local_errors
+from check_integration import approval_errors, ci_errors, local_errors, required_ci_errors, WORKFLOW, NATIVE_WORKFLOW
 from datetime import date
 
 
@@ -20,6 +20,19 @@ class IntegrationEvidenceTests(unittest.TestCase):
 
     def test_accept_exact_successful_evidence(self):
         self.assertEqual(ci_errors(self.payload(), CANDIDATE), [])
+
+    def test_require_both_exact_successful_workflows(self):
+        native = self.payload()
+        native['workflow_runs'][0]['path'] = NATIVE_WORKFLOW
+        evidence = {WORKFLOW: self.payload(), NATIVE_WORKFLOW: native}
+        self.assertEqual(required_ci_errors(evidence, CANDIDATE), [])
+        for conclusion in ('skipped', 'failure', 'cancelled', None):
+            with self.subTest(conclusion=conclusion):
+                changed = copy.deepcopy(evidence)
+                changed[NATIVE_WORKFLOW]['workflow_runs'][0]['conclusion'] = conclusion
+                self.assertTrue(required_ci_errors(changed, CANDIDATE))
+        self.assertTrue(required_ci_errors({WORKFLOW: self.payload()}, CANDIDATE))
+        self.assertTrue(required_ci_errors({WORKFLOW: self.payload(), NATIVE_WORKFLOW: self.payload()}, CANDIDATE))
 
     def test_deny_different_commit_repository_workflow_or_event(self):
         for key, value in [('head_sha', BASE), ('head_repository', {'full_name': 'synthetic/fork'}),

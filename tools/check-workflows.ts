@@ -7,7 +7,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(readFileSync(resolve(root, "tools/ci-actions.json"), "utf8"));
 const profiles: Record<string, { job: string; events: string[]; timeout: number }> = {
   "baseline-quality.yml": { job: "docs-and-frontend", events: ["push", "pull_request", "workflow_dispatch"], timeout: 20 },
-  "native-readiness.yml": { job: "windows-native-readiness", events: ["workflow_dispatch"], timeout: 45 },
+  "native-readiness.yml": { job: "windows-native-readiness", events: ["push", "pull_request", "workflow_dispatch"], timeout: 45 },
 };
 const inputs: Record<string, Record<string, unknown>> = {
   "actions/checkout": { "persist-credentials": false, "fetch-depth": 1 },
@@ -15,6 +15,11 @@ const inputs: Record<string, Record<string, unknown>> = {
   "actions/setup-node": { "node-version": "22.22.1", "check-latest": false, "package-manager-cache": false },
   "oven-sh/setup-bun": { "bun-version": "1.4.4", "no-cache": true },
   "dtolnay/rust-toolchain": { toolchain: "1.100.1", components: "rustfmt, clippy" },
+  "actions/upload-artifact": {
+    name: "worklog-studio-native", path: "target/readiness-artifact/*",
+    "if-no-files-found": "error", "retention-days": 1, "compression-level": 0,
+    "include-hidden-files": false, overwrite: false, archive: true,
+  },
 };
 
 function object(value: unknown): value is Record<string, any> {
@@ -47,9 +52,7 @@ export function checkWorkflow(name: string, document: unknown): string[] {
   require(typeof document.name === "string" && document.name.length > 0, "Workflow name required");
   require(object(document.on) && sameKeys(document.on, profile.events) &&
     Object.values(document.on).every(value => value === null), "Only reviewed unprivileged events, without filters/inputs, are allowed");
-  const expectedGroup = name === "baseline-quality.yml"
-    ? "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}"
-    : "${{ github.workflow }}-${{ github.ref }}";
+  const expectedGroup = "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}";
   require(sameObject(document.concurrency, { group: expectedGroup, "cancel-in-progress": true }), "Bound workflow concurrency");
   require(object(document.defaults) && sameKeys(document.defaults, ["run"]) &&
     sameObject(document.defaults.run, { shell: "pwsh" }), "Explicit PowerShell defaults required");
@@ -82,8 +85,22 @@ export function checkWorkflow(name: string, document: unknown): string[] {
   require(job.steps[0]?.uses === `actions/checkout@${manifest.actions["actions/checkout"].sha}`, "Checkout must be first");
   const expectedActions = name === "baseline-quality.yml"
     ? ["actions/checkout", "actions/setup-python", "actions/setup-node", "oven-sh/setup-bun"]
-    : ["actions/checkout", "actions/setup-node", "oven-sh/setup-bun", "dtolnay/rust-toolchain"];
+    : ["actions/checkout", "actions/setup-python", "actions/setup-node", "oven-sh/setup-bun", "dtolnay/rust-toolchain", "actions/upload-artifact"];
   require([...seen].sort().join() === expectedActions.sort().join(), "Reviewed setup actions required");
+  if (name === "native-readiness.yml") {
+    const requiredRuns = [
+      "bun install --frozen-lockfile --ignore-scripts",
+      "python tools/check_environment.py --native", "cargo fmt --all -- --check",
+      "cargo test --workspace --locked",
+      "cargo clippy --workspace --all-targets --locked -- -D warnings",
+      "bun run desktop:build", "git diff --exit-code -- Cargo.lock bun.lock",
+      "python tools/package_native.py",
+    ];
+    require(job.steps.filter((step: any) => "run" in step).map((step: any) => step.run).join("\n") === requiredRuns.join("\n"),
+      "Every native gate must run exactly once in reviewed order");
+    require(job.steps.at(-1)?.uses === `actions/upload-artifact@${manifest.actions["actions/upload-artifact"].sha}`,
+      "Upload only after native checks and bounded packaging");
+  }
   return errors;
 }
 

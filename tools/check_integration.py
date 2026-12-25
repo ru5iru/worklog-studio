@@ -13,6 +13,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'ru5iru/worklog-studio'
 WORKFLOW = '.github/workflows/baseline-quality.yml'
+NATIVE_WORKFLOW = '.github/workflows/native-readiness.yml'
+REQUIRED_WORKFLOWS = (WORKFLOW, NATIVE_WORKFLOW)
 SHA = re.compile(r'[a-f0-9]{40}')
 
 
@@ -53,7 +55,7 @@ def local_errors(candidate, base, task):
     return errors
 
 
-def ci_errors(payload, candidate):
+def ci_errors(payload, candidate, workflow=WORKFLOW):
     if not isinstance(payload, dict) or not isinstance(payload.get('workflow_runs'), list):
         return ['Invalid workflow evidence.']
     runs = payload['workflow_runs']
@@ -66,13 +68,20 @@ def ci_errors(payload, candidate):
         return ['Workflow evidence is incomplete or exceeds its bound.']
     matching = [run for run in runs if run.get('head_sha') == candidate and
                 run.get('head_repository', {}).get('full_name') == REPOSITORY and
-                run.get('path', '').split('@')[0] == WORKFLOW and run.get('event') == 'push']
+                run.get('path', '').split('@')[0] == workflow and run.get('event') == 'push']
     if not matching:
         return ['No push workflow evidence for this exact candidate/repository/path.']
     latest = max(matching, key=lambda run: (run.get('id', 0), run.get('run_attempt', 0)))
     if latest.get('status') != 'completed' or latest.get('conclusion') != 'success':
-        return ['Latest exact-candidate baseline workflow is not completed successfully.']
+        return ['Latest exact-candidate workflow is not completed successfully.']
     return []
+
+
+def required_ci_errors(evidence, candidate):
+    errors = []
+    for workflow in REQUIRED_WORKFLOWS:
+        errors.extend(workflow + ': ' + message for message in ci_errors(evidence.get(workflow), candidate, workflow))
+    return errors
 
 
 def approval_errors(policy, today=None):
@@ -127,8 +136,10 @@ def github_errors(candidate, base):
         return ['Collaborator/access scope changed; review the integration alternative.']
     if read('/actions/secrets').get('total_count') != 0 or read('/environments').get('total_count') != 0:
         return ['Secrets/environments scope changed; review signing/release isolation before integration.']
-    path = '/actions/workflows/baseline-quality.yml/runs?' + urlencode({'head_sha': candidate, 'per_page': 100})
-    return ci_errors(read(path), candidate)
+    query = urlencode({'head_sha': candidate, 'per_page': 100})
+    evidence = {workflow: read('/actions/workflows/' + workflow.rsplit('/', 1)[-1] + '/runs?' + query)
+                for workflow in REQUIRED_WORKFLOWS}
+    return required_ci_errors(evidence, candidate)
 
 
 def main():

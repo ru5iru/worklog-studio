@@ -20,7 +20,7 @@ Read README.md, docs/PROJECT_SPECIFICATION.md, docs/ARCHITECTURE.md, docs/DECISI
 For adopted projects, preserve existing conventions, accepted branch, task IDs, records and baseline failures. Do not treat SUPERSEDED tasks as eligible or satisfied prerequisites. Use the configured brownfield validator mode if adopted. Compare verification with recorded pre-existing failures; do not mark new failures PASS.
 
 ## Project commands and gates
-bun run check; python tools/check_repository.py . --brownfield; cargo fmt --all -- --check; cargo test --workspace --locked; cargo clippy --workspace --all-targets --locked -- -D warnings; bun run desktop:build. Native checks are mandatory for native acceptance; missing Rust/MSVC/Cargo.lock means NOT RUN/BLOCKED, never PASS. JWD-001 owns native readiness.
+bun run check; python tools/check_repository.py . --brownfield; cargo fmt --all -- --check; cargo test --workspace --locked; cargo clippy --workspace --all-targets --locked -- -D warnings; bun run desktop:build. Native checks are mandatory for native acceptance; missing Rust/MSVC/Cargo.lock means NOT RUN/BLOCKED on that host, never PASS. Under owner-approved ADR-0011, the Windows CI build host runs all native checks and this standard-user client exercises the verified exact-commit native artifact. Require both exact-candidate CI workflows plus actual local native surface evidence; a browser preview is insufficient. Read docs/NATIVE_READINESS.md. JWD-001 owns native readiness.
 
 ## Enforced desktop boundaries
 

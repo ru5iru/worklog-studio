@@ -70,7 +70,7 @@ JWD-118/119/120 select and verify maintained free secret/source/dependency tooli
 
 ## JWD-117 CI action inventory
 
-The five free MIT-licensed CI actions are recorded at exact official commits with source/license URLs and metadata hashes in [tools/ci-actions.json](../tools/ci-actions.json). They are engineering executors, not bundled app dependencies. Metadata/license inspection and pinned source are provenance evidence, not a complete audit of their downloaded runtimes or transitive dependencies. Bun 1.4.4 already supplies the YAML parser; this task adds no package/global tool and does not change bun.lock or product dependencies. See [engineering security](ENGINEERING_SECURITY.md) for reviewed versions, caching/token restrictions and actual compatibility evidence.
+The six free MIT-licensed CI actions are recorded at exact official commits with source/license URLs and metadata hashes in [tools/ci-actions.json](../tools/ci-actions.json). They are engineering executors, not bundled app dependencies. Metadata/license inspection and pinned source are provenance evidence, not a complete audit of their downloaded runtimes or transitive dependencies. Bun 1.4.4 already supplies the YAML parser; this task adds no package/global tool and does not change bun.lock or product dependencies. See [engineering security](ENGINEERING_SECURITY.md) for reviewed versions, caching/token restrictions and actual compatibility evidence.
 
 ## JWD-118 secret detection tool
 
@@ -79,3 +79,7 @@ Gitleaks `v8.30.1` (MIT license, tag commit `83d9cd684c87d95d656c1458ef04895a7f1
 ## JWD-093 local diagram rendering tools
 
 PlantUML MIT `1.2026.10` (MIT license, tag `v1.2026.10`, commit `a00eddaf700c0681a642ddd11c4f95e0ade8cdc9`, pure-Java Smetana layout) and Mermaid `13.0.0` (MIT license, official npm tarball `mermaid-13.0.0.tgz` / `dist/mermaid.min.js`, rendered locally via system Edge/Chrome headless with `securityLevel: 'strict'`) are pinned by SHA-256 in [tools/diagram-renderers.json](../tools/diagram-renderers.json) and invoked via [tools/check_diagrams.py](../tools/check_diagrams.py). Both are cached outside Git, run locally with zero data sharing/uploads, are not bundled into the desktop application, and do not modify `bun.lock` or product dependencies. See [docs/diagrams/README.md](diagrams/README.md).
+
+## JWD-001 native setup additions
+
+Rust 1.100.1 is installed on the editing client; Cargo generated the 379-package workspace lock. Native compilation/runtime results are separately recorded in [JWD-001](evidence/JWD-001.md); full advisory/license inventory remains JWD-120/JWD-047. The official MIT-licensed actions/upload-artifact v7.0.2 action (commit cf430e030ddbb5b0abf93d22962f4752f3646cd9, Node 24) was reviewed at its exact source/license/metadata on 2026-12-25 and added to the action inventory. Its metadata SHA-256 is c5979822866a72362e609844b6ebe77d4b7e759af68cc1c2c425dcf51481fab4. It transfers only the bounded one-day private development artifact under ADR-0011, with no release/signing consumer or product dependency addition.

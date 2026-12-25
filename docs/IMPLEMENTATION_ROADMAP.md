@@ -531,15 +531,15 @@ Verification:
 - Release / kind: MVP / setup
 - Dependencies: None
 - Requirements: NFR-002, NFR-007
-- Surface: PowerShell: bun run desktop:build
-- Deliverable: A real Cargo.lock, verified MSVC/WebView2 prerequisites, exact compatible versions and active locked native CI.
-- Gate: Native readiness blocks product work. Owner authorizes any machine-wide prerequisite installation separately; do not install system tools silently.
+- Surface: Windows CI PowerShell: locked bun run desktop:build -> verified private artifact -> native startup diagnostic on the standard-user Windows client
+- Deliverable: A real Cargo.lock, verified MSVC Windows CI build host, actual runtime verification on the standard-user Windows client, and automatic locked native CI under owner-approved ADR-0011.
+- Gate: Owner approved the CI-build/local-runtime environment and private artifact transfer in ADR-0011 on 2026-12-25. Native readiness still blocks product work until actual CI build/test and local artifact runtime evidence exist; system installation still requires separate authorization and administrator access.
 
 Acceptance:
 
-- Rust 1.100.1 with rustfmt/clippy, MSVC C++ tools and WebView2 are verified, not inferred from a folder.
-- Generate and review Cargo.lock using Cargo; a clean locked build and workspace tests pass.
-- Move native compilation from manual readiness workflow into automatic required Windows quality checks; no skipped job is counted as native PASS.
+- Rust 1.100.1 with rustfmt/clippy and MSVC C++/SDK compile-link-run are verified on the Windows CI build host; WebView2 and native bootstrap IPC are exercised on the client using the exact CI-built artifact. Missing client MSVC remains explicitly unavailable, never PASS.
+- Generate and review Cargo.lock using Cargo; clean locked CI builds and workspace tests pass, with commit/run/artifact digest and executable identity verified before local runtime testing.
+- Automatic Windows quality checks run for every push and pull request; both baseline and native workflows must succeed for the exact candidate. Private one-day development artifacts are bounded, with no skipped job counted as native PASS or release/signing claim.
 
 Verification:
 

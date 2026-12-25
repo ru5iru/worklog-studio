@@ -46,7 +46,7 @@ python tools/check_environment.py --native
 
 The initial pre-rename comparison instead uses docs/history/2026-12-23-initial-TASKS.json with --allow-project-rename. History validation is structural, not proof of actual product correctness. `--previous-plan` is for planning-only revisions; omit it during task execution because legitimate task status progression is not a planning change.
 
-Rust/Cargo/MSVC readiness and Cargo.lock were unavailable at the inspected baseline; native compilation is not claimed. JWD-001 must verify actual Windows prerequisites and native execution. Never hand-author a resolved Cargo.lock or infer WebView2 readiness from a directory.
+JWD-001 generated the real Cargo.lock. The owner approved [Windows CI builds and local native runtime verification](docs/NATIVE_READINESS.md) in [ADR-0011](docs/adr/0011-ci-build-and-local-runtime.md): this standard-user PC has Rust but no MSVC/SDK; both exact-commit CI workflows and the verified native artifact must pass their actual surfaces. See [task evidence](docs/evidence/JWD-001.md) for current results. A browser preview or registered runtime alone proves neither native compilation nor usable WebView2.
 
 ~~~powershell
 bun run ui:dev

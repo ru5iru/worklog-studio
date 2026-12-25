@@ -1,12 +1,14 @@
-name: Manual native readiness - blocked until JWD-001
+name: Windows native build and tests
 
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -24,12 +26,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Require a real reviewed native lockfile
-        shell: pwsh
-        run: |
-          if (-not (Test-Path -LiteralPath Cargo.lock)) {
-            throw 'BLOCKED: JWD-001 must generate and review Cargo.lock with real Cargo before native CI can pass.'
-          }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13.14'
+          check-latest: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.22.1'
@@ -44,11 +44,24 @@ jobs:
           toolchain: '1.100.1'
           components: rustfmt, clippy
       - run: bun install --frozen-lockfile --ignore-scripts
+      - run: python tools/check_environment.py --native
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: bun run desktop:build
+      - run: git diff --exit-code -- Cargo.lock bun.lock
+      - run: python tools/package_native.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worklog-studio-native
+          path: target/readiness-artifact/*
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          include-hidden-files: false
+          overwrite: false
+          archive: true
 
-# Supplied configuration, not evidence of a hosted run. JWD-001 moves these
-# native checks into an automatic required Windows gate once they are verified.
-# This job has no signing/publishing identity, secrets or shared cache/artifacts.
+# ADR-0011: actual CI build host; this PC remains an editing/runtime-test client.
+# Private development artifact only, never an installer, signed release or cache.
+# No secrets, deployment environment or release/signing authority.

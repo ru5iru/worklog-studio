@@ -20,6 +20,19 @@ const cleanup = (directory: string) => {
 
 describe("CI trust boundary", () => {
   for (const name of names) test(`accept reviewed ${name}`, () => expect(checkText(name, texts[name])).toEqual([]));
+  test("native gate cannot become manual, skip a command or broaden artifact transfer", () => {
+    const fresh = () => Bun.YAML.parse(texts["native-readiness.yml"]) as any;
+    for (const mutate of [
+      (doc: any) => { delete doc.on.push; },
+      (doc: any) => { doc.jobs["windows-native-readiness"].steps = doc.jobs["windows-native-readiness"].steps.filter((s: any) => s.run !== "cargo test --workspace --locked"); },
+      (doc: any) => { doc.jobs["windows-native-readiness"].steps.at(-1).with.path = "**/*"; },
+      (doc: any) => { doc.jobs["windows-native-readiness"].steps.at(-1).with["retention-days"] = 90; },
+      (doc: any) => { doc.jobs["windows-native-readiness"].steps.at(-1).with["include-hidden-files"] = true; },
+    ]) {
+      const doc = fresh(); mutate(doc);
+      expect(checkWorkflow("native-readiness.yml", doc).length).toBeGreaterThan(0);
+    }
+  });
   test("deny privileged PR target event", () => deny(doc => { doc.on.pull_request_target = null; }));
   test("deny write and OIDC permission escalation", () => deny((_doc, job) => { job.permissions = { contents: "write", "id-token": "write" }; }));
   test("deny secrets inherited by a reusable job", () => deny(doc => { doc.jobs.privileged = { uses: "./release.yml", secrets: "inherit" }; }));

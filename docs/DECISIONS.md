@@ -115,3 +115,9 @@ The diagram revision had 114 TODO tasks (94 MVP, 20 later) across the unchanged 
 | D-073 | Continue using device-local application data/manual downloads; maintain later vulnerability/advisory/incident work separately after initial setup acceptance | Existing product scope retained; SSDLC adds no telemetry, automatic updater, paid service or cryptographic primitive analysis |
 
 At SSDLC planning time the tracker had 125 TODO tasks (105 MVP, 20 later), 74 requirements and the same eleven phase numbers. All 114 prior task IDs/statuses and 70 requirement objects remain; NFR-017 through NFR-020 are additive. [SSDLC_PLAN.md](SSDLC_PLAN.md) records placement/ongoing responsibilities, and the exact pre-SSDLC tracker is [archived](history/2026-12-24-pre-ssdlc-TASKS.json). That planning revision was stacked on diagram commit 2040a62; the owner subsequently integrated both revisions into main at c66c6c4 before starting JWD-115. Current task execution state is in TASKS.json and task evidence.
+
+## 2026-12-25 - Native development host decision
+
+| ID | Decision | Status / source |
+| --- | --- | --- |
+| D-074 | Use GitHub Windows CI for actual MSVC build/tests, then verify and run its exact private starter artifact on the standard-user client; require both exact-candidate workflows | Explicitly approved by owner; [ADR-0011](adr/0011-ci-build-and-local-runtime.md). No administrator access; no compiler PASS claimed locally. One-day bounded artifact exception, no release/signing/settings change; existing integration approval dates unchanged. |

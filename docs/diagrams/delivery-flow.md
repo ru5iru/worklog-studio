@@ -1,24 +1,19 @@
-# G17 — Build, Verification, and Delivery Artifact Flow (`DIAG-G17`)
+# G17 - Build, verification, and delivery artifact flow (`DIAG-G17`)
 
-- **Status:** `proposed` (authored by JWD-110; explicitly separates observed starter capabilities from proposed future native/installer release gates).
-- **Owner task:** `JWD-110` | **First consumers:** `JWD-004`, `JWD-047`, `JWD-049`, `JWD-122`, `JWD-050`, `JWD-051`
-- **Requirements:** `NFR-002`, `NFR-007`, `NFR-011`, `NFR-016`, `NFR-018`, `NFR-019`, `NFR-020`
-- **ADRs:** [ADR-0003](../adr/0003-windows-first-and-verification.md), [ADR-0009](../adr/0009-free-integration-gate.md), [ADR-0010](../adr/0010-vulnerability-management-policy.md)
+- **Status:** reviewed target design (JWD-111); JWD-001 updates the approved development path under ADR-0011. Actual run/runtime evidence is separate; the whole release pipeline is not implementation-verified.
+- **Owner task:** JWD-110 | **Consumers:** JWD-001, JWD-004, JWD-047, JWD-049, JWD-122, JWD-050, JWD-051
+- **Requirements:** NFR-002, NFR-007, NFR-011, NFR-016, NFR-018, NFR-019, NFR-020
+- **ADRs:** [ADR-0003](../adr/0003-windows-first-and-verification.md), [ADR-0009](../adr/0009-free-integration-gate.md), [ADR-0010](../adr/0010-vulnerability-management-policy.md), [ADR-0011](../adr/0011-ci-build-and-local-runtime.md)
 
-## Diagram
+Editable source: [g17-delivery-flow.mmd](g17-delivery-flow.mmd). Rendered SVG: [g17-delivery-flow.svg](g17-delivery-flow.svg).
 
-- Editable source: [g17-delivery-flow.mmd](g17-delivery-flow.mmd)
-- Rendered SVG: [g17-delivery-flow.svg](g17-delivery-flow.svg)
+![G17 build, verification and delivery artifact flow](g17-delivery-flow.svg)
 
-![G17 Build, Verification and Delivery Artifact Flow](g17-delivery-flow.svg)
+## Text alternative
 
-## Text alternative: observed starter vs. proposed release pipeline
-
-1. **Observed current starter (active today):** Checked-in `bun.lock` (`Cargo.lock` still pending `JWD-001`), read-only hosted CI & local `bun run check` (workflow guard, Gitleaks secret detection, diagram freshness, repo checks, tooling/IPC tests, strict TypeScript/Vite build), and starter `bun run desktop:build` with `--no-bundle` (bundling explicitly disabled; **no installer artifact exists yet**).
-2. **Proposed future native & release pipeline (not yet implemented):**
-   - `JWD-001`: generates real `Cargo.lock` and activates locked native CI (`cargo fmt`, `cargo clippy`, `cargo test`).
-   - `JWD-047` / `JWD-119` / `JWD-120` / `JWD-121`: SAST, locked dependency audits, native abuse corpus, and full license/capability review.
-   - `JWD-049`: enables Windows NSIS installer packaging behind a separate owner signing/trust gate.
-   - `JWD-122`: generates machine-readable SBOM and provenance manifest bound to the exact final installer bytes (regenerated after any rebuild or signing).
-   - `JWD-050` / `JWD-051` / `JWD-123` / `JWD-125`: clean-Windows install, upgrade, uninstall, and recovery acceptance plus disclosure/support policy and incident rehearsal.
-   - **Owner publication gate:** Manual download distribution only (no automatic updater or telemetry); every external signing or publication step requires explicit owner authorization.
+1. Exact Git source includes Bun and real Cargo-generated locks. The baseline CI and applicable local checks cover workflow/secrets/diagram/repository/tooling/IPC/TypeScript/frontend checks.
+2. The approved Windows CI build host verifies an actual MSVC/SDK compile-link-run probe and runs format, locked tests/Clippy and the locked unbundled desktop build. It uploads only the private development EXE plus exact source/run/input/executable digests, retained for one day. There is no release/signing consumer.
+3. The client verifies authenticated exact-run identity, ZIP and EXE digests, bounded flat files and lock/toolchain bindings before actual native WebView2 rendering and Rust bootstrap IPC. This standard-user PC still has no MSVC. A browser preview cannot satisfy the native surface.
+4. Integration requires both exact-candidate push workflows, native evidence, current owner authorization and the live integration guard. Configuration and this reviewed diagram do not supply execution evidence; see [JWD-001](../evidence/JWD-001.md) and [native workflow](../NATIVE_READINESS.md).
+5. Product phases and JWD-047/119/120/121 supply feature/security/advisory/license/abuse evidence. JWD-049 separately enables an installer and owner-selected signing/trust gate. No installer exists from `--no-bundle`.
+6. JWD-122 binds SBOM/provenance to final installer bytes after any rebuild/sign. JWD-050/051/123/125 supply actual clean-Windows install/upgrade/recovery, support/disclosure and incident evidence. Owner authorization precedes manual publication; no auto-updater is added.
