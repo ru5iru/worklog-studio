@@ -1,0 +1,31 @@
+@startuml g14-act-aggregation-csv
+!pragma layout smetana
+skinparam shadowing false
+
+title G14 Activity — Report Scopes, Trusted-Identity Deduplication & User-Directed CSV (Proposed Target)\nReceipts Add Zero Minutes; Unknown Amounts Stay Separate; Formula-Safe Native CSV
+
+start
+:Select report scope\n(SelectedPeriod: Grid/Metrics/CSV share TZ range;\nHeatmapWindow: independent range;\nProviderWideEstimate: Jira-wide label);
+
+:Load durable local_worklogs & active pending_changes\nfrom SQLite (excluding minimal receipts from totals);
+
+if (Requested Jira RAM coverage complete?) then (yes)
+  :Merge verified-user RAM history with local overlays once\nby trusted (connection_id, remote_worklog_id);
+  :Show Needs checking / unknown amounts separately\n(never double-count or hide uncertainty);
+  :Render combined totals + last_refresh_utc;
+else (no / offline / incomplete)
+  :Display exact label:\n"Local entries only; Jira history unavailable";
+  :Render durable local-only & pending totals only;
+endif
+
+if (User triggers explicit CSV export?) then (yes)
+  :Open purpose-bound native Save dialog;
+  :Neutralize CSV formula-leading cells (=,+,-,@);
+  if (Complete combined coverage?) then (yes)
+    :Write user-directed CSV with explicit scope\n(may intentionally include fetched history);
+  else (local-only fallback)
+    :Write clearly labelled local-only CSV\n(scope field + local-only filename/banner);
+  endif
+endif
+stop
+@enduml

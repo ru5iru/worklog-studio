@@ -719,7 +719,7 @@
       "kind": "design",
       "title": "Read-coverage state, aggregation activity, and reporting sequences",
       "ownerTask": "JWD-107",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/reporting-sequences.md"
@@ -753,7 +753,20 @@
         "JWD-036",
         "JWD-037"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g14-seq-reads-coverage.puml",
+          "svg": "docs/diagrams/g14-seq-reads-coverage.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "14b5f91d62917e7deb2480c33a9473d47506dc67fe4a2e59ba03cb345ddc3366"
+        },
+        {
+          "source": "docs/diagrams/g14-act-aggregation-csv.puml",
+          "svg": "docs/diagrams/g14-act-aggregation-csv.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "1c327dd985b8839974c893e337234b5cd6192a8fd71e54e376920b168a0c4e14"
+        }
+      ]
     },
     {
       "id": "DIAG-G15",

@@ -1,0 +1,33 @@
+@startuml g14-seq-reads-coverage
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G14 Sequence — On-Demand Bounded Reads, Pagination & Generation Invalidation (Proposed Target)\nTriggered Only on Report Open, Manual Refresh, or Affected Publication; Zero Background/Tray Polling
+
+actor User
+participant "React UI\n(Summary / Issues)" as UI
+participant "Rust Read &\nReport Service" as Svc
+participant "Jira HTTPS\nAdapter" as Jira
+participant "Session RAM\n(History & Coverage)" as RAM
+
+User -> UI : Open Report, Manual Refresh, or Affected Confirmation
+UI -> Svc : load_report_range(scope, range, conn_gen)
+Svc -> Jira : Paginated reads (1 month at a time;\nmax 4 concurrent; max 3 read retries;\nassigned membership separate from issue entities)
+
+alt All pages succeed & cursors valid
+  Jira --> Svc : Complete page set
+  Svc -> RAM : Check conn_gen == current generation
+  alt generation still current
+    RAM -> RAM : Store bounded RAM snapshots +\nset complete=true + last_refresh_utc\n(NEVER insert into SQLite or backups)
+    Svc --> UI : Complete combined report DTO + last_refresh
+  else generation stale (lock / disconnect / erase occurred)
+    RAM --> Svc : Discard late result (zero repopulation)
+    Svc --> UI : Ignore stale worker
+  end
+else Any page fails, cursor invalid/repeated, or user cancels
+  Jira --> Svc : Err(INCOMPLETE_COLLECTION / CANCELLED)
+  Svc -> RAM : Mark coverage incomplete (never silently truncate)
+  Svc --> UI : Fallback: "Local entries only; Jira history unavailable"
+end
+@enduml
