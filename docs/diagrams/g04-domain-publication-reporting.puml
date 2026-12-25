@@ -1,0 +1,117 @@
+@startuml g04-domain-publication-reporting
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+
+title G04 UML Domain Model — Publication, Minimal Receipts & RAM-Only Reporting (Proposed Target)\nTagged Rust Variants; Full Active Payload vs Minimal Confirmed Receipt; No Permanent Published Ledger
+
+package "Durable Active Payloads (Purged on Confirmation)" {
+  enum PendingChangeKind <<enum>> {
+    Create
+    Update
+    Delete
+    Split
+  }
+
+  class PendingChange <<entity>> {
+    +change_id: ChangeId
+    +entry_revision: EntryRevision
+    +kind: PendingChangeKind
+    +split_group_id: Option<SplitGroupId>
+    +approval: Option<ConfirmationBinding>
+  }
+
+  class ConfirmationBinding <<value>> {
+    +attempt_id: AttemptId
+    +bound_revision: EntryRevision
+    +connection_id: ConnectionId
+    +target_summary_hash: String
+  }
+
+  enum OperationState <<enum>> {
+    Prepared
+    Sending
+    Confirmed
+    Rejected
+    Unknown
+  }
+
+  class PublicationOperation <<entity>> {
+    +operation_id: OperationId
+    +attempt_id: AttemptId
+    +state: OperationState
+    +original_local_id: LocalEntryId
+  }
+
+  class OperationStep <<entity>> {
+    +step_index: u8
+    +remote_worklog_id: Option<RemoteWorklogId>
+    +preserves_original_id: bool
+  }
+
+  class ConflictRecord <<entity>> {
+    +conflict_id: ConflictId
+    +base_version: String
+    +remote_version: String
+  }
+}
+
+package "Durable Minimal Identity (Survives Full-Row Cleanup)" {
+  class PublicationReceipt <<entity>> {
+    +operation_id: OperationId
+    +original_local_id: LocalEntryId
+    +connection_id: ConnectionId
+    +remote_worklog_id: RemoteWorklogId
+    +outcome: ConfirmedOutcome
+    +confirmed_at: UtcTimestamp
+  }
+
+  class ExternalAssociation <<entity>> {
+    +connection_id: ConnectionId
+    +remote_worklog_id: RemoteWorklogId
+    +local_project_id: Option<ProjectId>
+    +local_task_id: Option<TaskId>
+  }
+}
+
+package "Session Memory Only (Excluded from SQLite & Automatic Backups)" {
+  class RemoteWorklogSnapshot <<transient>> {
+    +connection_id: ConnectionId
+    +remote_worklog_id: RemoteWorklogId
+    +author_id: String
+    +duration_secs: u32
+  }
+
+  class RangeCoverage <<value>> {
+    +generation: ConnectionGeneration
+    +complete: bool
+    +last_refresh: Option<UtcTimestamp>
+    +fallback_label: String
+  }
+
+  enum ReportScope <<enum>> {
+    SelectedPeriod
+    HeatmapWindow
+    ProviderWideEstimate
+  }
+}
+
+PendingChange "1" --> "1" PendingChangeKind
+PendingChange "1" *-- "0..1" ConfirmationBinding
+PendingChange "1" -- "0..*" PublicationOperation : attempts
+PublicationOperation "1" --> "1" OperationState
+PublicationOperation "1" *-- "1..*" OperationStep : ordered steps
+PendingChange "1" -- "0..1" ConflictRecord : unresolved
+
+PublicationOperation "0..1" ..> "0..1" PublicationReceipt : commits & cleans up
+PublicationReceipt "0..1" ..> "0..*" ExternalAssociation : same remote identity
+RangeCoverage ..> ReportScope
+RangeCoverage "1" *-- "0..*" RemoteWorklogSnapshot : bounded RAM
+
+note bottom of PublicationReceipt
+  Minimal identity/outcome only: NO duration,
+  NO description, NO provider JSON, NEVER counted.
+  original_local_id is a retained value, not an FK.
+end note
+@enduml

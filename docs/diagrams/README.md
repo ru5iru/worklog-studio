@@ -2,7 +2,7 @@
 
 Date: 2026-12-24. Established by JWD-093 under [DIAGRAM_PLAN.md](../DIAGRAM_PLAN.md).
 
-**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). `DIAG-G01` ([context.md](context.md), [containers.md](containers.md)), `DIAG-G02` ([use-cases.md](use-cases.md)), and `DIAG-G03` ([components.md](components.md), [packages.md](packages.md)) are now **`proposed`** (awaiting `JWD-111` baseline review). Remaining Windows design groups (`DIAG-G04` through `DIAG-G17`) remain **`planned`** (`TODO`). No fake completed application views exist.
+**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). `DIAG-G01` through `DIAG-G04` are now **`proposed`** (awaiting `JWD-111` baseline review). Remaining Windows design groups (`DIAG-G05` through `DIAG-G17`) remain **`planned`** (`TODO`). No fake completed application views exist.
 
 ## Stable IDs and status lifecycle
 
@@ -59,7 +59,7 @@ python tools/check_diagrams.py --mode check --verify-syntax
 | `DIAG-G01` | G01 | JWD-094 | [context.md](context.md), [containers.md](containers.md) | `mermaid-c4` | `proposed` |
 | `DIAG-G02` | G02 | JWD-095 | [use-cases.md](use-cases.md) | `plantuml-uml` | `proposed` |
 | `DIAG-G03` | G03 | JWD-096 | [components.md](components.md), [packages.md](packages.md) | `plantuml-uml` | `proposed` |
-| `DIAG-G04` | G04 | JWD-097 | `domain.md` | `plantuml-uml` | `planned` |
+| `DIAG-G04` | G04 | JWD-097 | [domain.md](domain.md) | `plantuml-uml` | `proposed` |
 | `DIAG-G05` | G05 | JWD-098 | `conceptual-eer.md` | `plantuml-chen-eer` | `planned` |
 | `DIAG-G06` | G06 | JWD-099 | `logical-erd.md` | `mermaid-erd` | `planned` |
 | `DIAG-G07` | G07 | JWD-100 | `physical-erd.md` | `mermaid-erd` | `planned` |

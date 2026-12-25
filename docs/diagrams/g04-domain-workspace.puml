@@ -1,0 +1,91 @@
+@startuml g04-domain-workspace
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+
+title G04 UML Domain Model — Workspace, Connections, Timer & Value Objects (Proposed Target)\nRust Domain Concepts (Not SQLite Tables); One Destination Per Draft; Positive Checked Seconds
+
+class LocalProfile <<entity>> {
+  +profile_id: ProfileId
+  +display_name: String
+  +lock_enabled: bool
+}
+
+class LocalProject <<entity>> {
+  +project_id: ProjectId
+  +name: String
+  +archived: bool
+}
+
+class LocalTask <<entity>> {
+  +task_id: TaskId
+  +title: String
+  +archived: bool
+}
+
+class ProviderConnection <<entity>> {
+  +connection_id: ConnectionId
+  +provider_kind: ProviderKind
+  +resource_id: String
+  +verified_user_id: String
+  +generation: ConnectionGeneration
+  +credential_ref: CredentialRef
+}
+
+class LocalWorklogDraft <<entity>> {
+  +local_id: LocalEntryId
+  +revision: EntryRevision
+  +description: String
+  +lifecycle: DraftState
+}
+
+class DestinationBinding <<value>> {
+  +connection_id: ConnectionId
+  +remote_issue_key: String
+  +remote_worklog_id: Option<RemoteWorklogId>
+}
+
+class ZonedStartInstant <<value>> {
+  +utc_instant: UtcTimestamp
+  +iana_zone: IanaTimeZone
+}
+
+class CheckedDurationSecs <<value>> {
+  +seconds: NonZeroU32
+}
+
+class TimerSession <<entity>> {
+  +session_id: SessionId
+  +revision: TimerRevision
+  +state: TimerState
+  +started_at: UtcTimestamp
+}
+
+class PauseSegment <<value>> {
+  +paused_at: UtcTimestamp
+  +resumed_at: Option<UtcTimestamp>
+}
+
+class SleepGapDecision <<value>> {
+  +gap_start: UtcTimestamp
+  +gap_end: UtcTimestamp
+  +included: bool
+}
+
+LocalProfile "1" *-- "0..*" LocalProject : owns
+LocalProject "1" *-- "0..*" LocalTask : groups
+LocalProfile "1" *-- "0..*" ProviderConnection : isolates
+LocalProfile "1" *-- "0..*" LocalWorklogDraft : owns
+LocalProfile "1" *-- "0..1" TimerSession : single active
+
+LocalWorklogDraft "0..*" --> "0..1" LocalProject : optional
+LocalWorklogDraft "0..*" --> "0..1" LocalTask : optional
+LocalWorklogDraft "1" *-- "0..1" DestinationBinding : at most one
+LocalWorklogDraft "1" *-- "1" ZonedStartInstant
+LocalWorklogDraft "1" *-- "1" CheckedDurationSecs
+DestinationBinding "0..*" --> "1" ProviderConnection : scoped to
+
+TimerSession "1" *-- "0..*" PauseSegment
+TimerSession "1" *-- "0..*" SleepGapDecision
+@enduml

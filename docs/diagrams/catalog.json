@@ -209,7 +209,7 @@
       "kind": "design",
       "title": "UML domain class and value-object diagrams",
       "ownerTask": "JWD-097",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/domain.md"
@@ -220,6 +220,7 @@
         "FR-024",
         "FR-025",
         "FR-027",
+        "FR-028",
         "FR-029",
         "FR-037",
         "FR-038",
@@ -238,7 +239,20 @@
         "JWD-006",
         "JWD-012"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g04-domain-workspace.puml",
+          "svg": "docs/diagrams/g04-domain-workspace.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "b319d6d1327b46b2d838cbca043faaa547219d32832667acf2161715b0ea1453"
+        },
+        {
+          "source": "docs/diagrams/g04-domain-publication-reporting.puml",
+          "svg": "docs/diagrams/g04-domain-publication-reporting.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "996bc8cd5c5789ab60dca460e46793a9851505b7e33c614909a437af2cf33e49"
+        }
+      ]
     },
     {
       "id": "DIAG-G05",
