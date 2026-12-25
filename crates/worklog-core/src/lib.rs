@@ -6,6 +6,7 @@
 
 pub mod backup;
 pub mod credentials;
+pub mod domain;
 pub mod window_sync;
 
 /// Where the future authoritative application rules execute.

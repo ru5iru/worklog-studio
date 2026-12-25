@@ -1431,7 +1431,7 @@
         "Review the public type dependency graph and DATA_MODEL.md."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal"
     },
     {
