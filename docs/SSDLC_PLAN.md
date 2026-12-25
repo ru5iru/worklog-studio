@@ -83,3 +83,7 @@ The [policy](VULNERABILITY_MANAGEMENT.md), [finding template](templates/SECURITY
 ## JWD-118 secret detection execution
 
 JWD-124 is integrated on main at dd8ac6f. JWD-118 establishes [automated secret detection](SECRET_DETECTION.md) with pinned official Gitleaks v8.30.1 ([tools/secret-scanner.json](../tools/secret-scanner.json)), [.gitleaks.toml](../.gitleaks.toml), [tools/check_secrets.py](../tools/check_secrets.py), and [tools/test_secrets.py](../tools/test_secrets.py), wired into `bun run check` and hosted CI. The redacted repository and full-history baseline reported zero findings with zero suppressions, and ephemeral synthetic tests outside Git verify positive detection, redaction, benign pass, scoped suppression, and visible tool-error failures. No paid hosted feature, history rewrite, credential rotation, or native acceptance is claimed. Current evidence is recorded in [JWD-118 evidence](evidence/JWD-118.md).
+
+## JWD-116 threat modeling execution
+
+JWD-116 establishes [docs/THREAT_MODEL.md](THREAT_MODEL.md) from JWD-115 security requirements and the proposed G01–G17 views (particularly G08/G09/G17), documenting desktop threat-boundary limits, twelve prioritized threats/abuse cases (`TM-01`–`TM-12`) mapped to controls and verification tasks, synthetic abuse-case walkthroughs, explicit pre-implementation hold disposition for unverified native/release controls, and revisit triggers before `JWD-111` baseline review. See [JWD-116 evidence](evidence/JWD-116.md).

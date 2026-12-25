@@ -1164,7 +1164,7 @@
         "Run bun run check and the brownfield repository checker; record actual review findings and owner decisions."
       ],
       "gate": "Material design risks require approved mitigation or explicit valid risk disposition before JWD-111; no invented security approval or scope replacement.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Documentation: docs/THREAT_MODEL.md -> abuse-case review"
     },
     {

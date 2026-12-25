@@ -50,3 +50,7 @@ The [JWD-124 policy](VULNERABILITY_MANAGEMENT.md), [safe index](security/FINDING
 ## Secret detection execution
 
 JWD-118 establishes [automated secret detection](SECRET_DETECTION.md) using pinned MIT-licensed Gitleaks v8.30.1 ([tools/secret-scanner.json](../tools/secret-scanner.json)) with SHA-256 verification, zero data sharing, redacted history/working-tree scanning, and ephemeral synthetic verification outside Git. Suspected real exposures follow JWD-124 finding triage and require separate explicit owner authorization for credential rotation, history rewriting, or external communications.
+
+## Threat modeling execution
+
+JWD-116 establishes [docs/THREAT_MODEL.md](THREAT_MODEL.md) using G08–G17 and `SECURITY_REQUIREMENTS.md`, recording desktop boundary limits (same-OS-user/admin access, logical deletion, app-lock scope), twelve prioritized threats/abuse cases (`TM-01`–`TM-12`) mapped to controls and verification owners, synthetic walkthroughs, and revisit triggers ahead of `JWD-111` design acceptance.
