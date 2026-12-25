@@ -1,0 +1,23 @@
+@startuml g13-timer-states
+!pragma layout smetana
+skinparam shadowing false
+
+title G13 UML State Machine — Shared Rust Timer Session (Proposed Target)\nOne Revisioned Session Across Main, Floating & Tray; Local Save Resolves Once Without Publishing
+
+[*] --> Idle
+
+Idle --> Running : start_timer [rev=1; persist active_timer]
+Running --> Paused : pause_timer [rev++; record pause_start]
+Paused --> Running : resume_timer [rev++; close pause_segment]
+
+Running --> SleepGapPending : os_wake_gap_detected [distinct from lock/pause]
+SleepGapPending --> Running : decide_sleep_gap_once [include or exclude;\npersist timer_sleep_gaps; rev++]
+
+Running --> Review : stop_to_review [rev++]
+Paused --> Review : stop_to_review [rev++]
+
+Review --> Idle : save_local_ok [tx: INSERT local_worklogs;\nDELETE active_timer; zero remote writes]
+Review --> Review : save_local_failed [keep app & session usable]
+Review --> Running : resume_from_review [rev++]
+Review --> Idle : discard_confirmed [DELETE active_timer]
+@enduml

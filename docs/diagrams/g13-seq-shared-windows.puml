@@ -1,0 +1,37 @@
+@startuml g13-seq-shared-windows
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G13 Sequence — Shared Timer Synchronization Across Main, Floating, Tray & Lock (Proposed Target)\nRevisioned Snapshots Reject Stale Commands; UI Ticks Render Only (Zero History Reloads)
+
+participant "Main Window\n(React UI)" as Main
+participant "Floating Timer\n(React UI)" as Float
+participant "Windows Tray" as Tray
+participant "Rust Shared\nTimer Service" as Timer
+database "SQLite\nactive_timer" as DB
+
+Main -> Timer : start_timer(target_ref)
+Timer -> DB : Persist session (rev=1)
+Timer --> Main : Snapshot(rev=1, started_at, pauses)
+Timer --> Float : Snapshot(rev=1, started_at, pauses)
+Timer --> Tray : Update tray tooltip/menu (rev=1)
+
+note over Main, Float : UI intervals render elapsed time from persisted\ntimestamps only; zero tick-driven history reloads
+
+Float -> Timer : pause_timer(expected_rev=1)
+Timer -> DB : Persist pause_start (rev=2)
+Timer --> Main : Snapshot(rev=2, state=paused)
+Timer --> Float : Snapshot(rev=2, state=paused)
+Timer --> Tray : Update tray (rev=2)
+
+alt Stale window command arrives (expected_rev=1 < 2)
+  Main -> Timer : resume_timer(expected_rev=1)
+  Timer --> Main : Err(STALE_REVISION; send latest rev=2 snapshot)
+end
+
+alt Profile locked while timer active
+  Timer --> Float : Locked-safe event (suppress sensitive titles/notes)
+  Timer --> Tray : Locked-safe status (timer state preserved)
+end
+@enduml

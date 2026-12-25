@@ -1,0 +1,48 @@
+@startuml g13-seq-sleep-quit
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G13 Sequence — Close-to-Tray, Sleep/Wake, Restart Recovery & Explicit Active-Timer Quit (Proposed Target)\nMain Close Hides to Tray; Active-Timer Quit Offers Save Locally, Pause, or Cancel
+
+actor User
+participant "Main / Tray UI" as UI
+participant "Tauri Host &\nLifecycle" as Host
+participant "Rust Shared\nTimer Service" as Timer
+database "SQLite\n(active_timer + drafts)" as DB
+
+group Main Window Close
+  User -> UI : Click main window Close (X)
+  UI -> Host : on_close_requested
+  Host -> Host : Hide main window to tray (timer keeps running)
+end
+
+group OS Sleep / Wake Gap (Applied Once)
+  Host -> Timer : os_wake_detected(gap_start, gap_end)
+  Timer --> UI : Prompt once: Include or Exclude sleep gap?
+  User -> UI : Choose Include or Exclude
+  UI -> Timer : resolve_sleep_gap(decision)
+  Timer -> DB : INSERT timer_sleep_gaps (applied once; rev++)
+end
+
+group Explicit Quit with Active Timer
+  User -> UI : Explicit Quit (menu / tray)
+  UI -> User : Offer: [Save locally and quit] / [Pause and quit] / [Cancel]
+  alt Save locally and quit
+    UI -> Timer : save_local_and_quit()
+    Timer -> DB : BEGIN: INSERT local_worklogs; DELETE active_timer; COMMIT
+    alt local save succeeds (zero Jira writes)
+      Timer --> Host : Safe exit (quit process)
+    else local save fails
+      Timer --> UI : Err(STORAGE_UNAVAILABLE)
+      Host -> Host : Cancel quit; keep app & timer session usable
+    end
+  else Pause and quit
+    UI -> Timer : pause_and_persist()
+    Timer -> DB : Persist paused state (rev++)
+    Timer --> Host : Safe exit (resumable on next launch)
+  else Cancel
+    UI --> User : Keep running
+  end
+end
+@enduml

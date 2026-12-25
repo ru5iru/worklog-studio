@@ -664,7 +664,7 @@
       "kind": "design",
       "title": "UML timer state machine and lifecycle sequences",
       "ownerTask": "JWD-106",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/timer-lifecycle.md"
@@ -673,6 +673,8 @@
         "FR-011",
         "FR-012",
         "FR-020",
+        "FR-034",
+        "FR-035",
         "FR-044",
         "NFR-006",
         "NFR-015",
@@ -690,7 +692,26 @@
         "JWD-020",
         "JWD-074"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g13-timer-states.puml",
+          "svg": "docs/diagrams/g13-timer-states.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "7b281ec05cb15358b45d8706a2d9390c631eeee47ef87767be9eeed0db3ffb45"
+        },
+        {
+          "source": "docs/diagrams/g13-seq-shared-windows.puml",
+          "svg": "docs/diagrams/g13-seq-shared-windows.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "202936dbb73b108ca1ab7b87ca2b8aac563a27b93d6f4bc6864f558b4eb09847"
+        },
+        {
+          "source": "docs/diagrams/g13-seq-sleep-quit.puml",
+          "svg": "docs/diagrams/g13-seq-sleep-quit.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "7997b99f04356c7de410533a1d71a16d2c47ebc2833a0ea88922325662be996f"
+        }
+      ]
     },
     {
       "id": "DIAG-G14",
