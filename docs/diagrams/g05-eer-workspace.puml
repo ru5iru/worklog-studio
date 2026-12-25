@@ -1,0 +1,95 @@
+@startchen g05-eer-workspace
+!pragma layout smetana
+title G05 Conceptual EER — Profile, Workspace, Connections, Timer & Tools (Proposed Target)\nChen/EER Notation; Durable Conceptual Entities Only (No Passive Jira History)
+
+entity LOCAL_PROFILE {
+  profile_id <<key>>
+  display_name
+}
+
+entity LOCAL_PROJECT {
+  project_id <<key>>
+  name
+  archived
+}
+
+entity LOCAL_TASK {
+  task_id <<key>>
+  title
+}
+
+entity CONNECTION {
+  connection_id <<key>>
+  provider_resource
+  verified_user
+  generation
+}
+
+entity ACTIVE_TIMER {
+  session_id <<key>>
+  revision
+  started_at
+}
+
+entity PAUSE_SEGMENT <<weak>> {
+  paused_at <<key>>
+  resumed_at
+}
+
+entity LOCAL_TOOL_ITEM {
+  tool_id <<key>>
+  title
+}
+
+entity NOTE_ITEM {
+  linked_file_ref
+}
+
+entity TEMPLATE_ITEM {
+  default_duration
+}
+
+entity BACKUP_RECORD {
+  backup_id <<key>>
+  backup_type
+  created_at
+}
+
+relationship OWNS_PROJECT {
+}
+relationship GROUPS_TASK {
+}
+relationship HAS_CONNECTION {
+}
+relationship RUNS_TIMER {
+}
+relationship HAS_PAUSE <<identifying>> {
+}
+relationship OWNS_TOOL {
+}
+relationship CATALOGS_BACKUP {
+}
+
+LOCAL_PROFILE -1- OWNS_PROJECT
+LOCAL_PROJECT =N= OWNS_PROJECT
+
+LOCAL_PROJECT -1- GROUPS_TASK
+LOCAL_TASK =N= GROUPS_TASK
+
+LOCAL_PROFILE -1- HAS_CONNECTION
+CONNECTION =N= HAS_CONNECTION
+
+LOCAL_PROFILE -1- RUNS_TIMER
+ACTIVE_TIMER =1= RUNS_TIMER
+
+ACTIVE_TIMER -1- HAS_PAUSE
+PAUSE_SEGMENT =N= HAS_PAUSE
+
+LOCAL_PROFILE -1- OWNS_TOOL
+LOCAL_TOOL_ITEM =N= OWNS_TOOL
+
+LOCAL_TOOL_ITEM ->- d { NOTE_ITEM, TEMPLATE_ITEM }
+
+LOCAL_PROFILE -1- CATALOGS_BACKUP
+BACKUP_RECORD =N= CATALOGS_BACKUP
+@endchen

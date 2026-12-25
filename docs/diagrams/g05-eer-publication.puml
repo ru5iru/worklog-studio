@@ -1,0 +1,96 @@
+@startchen g05-eer-publication
+!pragma layout smetana
+title G05 Conceptual EER — Drafts, Active Changes, Operations & Minimal Receipts (Proposed Target)\nReceipt/Association Survive Draft Cleanup by Value; Remote History Excluded from Durable Model
+
+entity LOCAL_WORKLOG {
+  local_id <<key>>
+  revision
+  duration_secs
+  start_instant
+}
+
+entity CONNECTION {
+  connection_id <<key>>
+  verified_user
+}
+
+entity EXTERNAL_WORK_ITEM {
+  item_key <<key>>
+  summary
+}
+
+entity PENDING_CHANGE {
+  change_id <<key>>
+  change_kind
+  entry_revision
+}
+
+entity PUBLICATION_OPERATION {
+  operation_id <<key>>
+  attempt_id
+  state
+}
+
+entity OPERATION_STEP <<weak>> {
+  step_index <<key>>
+  remote_worklog_id
+}
+
+entity CONFLICT_RECORD {
+  conflict_id <<key>>
+  base_version
+}
+
+entity PUBLICATION_RECEIPT {
+  operation_id <<key>>
+  original_local_id
+  remote_worklog_id
+  outcome
+}
+
+entity EXTERNAL_ASSOCIATION {
+  remote_worklog_id <<key>>
+  local_project_ref
+}
+
+relationship TARGETS_CONNECTION {
+}
+relationship SCOPES_ITEM {
+}
+relationship STAGES_CHANGE {
+}
+relationship ATTEMPTS_SEND {
+}
+relationship HAS_STEP <<identifying>> {
+}
+relationship HAS_CONFLICT {
+}
+relationship RECORDS_RECEIPT {
+}
+relationship LINKS_REMOTE {
+}
+
+LOCAL_WORKLOG -N- TARGETS_CONNECTION
+CONNECTION -1- TARGETS_CONNECTION
+
+CONNECTION -1- SCOPES_ITEM
+EXTERNAL_WORK_ITEM =N= SCOPES_ITEM
+
+LOCAL_WORKLOG -1- STAGES_CHANGE
+PENDING_CHANGE =1= STAGES_CHANGE
+
+PENDING_CHANGE -1- ATTEMPTS_SEND
+PUBLICATION_OPERATION =N= ATTEMPTS_SEND
+
+PUBLICATION_OPERATION -1- HAS_STEP
+OPERATION_STEP =N= HAS_STEP
+
+PENDING_CHANGE -1- HAS_CONFLICT
+CONFLICT_RECORD =1= HAS_CONFLICT
+
+CONNECTION -1- RECORDS_RECEIPT
+PUBLICATION_RECEIPT =N= RECORDS_RECEIPT
+
+CONNECTION -1- LINKS_REMOTE
+EXTERNAL_ASSOCIATION =N= LINKS_REMOTE
+@endchen

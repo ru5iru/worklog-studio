@@ -260,7 +260,7 @@
       "kind": "design",
       "title": "Conceptual enhanced ER diagram (Chen/EER)",
       "ownerTask": "JWD-098",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-chen-eer",
       "plannedOutputs": [
         "docs/diagrams/conceptual-eer.md"
@@ -285,7 +285,20 @@
         "JWD-099",
         "JWD-058"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g05-eer-workspace.puml",
+          "svg": "docs/diagrams/g05-eer-workspace.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "89696fe1da34232045238ed351ad29a8332007acb541a20896519663c6d46c6c"
+        },
+        {
+          "source": "docs/diagrams/g05-eer-publication.puml",
+          "svg": "docs/diagrams/g05-eer-publication.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "e57146b93d42d27c7db8bd489ee60654f626666da0a4e31ea116d10cb1aee781"
+        }
+      ]
     },
     {
       "id": "DIAG-G06",
