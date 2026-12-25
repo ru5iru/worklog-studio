@@ -179,8 +179,9 @@ fn diagnostic_sequence_increment(
 }
 
 /// Opens (or focuses) the secondary diagnostic child window (main window only).
+/// Must be `async` on Windows so WebView2 creation does not deadlock the UI thread.
 #[tauri::command]
-fn open_diagnostic_child_window(
+async fn open_diagnostic_child_window(
     window: tauri::Window,
     app: tauri::AppHandle,
     state: tauri::State<'_, Mutex<DiagnosticSequenceState>>,
@@ -235,7 +236,7 @@ fn open_diagnostic_child_window(
 
 /// Closes the secondary diagnostic child window if open (main window only).
 #[tauri::command]
-fn close_diagnostic_child_window(
+async fn close_diagnostic_child_window(
     window: tauri::Window,
     app: tauri::AppHandle,
 ) -> Result<bool, String> {
