@@ -1,0 +1,41 @@
+@startuml g10-seq-offline-save
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G10 Sequence — Offline Local Profile, Save/List/Daily Total, Failure & Restart (Proposed Target)\nZero Provider Configured; Zero Remote Writes; Maps Directly to JWD-090 Offline Milestone
+
+actor User
+participant "React UI\n(Offline Workspace)" as UI
+participant "Rust Workspace\nService" as Svc
+participant "Portable Core\n(worklog-core)" as Core
+database "SQLite DB" as DB
+
+User -> UI : Create local profile + optional project/task (or unassigned)
+User -> UI : Enter duration, date/zone & description -> Save locally
+UI -> Svc : save_local_entry(dto, expected_rev)
+Svc -> Core : validate_bounds(dto) (NonZeroU32 secs, valid IANA zone)
+
+alt Valid input & revision matches
+  Core --> Svc : Validated LocalWorklogDraft
+  Svc -> DB : BEGIN IMMEDIATE: INSERT/UPDATE local_worklogs (rev++); COMMIT
+  alt SQLite commit succeeds
+    DB --> Svc : Saved (local_id, rev)
+    Svc -> DB : Query daily list & daily total (zero Jira calls)
+    Svc --> UI : Updated saved list + daily total
+  else SQLite write fails (disk/lock error)
+    DB --> Svc : Err(STORAGE_UNAVAILABLE)
+    Svc --> UI : Preserve form draft & existing rows; show safe error
+  end
+else Invalid input or stale revision
+  Core --> Svc : Err(INVALID_INPUT / STALE_REVISION)
+  Svc --> UI : Preserve existing saved work; show validation feedback
+end
+
+group Restart / Reopen Continuity (JWD-090)
+  User -> UI : Close & relaunch app offline
+  UI -> Svc : load_daily_workspace(today)
+  Svc -> DB : Read durable local_profile, projects/tasks & local_worklogs
+  Svc --> UI : Identical saved list & daily total (zero provider calls)
+end
+@enduml

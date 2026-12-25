@@ -1,0 +1,48 @@
+@startuml g10-seq-startup-lock
+!pragma layout smetana
+skinparam shadowing false
+autonumber
+
+title G10 Sequence — Single-Instance Startup, Duplicate Launch & Optional App Lock (Proposed Target)\nSingle-Instance Mutex Precedes Storage/Publishers; Duplicate Launch Focuses Without Unlocking
+
+actor User
+participant "Second Launch\nProcess" as Proc2
+participant "Windows OS\n(Mutex & Auth)" as OS
+participant "Primary Tauri\nHost (Locked/Tray)" as Host
+participant "React UI" as UI
+database "SQLite DB" as DB
+
+group Primary Launch & Optional Lock
+  User -> Host : Launch Worklog Studio
+  Host -> OS : Acquire single-instance OS mutex (BEFORE SQLite/publishers)
+  OS --> Host : Acquired (primary owner)
+  Host -> DB : Open local_profile (zero provider calls)
+  alt Optional app lock enabled
+    Host --> UI : Show lock screen (sensitive IPC blocked)
+    alt Sensitive command sent while locked
+      UI -> Host : list_entries()
+      Host --> UI : Err(PROFILE_LOCKED; zero DB read)
+    end
+    User -> UI : Request unlock
+    Host -> OS : Verify OS user credential / Windows Hello
+    alt OS verification succeeds
+      OS --> Host : Verified
+      Host --> UI : Profile unlocked
+    else OS verification unavailable or cancelled
+      OS --> Host : Unavailable / Cancelled
+      Host --> UI : Stay locked with safe guidance (zero bypass)
+    end
+  else Lock disabled
+    Host --> UI : Open offline workspace directly
+  end
+end
+
+group Duplicate Launch Routing
+  User -> Proc2 : Launch second instance
+  Proc2 -> OS : Try acquire single-instance mutex
+  OS --> Proc2 : Already owned by Primary Host
+  Proc2 -> Host : Focus existing window (even if hidden in tray)
+  Host -> Host : Show main window (retain locked state if locked)
+  Proc2 -> Proc2 : Exit cleanly (never touches SQLite/publishers)
+end
+@enduml

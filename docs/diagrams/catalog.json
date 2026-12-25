@@ -508,7 +508,7 @@
       "kind": "design",
       "title": "Offline, startup, and lock activity and sequence views",
       "ownerTask": "JWD-103",
-      "status": "planned",
+      "status": "proposed",
       "notation": "plantuml-uml",
       "plannedOutputs": [
         "docs/diagrams/offline-sequences.md"
@@ -518,6 +518,7 @@
         "FR-022",
         "FR-023",
         "FR-024",
+        "FR-042",
         "FR-045",
         "NFR-001",
         "NFR-008",
@@ -534,7 +535,20 @@
         "JWD-089",
         "JWD-090"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g10-seq-startup-lock.puml",
+          "svg": "docs/diagrams/g10-seq-startup-lock.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "b426e042e177340d59aaaea09f315226771f73e6117ff4c72b7efd781b65b909"
+        },
+        {
+          "source": "docs/diagrams/g10-seq-offline-save.puml",
+          "svg": "docs/diagrams/g10-seq-offline-save.svg",
+          "renderer": "plantuml",
+          "sourceSha256": "731cd38204765d1f60716d23ff7c2ca8ebdf3adb8fca5723fb94c2d82223dce5"
+        }
+      ]
     },
     {
       "id": "DIAG-G11",
