@@ -385,7 +385,7 @@
       "kind": "design",
       "title": "Security and privacy data-flow diagrams",
       "ownerTask": "JWD-101",
-      "status": "planned",
+      "status": "proposed",
       "notation": "mermaid-dfd",
       "plannedOutputs": [
         "docs/diagrams/security-data-flows.md"
@@ -418,7 +418,20 @@
         "JWD-061",
         "JWD-047"
       ],
-      "artifacts": []
+      "artifacts": [
+        {
+          "source": "docs/diagrams/g08-dfd-context.mmd",
+          "svg": "docs/diagrams/g08-dfd-context.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "9f6741e3031fdc6842b5d627b8f00efcc710ed38d63ecb31d4cc8a37996f6549"
+        },
+        {
+          "source": "docs/diagrams/g08-dfd-level1.mmd",
+          "svg": "docs/diagrams/g08-dfd-level1.svg",
+          "renderer": "mermaid",
+          "sourceSha256": "9ac46d89d31b74338b58faa9ed2e9ae3491da3c36fec3d6f5d28a60e094a9c3f"
+        }
+      ]
     },
     {
       "id": "DIAG-G09",

@@ -1,0 +1,45 @@
+flowchart TD
+  %% G08 Level-1 Security & Privacy Data-Flow Diagram (Proposed Target)
+  %% Standard established library interfaces only; no cryptographic primitive internals
+
+  subgraph TB_UI["Untrusted Renderer Boundary (WebView2 — CSP, Bundled Assets, No HTTP/SQL/FS)"]
+    P1(("P1: Planned React UI\nMain & Floating Windows\n(Clears A1 Entry State on Submit)"))
+  end
+
+  subgraph TB_NATIVE["Trusted Native Rust Boundary (Single Instance)"]
+    P2(("P2: Typed IPC, Profile Lock\n& Connection Generation Guard\n(Window-Scoped Capabilities)"))
+    P3(("P3: Workspace, Timer,\nPer-Entry Consent & Report Engine"))
+    P4(("P4: Direct Jira HTTPS Adapter\n(Host/Path Allowlist, Reject Redirects,\nBounded Reads, Zero Auto-Write Retry)"))
+    P5(("P5: Backup & Export Engine\n(Established Auth-Enc Library,\nPurpose-Bound Native File Handles)"))
+
+    D2[("D2: SQLite DB\nA2 Unpublished / Active Payloads\nA3 Minimal Receipts & Claims\n(NO A1 Tokens, NO A4 History)")]
+    D3[("D3: Bounded Session RAM\nA4 On-Demand Jira History\n& Coverage (Purged on Lock/Quit)")]
+    D5[("D5: Bounded Diagnostics\nRedacted Metadata Only\n(NO A1/A4/Raw Bodies)")]
+  end
+
+  subgraph TB_EXT["External OS, Network & File Boundaries"]
+    D1[("D1: Windows Credential Manager\nA1 Verified Tokens & OS Backup Keys")]
+    JIRA["Optional Jira Sites\n(HTTPS REST v3)"]
+    D4[("D4: Encrypted Backups & CSV\nA5 Logical SQLite Backups (NO A1/A4)\nUser-Directed CSV (Explicit Scope)")]
+  end
+
+  P1 -- "Typed DTOs / transient A1 input" --> P2
+  P2 -- "Window-scoped safe DTOs &\nlocked-safe events" --> P1
+
+  P2 -- "Authorized unlocked profile,\nconnection_id & generation" --> P3
+  P3 -- "Verify & store/use A1 natively" --> D1
+  P3 -- "Parameterized SQL (A2/A3)" --> D2
+  P3 -- "Generation-scoped A4 reads" --> D3
+  P3 -- "Redacted safe error codes" --> D5
+
+  P3 -- "On-demand reads &\nper-entry-confirmed writes" --> P4
+  D1 -- "A1 token in native RAM only" --> P4
+  P4 -- "Direct HTTPS" --> JIRA
+  JIRA -- "Untrusted JSON (bounded)" --> P4
+  P4 -- "Validated A4 snapshots" --> D3
+  P4 -- "Confirmed IDs / outcomes" --> P3
+
+  D2 -- "Allowed logical A2 records only\n(excludes A1 & A4)" --> P5
+  D1 -- "OS backup key (or transient\nuser portable password)" --> P5
+  D3 -. "Explicit user-directed CSV only\n(never automatic backup)" .-> P5
+  P5 -- "Encrypted backups & CSV" --> D4

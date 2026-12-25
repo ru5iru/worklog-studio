@@ -1,0 +1,33 @@
+flowchart TD
+  %% G08 Level-0 Security & Privacy Context DFD (Proposed Target)
+  %% Classifications match SECURITY_REQUIREMENTS.md Assets A1-A5
+
+  USER["External: Individual User"]
+
+  subgraph TB1["Trust Boundary: Desktop Application Process"]
+    APP(("P0: Worklog Studio\nNative Rust + WebView2\n(No Cloud / No Telemetry)"))
+  end
+
+  subgraph TB2["Trust Boundary: Windows OS Facilities"]
+    OS["External: Windows Credential Manager\n& OS Unlock Verification"]
+  end
+
+  subgraph TB3["Trust Boundary: External Network"]
+    JIRA["External: Optional Jira Sites\n(Direct HTTPS Only; No Redirects)"]
+  end
+
+  subgraph TB4["Trust Boundary: User-Selected Local Storage"]
+    FILES["External: Selected Local Files\n(Encrypted Backups, CSV, Notes)"]
+  end
+
+  USER -- "A1 transient token / password entry;\nA2 worklog input & exact per-entry confirmation" --> APP
+  APP -- "Redacted UI views, safe errors,\nno token readback" --> USER
+
+  APP -- "A1 verified tokens & OS backup keys;\nunlock verification request" --> OS
+  OS -- "Native-only secret lookup &\nunlock result (never to UI)" --> APP
+
+  APP -- "A1 Auth header (native memory only);\nA3 individually confirmed writes;\non-demand read queries" --> JIRA
+  JIRA -- "A4 untrusted remote issues/worklogs;\nconfirmation outcomes" --> APP
+
+  APP -- "A5 authenticated encrypted backups (A2 only);\nexplicit user-selected CSV / notes" --> FILES
+  FILES -- "A5 validated backup restore payload;\nselected note file text" --> APP
