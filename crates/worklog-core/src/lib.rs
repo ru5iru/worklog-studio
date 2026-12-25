@@ -5,8 +5,10 @@
 //! docs/TASKS.json and not implemented.
 
 pub mod backup;
+pub mod contracts;
 pub mod credentials;
 pub mod domain;
+pub mod ports;
 pub mod window_sync;
 
 /// Where the future authoritative application rules execute.

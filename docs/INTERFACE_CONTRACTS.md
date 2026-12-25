@@ -1,8 +1,12 @@
 # Native application interface contracts
 
-## Implemented starter
+## Implemented starter and core ports (`JWD-002`–`JWD-006`)
 
-bootstrap_info is the only registered command, permitted only for main by generated allow-bootstrap-info permission. It returns non-secret metadata with schemaVersion 1, kind starter, appVersion 0.0.0 and businessLogicRuntime rust. Browser preview cannot verify native IPC. No product commands below are implemented.
+- **Native diagnostic commands (`JWD-002`–`JWD-004`):** `bootstrap_info`, `diagnostic_ipc_probe`, `dev_credential_roundtrip_probe` (main only; remove before `JWD-049`), and `diagnostic_sequence_*` / `open_diagnostic_child_window` / `close_diagnostic_child_window` (main vs restricted `diagnostic-child` capability).
+- **Portable Rust core contracts & ports (`JWD-006`):** Defined in [crates/worklog-core/src/contracts.rs](../crates/worklog-core/src/contracts.rs) and [crates/worklog-core/src/ports.rs](../crates/worklog-core/src/ports.rs) with zero Tauri, DOM, SQLite, or provider JSON dependencies.
+  - **Validation limits:** `MAX_NAME_LEN = 120`, `MAX_DESCRIPTION_LEN = 4_000`, `MAX_PAGE_LIMIT = 200`, `MAX_ERROR_MESSAGE_LEN = 256`, `MAX_ID_LEN = 96`, `MAX_WORKLOG_DURATION_SECS = 2_678_400` (31 days).
+  - **Concrete callers:** Future React UI (`JWD-087`) calls Tauri command handlers in `src-tauri`; Tauri handlers invoke `worklog-core` use cases; core use cases call `ClockPort`, `IdGeneratorPort`, `ProfileRepository`, `WorklogRepository`, `ConnectionRepository`, `CredentialStore`, and `BackupPort` implemented by native adapters (`JWD-007`+).
+  - **Error sanitization:** `AppError` pairs every canonical `AppErrorCode` with actionable `ErrorGuidance`, optional `OperationId`, bounded single-line text, and automatic redaction of `Bearer`/`Basic`/`Authorization:` secret headers. No product commands below are implemented yet.
 
 ## Planned commands
 

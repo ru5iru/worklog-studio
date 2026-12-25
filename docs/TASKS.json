@@ -1459,7 +1459,7 @@
         "Review docs/INTERFACE_CONTRACTS.md and architecture dependency boundaries."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Cargo: workspace contract tests"
     },
     {
