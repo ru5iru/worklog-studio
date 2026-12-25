@@ -3505,7 +3505,7 @@
         "Use synthetic transport fixtures for URL/auth contracts; live sandbox verification remains separately authorized."
       ],
       "gate": "Before public Jira distribution, owner reviews the applicability evidence and resolves remaining release risk. A provider prohibition requires a new owner decision; it cannot be silently waived or replaced with OAuth.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Public Jira connector feasibility evidence"
     },
     {

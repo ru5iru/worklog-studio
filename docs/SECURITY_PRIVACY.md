@@ -31,7 +31,7 @@ Backups default Daily with latest three successful automatic copies, configurabl
 
 JWD-002/003/061 cover native IPC, secrets and lock; JWD-087 React; JWD-089 process ownership; JWD-013 per-entry claim/cleanup; JWD-091/092 unknown identity recovery; JWD-030 transient ranges; JWD-069 through JWD-072 backup correctness; JWD-044 invalidation; JWD-047 production capability/dependency review. All remain TODO.
 
-The standalone tool has no planned Marketplace listing. Broader REST token-guidance applicability remains JWD-073's public-release check, not a native/offline development prerequisite or established vendor approval/prohibition. No silent OAuth/hosted-helper addition. Live runtime tests need an owner-authorized disposable sandbox; no credentials, vendor contact, signing or publication are performed by this planning revision.
+The standalone tool has no planned Marketplace listing. Broader REST token-guidance applicability is assessed in [AUTH_APPLICABILITY.md](AUTH_APPLICABILITY.md) (`JWD-073`) as a public-release check, not a native/offline development prerequisite or established vendor approval/prohibition. No silent OAuth/hosted-helper addition. Live runtime tests need an owner-authorized disposable sandbox; no credentials, vendor contact, signing or publication are performed by this planning revision.
 
 ## Diagram review inputs
 

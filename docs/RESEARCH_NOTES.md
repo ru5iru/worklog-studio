@@ -21,7 +21,7 @@ Rechecked primary documentation on 2026-12-23. The owner clarified that Worklog 
 
 Sources: [Marketplace security requirements](https://developer.atlassian.com/platform/marketplace/security-requirements/), [REST authentication guidance](https://developer.atlassian.com/cloud/jira/platform/basic-auth-for-rest-apis/), [third-party integration guidance](https://www.atlassian.com/blog/developers/building-secure-and-scalable-integrations-our-guidance-for-third-party-apps).
 
-JWD-073 has no native prerequisite and records the standalone desktop assessment before public release. It is not an ancestor of native/offline product work. Keep the selected API-token approach; do not infer Marketplace registration, mandate OAuth/hosting, claim approval or contact a provider without authorization. If applicability is unresolved or unsupported, owner disposition is required before public distribution.
+JWD-073 has no native prerequisite and records the standalone desktop assessment before public release in [AUTH_APPLICABILITY.md](AUTH_APPLICABILITY.md) (evidence: [JWD-073.md](evidence/JWD-073.md)). It is not an ancestor of native/offline product work. Keep the selected API-token approach; do not infer Marketplace registration, mandate OAuth/hosting, claim approval or contact a provider without authorization. If applicability is unresolved or unsupported, owner disposition is required before public distribution.
 
 ## Frontend choice and resource verification
 
