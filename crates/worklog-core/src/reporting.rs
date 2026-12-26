@@ -204,8 +204,8 @@ pub fn compute_period_metrics(
     for entry in filter_entries_in_range(range, entries) {
         let ts = Timestamp::from_second(entry.started_at_utc_secs)
             .map_err(|_| TimeInputError::InvalidLocalDateTime("invalid UTC timestamp"))?;
-        let zoned = ts.to_zoned(tz.clone());
-        let ymd = (zoned.year(), zoned.month(), zoned.day());
+        let dt = tz.to_datetime(ts);
+        let ymd = (dt.year(), dt.month(), dt.day());
         if let Some(bucket) = daily_totals.iter_mut().find(|b| b.local_date == ymd) {
             bucket.total_seconds = bucket
                 .total_seconds
