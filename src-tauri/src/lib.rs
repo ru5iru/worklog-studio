@@ -407,7 +407,12 @@ pub fn run() -> tauri::Result<()> {
     let scope = single_instance::resolve_instance_scope();
     let primary_guard = match single_instance::acquire_or_signal(&scope) {
         Ok(single_instance::StartupOwnership::Primary(guard)) => guard,
-        Ok(single_instance::StartupOwnership::SecondarySignaled { .. }) => return Ok(()),
+        Ok(single_instance::StartupOwnership::SecondarySignaled { delivered }) => {
+            if !delivered {
+                eprintln!("Secondary instance exited: primary focus pipe did not acknowledge.");
+            }
+            return Ok(());
+        }
         Err(err) => {
             return Err(tauri::Error::Io(std::io::Error::other(err)));
         }
