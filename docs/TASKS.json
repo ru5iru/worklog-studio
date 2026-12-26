@@ -1868,7 +1868,7 @@
         "Run configured quality checks and record production Windows measurements with synthetic data."
       ],
       "gate": "Owner accepts the offline milestone before Jira work; full public-release parity remains required.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: offline workspace -> save -> list/total -> restart"
     },
     {
