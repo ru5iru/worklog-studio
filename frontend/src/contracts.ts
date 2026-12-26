@@ -97,6 +97,25 @@ export interface LocalWorklog {
   draftState: "local_only";
 }
 
+export interface LocalDailySummary {
+  schemaVersion: 1;
+  localDate: string;
+  ianaZone: string;
+  scopeLabel: string;
+  totalSeconds: number;
+  totalMatchingEntries: number;
+  entries: LocalWorklog[];
+}
+
+export interface AppLockStatus {
+  schemaVersion: 1;
+  enabled: boolean;
+  locked: boolean;
+  availability: string;
+  availabilityDetail: string;
+  liveDbDisclosure: string;
+}
+
 export function parseBootstrapInfo(value: unknown): BootstrapInfo {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Invalid native bootstrap response.");
@@ -268,4 +287,34 @@ export function parseLocalWorklog(value: unknown): LocalWorklog {
     throw new Error("Unsupported local worklog contract.");
   }
   return item as unknown as LocalWorklog;
+}
+
+export function parseLocalDailySummary(value: unknown): LocalDailySummary {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid daily summary response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.localDate !== "string"
+      || typeof item.ianaZone !== "string" || typeof item.scopeLabel !== "string"
+      || typeof item.totalSeconds !== "number" || typeof item.totalMatchingEntries !== "number"
+      || !Array.isArray(item.entries)) {
+    throw new Error("Unsupported daily summary contract.");
+  }
+  return {
+    ...(item as unknown as LocalDailySummary),
+    entries: item.entries.map(parseLocalWorklog),
+  };
+}
+
+export function parseAppLockStatus(value: unknown): AppLockStatus {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid app lock status response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.enabled !== "boolean"
+      || typeof item.locked !== "boolean" || typeof item.availability !== "string"
+      || typeof item.availabilityDetail !== "string" || typeof item.liveDbDisclosure !== "string") {
+    throw new Error("Unsupported app lock status contract.");
+  }
+  return item as unknown as AppLockStatus;
 }

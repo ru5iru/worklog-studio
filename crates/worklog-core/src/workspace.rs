@@ -2,8 +2,89 @@
 //!
 //! Zero Tauri, SQLite, or provider dependencies. Reuses `JWD-012` duration and IANA timezone rules.
 
-use crate::contracts::{MAX_DESCRIPTION_LEN, MAX_NAME_LEN};
+use crate::contracts::{MAX_DESCRIPTION_LEN, MAX_NAME_LEN, MAX_PAGE_LIMIT};
+use crate::reporting::{
+    compute_period_metrics, compute_timezone_range, MetricWorklogInput, PeriodKind,
+};
 use crate::time_input::{parse_duration_input, resolve_local_start_time, DstResolutionPolicy};
+
+/// Mandatory truthful scope label for local-only daily totals (JWD-088, FR-045).
+pub const LOCAL_ONLY_SCOPE_LABEL: &str = "Local entries only; no Jira connection configured";
+
+/// Rust-calculated local daily summary for a single local date and IANA timezone (JWD-088).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalDailySummary {
+    pub local_date: String,
+    pub iana_zone: String,
+    pub scope_label: &'static str,
+    pub total_seconds: u64,
+    pub total_matching_entries: usize,
+    pub entries: Vec<LocalWorklogRecord>,
+}
+
+/// Parses `"YYYY-MM-DD"` into `(year, month, day)`.
+pub fn parse_local_date_iso(raw: &str) -> Result<(i16, i8, i8), String> {
+    let parts: Vec<&str> = raw.trim().split('-').collect();
+    if parts.len() != 3 {
+        return Err("Date must use YYYY-MM-DD format.".to_owned());
+    }
+    let year: i16 = parts[0]
+        .parse()
+        .map_err(|_| "Invalid year in date.".to_owned())?;
+    let month: i8 = parts[1]
+        .parse()
+        .map_err(|_| "Invalid month in date.".to_owned())?;
+    let day: i8 = parts[2]
+        .parse()
+        .map_err(|_| "Invalid day in date.".to_owned())?;
+    Ok((year, month, day))
+}
+
+/// Computes the bounded local-only daily entry list and Rust-calculated daily total
+/// using shared `JWD-029` timezone range rules (`compute_timezone_range` + `compute_period_metrics`).
+pub fn compute_local_daily_summary(
+    all_entries: &[LocalWorklogRecord],
+    local_date_iso: &str,
+    iana_zone: &str,
+) -> Result<LocalDailySummary, String> {
+    let ymd = parse_local_date_iso(local_date_iso)?;
+    let range = compute_timezone_range(
+        PeriodKind::Custom {
+            start: ymd,
+            end: ymd,
+        },
+        iana_zone.trim(),
+    )
+    .map_err(|e| e.to_string())?;
+
+    let mut matching: Vec<LocalWorklogRecord> = Vec::new();
+    let mut metric_inputs: Vec<MetricWorklogInput> = Vec::new();
+    for entry in all_entries {
+        if let Ok(ts) = entry.start_utc.parse::<jiff::Timestamp>() {
+            let secs = ts.as_second();
+            if secs >= range.start_utc_inclusive && secs < range.end_utc_exclusive {
+                metric_inputs.push(MetricWorklogInput {
+                    started_at_utc_secs: secs,
+                    duration_secs: entry.duration_secs,
+                });
+                matching.push(entry.clone());
+            }
+        }
+    }
+
+    let metrics = compute_period_metrics(&range, &metric_inputs, 28_800);
+    let total_matching_entries = matching.len();
+    matching.truncate(MAX_PAGE_LIMIT as usize);
+
+    Ok(LocalDailySummary {
+        local_date: format!("{:04}-{:02}-{:02}", ymd.0, ymd.1, ymd.2),
+        iana_zone: range.iana_zone,
+        scope_label: LOCAL_ONLY_SCOPE_LABEL,
+        total_seconds: metrics.total_seconds,
+        total_matching_entries,
+        entries: matching,
+    })
+}
 
 /// Durable local personal profile record (one device-local profile, no hosted identity).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -186,5 +267,59 @@ mod tests {
         assert!(
             validate_worklog_draft_input("30m", "2026-12-26T09:30", "Mars/Olympus", "bad").is_err()
         );
+    }
+
+    #[test]
+    fn daily_summary_uses_shared_timezone_ranges_and_truthful_local_scope() {
+        let entries = vec![
+            super::LocalWorklogRecord {
+                local_id: "w1".to_owned(),
+                profile_id: "p1".to_owned(),
+                project_id: None,
+                task_id: None,
+                connection_id: None,
+                revision: 1,
+                duration_secs: 2700,
+                start_utc: "2026-12-26T09:00:00Z".to_owned(),
+                iana_zone: "UTC".to_owned(),
+                description: "Morning".to_owned(),
+                draft_state: "local_only",
+            },
+            super::LocalWorklogRecord {
+                local_id: "w2".to_owned(),
+                profile_id: "p1".to_owned(),
+                project_id: Some("proj1".to_owned()),
+                task_id: None,
+                connection_id: None,
+                revision: 1,
+                duration_secs: 5400,
+                start_utc: "2026-12-26T14:00:00Z".to_owned(),
+                iana_zone: "UTC".to_owned(),
+                description: "Afternoon".to_owned(),
+                draft_state: "local_only",
+            },
+            super::LocalWorklogRecord {
+                local_id: "w3".to_owned(),
+                profile_id: "p1".to_owned(),
+                project_id: None,
+                task_id: None,
+                connection_id: None,
+                revision: 1,
+                duration_secs: 3600,
+                start_utc: "2026-12-27T01:00:00Z".to_owned(),
+                iana_zone: "UTC".to_owned(),
+                description: "Next day".to_owned(),
+                draft_state: "local_only",
+            },
+        ];
+
+        let summary = super::compute_local_daily_summary(&entries, "2026-12-26", "UTC");
+        assert!(summary.is_ok());
+        if let Ok(s) = summary {
+            assert_eq!(s.total_seconds, 8100);
+            assert_eq!(s.total_matching_entries, 2);
+            assert_eq!(s.entries.len(), 2);
+            assert_eq!(s.scope_label, super::LOCAL_ONLY_SCOPE_LABEL);
+        }
     }
 }

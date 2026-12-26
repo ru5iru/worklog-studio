@@ -26,6 +26,7 @@ fn main() {
             "workspace_list_worklogs",
             "workspace_create_worklog",
             "workspace_update_worklog",
+            "workspace_daily_summary",
             "app_lock_status",
             "app_lock_enable",
             "app_lock_lock",

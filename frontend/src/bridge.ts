@@ -1,20 +1,24 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
+  parseAppLockStatus,
   parseBootstrapInfo,
   parseCredentialProbeResult,
   parseDiagnosticProbeResult,
   parseInstanceOwnershipStatus,
+  parseLocalDailySummary,
   parseLocalProject,
   parseLocalTask,
   parseLocalWorklog,
   parseSequenceSnapshot,
   parseStorageDiagnostics,
   parseWorkspaceProfile,
+  type AppLockStatus,
   type BootstrapInfo,
   type CredentialProbeResult,
   type DiagnosticProbeResult,
   type InstanceOwnershipStatus,
+  type LocalDailySummary,
   type LocalProject,
   type LocalTask,
   type LocalWorklog,
@@ -331,4 +335,36 @@ export async function updateLocalWorklog(input: {
   return parseLocalWorklog(
     await invoke<unknown>("workspace_update_worklog", { payload: input }),
   );
+}
+
+export async function readLocalDailySummary(
+  profileId: string,
+  localDate: string,
+  ianaZone: string,
+): Promise<LocalDailySummary> {
+  return parseLocalDailySummary(
+    await invoke<unknown>("workspace_daily_summary", {
+      payload: { profileId, localDate, ianaZone },
+    }),
+  );
+}
+
+export async function readAppLockStatus(): Promise<AppLockStatus> {
+  return parseAppLockStatus(await invoke<unknown>("app_lock_status"));
+}
+
+export async function enableAppLock(): Promise<AppLockStatus> {
+  return parseAppLockStatus(await invoke<unknown>("app_lock_enable"));
+}
+
+export async function lockAppNow(): Promise<AppLockStatus> {
+  return parseAppLockStatus(await invoke<unknown>("app_lock_lock"));
+}
+
+export async function unlockAppNow(): Promise<AppLockStatus> {
+  return parseAppLockStatus(await invoke<unknown>("app_lock_unlock"));
+}
+
+export async function disableAppLock(): Promise<AppLockStatus> {
+  return parseAppLockStatus(await invoke<unknown>("app_lock_disable"));
 }

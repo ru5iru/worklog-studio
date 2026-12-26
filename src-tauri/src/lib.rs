@@ -24,7 +24,8 @@ use worklog_core::window_sync::{
     DIAGNOSTIC_SEQUENCE_EVENT,
 };
 use worklog_core::workspace::{
-    LocalProjectRecord, LocalTaskRecord, LocalWorklogRecord, WorkspaceProfileRecord,
+    compute_local_daily_summary, LocalProjectRecord, LocalTaskRecord, LocalWorklogRecord,
+    WorkspaceProfileRecord,
 };
 use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};
 
@@ -523,6 +524,26 @@ struct UpdateWorklogRequest {
     description: String,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct DailySummaryRequest {
+    profile_id: String,
+    local_date: String,
+    iana_zone: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct LocalDailySummaryDto {
+    schema_version: u32,
+    local_date: String,
+    iana_zone: String,
+    scope_label: &'static str,
+    total_seconds: u64,
+    total_matching_entries: usize,
+    entries: Vec<LocalWorklogDto>,
+}
+
 fn with_ready_storage<T, F>(
     state: &tauri::State<'_, Mutex<ManagedStorage>>,
     op: F,
@@ -926,6 +947,36 @@ fn workspace_update_worklog(
     })
 }
 
+/// Computes the bounded local-only daily summary and Rust-calculated total (JWD-088).
+#[tauri::command]
+fn workspace_daily_summary(
+    window: tauri::Window,
+    payload: DailySummaryRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<LocalDailySummaryDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let all_entries =
+        with_ready_storage(&state, |storage| storage.list_worklogs(&payload.profile_id))?;
+    let summary =
+        compute_local_daily_summary(&all_entries, &payload.local_date, &payload.iana_zone)?;
+    Ok(LocalDailySummaryDto {
+        schema_version: 1,
+        local_date: summary.local_date,
+        iana_zone: summary.iana_zone,
+        scope_label: summary.scope_label,
+        total_seconds: summary.total_seconds,
+        total_matching_entries: summary.total_matching_entries,
+        entries: summary
+            .entries
+            .into_iter()
+            .map(LocalWorklogDto::from)
+            .collect(),
+    })
+}
+
 /// Queries live Windows `UserConsentVerifier` availability and app lock status (JWD-061).
 #[tauri::command]
 fn app_lock_status(
@@ -1106,6 +1157,7 @@ pub fn run() -> tauri::Result<()> {
             workspace_list_worklogs,
             workspace_create_worklog,
             workspace_update_worklog,
+            workspace_daily_summary,
             app_lock_status,
             app_lock_enable,
             app_lock_lock,

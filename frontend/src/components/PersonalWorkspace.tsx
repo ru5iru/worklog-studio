@@ -4,17 +4,30 @@ import {
   createLocalTask,
   createLocalWorklog,
   createWorkspaceProfile,
+  disableAppLock,
+  enableAppLock,
   getWorkspaceProfile,
   hasNativeRuntime,
   listLocalProjects,
   listLocalTasks,
   listLocalWorklogs,
+  lockAppNow,
+  readAppLockStatus,
+  readLocalDailySummary,
   renameLocalProject,
   setLocalProjectArchived,
   setLocalTaskArchived,
+  unlockAppNow,
   updateLocalWorklog,
 } from "../bridge";
-import type { LocalProject, LocalTask, LocalWorklog, WorkspaceProfile } from "../contracts";
+import type {
+  AppLockStatus,
+  LocalDailySummary,
+  LocalProject,
+  LocalTask,
+  LocalWorklog,
+  WorkspaceProfile,
+} from "../contracts";
 
 function formatDuration(secs: number): string {
   const hrs = Math.floor(secs / 3600);
@@ -50,14 +63,32 @@ export function PersonalWorkspace() {
   const [entryError, setEntryError] = useState("");
   const [entryStatus, setEntryStatus] = useState("");
 
-  const refreshWorkspaceData = useCallback(async (prof: WorkspaceProfile) => {
-    const [projList, wlList] = await Promise.all([
-      listLocalProjects(prof.profileId, true),
-      listLocalWorklogs(prof.profileId),
-    ]);
-    setProjects(projList);
-    setWorklogs(wlList);
-  }, []);
+  const [summaryDate, setSummaryDate] = useState("2026-12-26");
+  const [summaryZone, setSummaryZone] = useState("UTC");
+  const [dailySummary, setDailySummary] = useState<LocalDailySummary | null>(null);
+
+  const [appLock, setAppLock] = useState<AppLockStatus | null>(null);
+  const [appLockMsg, setAppLockMsg] = useState("");
+
+  const refreshWorkspaceData = useCallback(
+    async (prof: WorkspaceProfile, dateOverride?: string, zoneOverride?: string) => {
+      const [projList, wlList, summary, lockStat] = await Promise.all([
+        listLocalProjects(prof.profileId, true),
+        listLocalWorklogs(prof.profileId),
+        readLocalDailySummary(
+          prof.profileId,
+          dateOverride ?? summaryDate,
+          zoneOverride ?? summaryZone,
+        ),
+        readAppLockStatus(),
+      ]);
+      setProjects(projList);
+      setWorklogs(wlList);
+      setDailySummary(summary);
+      setAppLock(lockStat);
+    },
+    [summaryDate, summaryZone],
+  );
 
   useEffect(() => {
     if (!native) return;
@@ -270,6 +301,57 @@ export function PersonalWorkspace() {
     setEntryStatus(`Editing ${wl.localId} (rev ${wl.revision})`);
   };
 
+  const onRefreshSummary = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      const next = await readLocalDailySummary(profile.profileId, summaryDate, summaryZone);
+      setDailySummary(next);
+    } catch (error: unknown) {
+      setEntryError(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onEnableLock = async () => {
+    setAppLockMsg("");
+    try {
+      const next = await enableAppLock();
+      setAppLock(next);
+      setAppLockMsg("Optional Windows app lock enabled.");
+    } catch (error: unknown) {
+      setAppLockMsg(error instanceof Error ? error.message : String(error));
+      setAppLock(await readAppLockStatus());
+    }
+  };
+
+  const onLockNow = async () => {
+    setAppLockMsg("");
+    try {
+      setAppLock(await lockAppNow());
+    } catch (error: unknown) {
+      setAppLockMsg(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onUnlockNow = async () => {
+    setAppLockMsg("");
+    try {
+      setAppLock(await unlockAppNow());
+    } catch (error: unknown) {
+      setAppLockMsg(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onDisableLock = async () => {
+    setAppLockMsg("");
+    try {
+      setAppLock(await disableAppLock());
+    } catch (error: unknown) {
+      setAppLockMsg(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const projectNameById = new Map(projects.map((p) => [p.projectId, p.name]));
+
   return (
     <>
       <section className="settings-row" aria-labelledby="active-profile-heading">
@@ -431,9 +513,52 @@ export function PersonalWorkspace() {
         </form>
       </section>
 
+      <section className="settings-row" aria-labelledby="daily-summary-heading">
+        <div>
+          <h2 id="daily-summary-heading">Daily total &amp; saved entries</h2>
+          <p id="daily-scope-label">
+            {dailySummary?.scopeLabel ?? "Local entries only; no Jira connection configured"}
+          </p>
+        </div>
+        <div className="diagnostic-panel">
+          <form onSubmit={onRefreshSummary} className="button-row">
+            <input
+              id="summary-date"
+              type="text"
+              value={summaryDate}
+              onChange={(e) => setSummaryDate(e.target.value)}
+              aria-label="Summary date YYYY-MM-DD"
+            />
+            <input
+              id="summary-zone"
+              type="text"
+              value={summaryZone}
+              onChange={(e) => setSummaryZone(e.target.value)}
+              aria-label="Summary IANA timezone"
+            />
+            <button id="summary-refresh-btn" type="submit">Update day</button>
+          </form>
+          <p id="daily-total-value" role="status">
+            Daily total ({dailySummary?.localDate ?? summaryDate}, {dailySummary?.ianaZone ?? summaryZone}):{" "}
+            <strong>{formatDuration(dailySummary?.totalSeconds ?? 0)}</strong> ({dailySummary?.totalMatchingEntries ?? 0} local entries)
+          </p>
+          {dailySummary && dailySummary.entries.length > 0 && (
+            <ul id="daily-entries-list">
+              {dailySummary.entries.map((wl) => (
+                <li key={wl.localId}>
+                  <strong>{formatDuration(wl.durationSecs)}</strong> —{" "}
+                  {wl.projectId ? `[${projectNameById.get(wl.projectId) ?? wl.projectId}] ` : "[Unassigned] "}
+                  {wl.description || "(no description)"} | <span className="mono">local draft (unpublished) | rev={wl.revision}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
       <section className="settings-row" aria-labelledby="saved-drafts-heading">
         <div>
-          <h2 id="saved-drafts-heading">Saved local drafts ({worklogs.length})</h2>
+          <h2 id="saved-drafts-heading">All saved local drafts ({worklogs.length})</h2>
           <p>Provider-independent durable drafts with stable IDs and revisions.</p>
         </div>
         <div className="diagnostic-panel">
@@ -452,6 +577,29 @@ export function PersonalWorkspace() {
               ))}
             </ul>
           )}
+        </div>
+      </section>
+
+      <section className="settings-row" aria-labelledby="applock-heading">
+        <div>
+          <h2 id="applock-heading">Settings — Privacy — Optional Windows app lock</h2>
+          <p id="applock-disclosure">
+            {appLock?.liveDbDisclosure ?? "Optional app lock restricts application commands using Windows verification, but does not encrypt the live SQLite database on disk."}
+          </p>
+        </div>
+        <div className="diagnostic-panel">
+          <p id="applock-status" role="status">
+            Status: {appLock?.locked ? "Locked" : appLock?.enabled ? "Enabled (unlocked)" : "Disabled"} | Windows verifier:{" "}
+            <span className="mono">{appLock?.availability ?? "checking"}</span>
+          </p>
+          <p id="applock-detail" className="detail">{appLock?.availabilityDetail ?? ""}</p>
+          <div className="button-row">
+            <button id="applock-enable-btn" type="button" onClick={onEnableLock}>Enable app lock</button>
+            <button id="applock-lock-btn" type="button" onClick={onLockNow}>Lock now</button>
+            <button id="applock-unlock-btn" type="button" onClick={onUnlockNow}>Unlock</button>
+            <button id="applock-disable-btn" type="button" onClick={onDisableLock}>Disable</button>
+          </div>
+          {appLockMsg && <p id="applock-message" role="alert" className="detail">{appLockMsg}</p>}
         </div>
       </section>
     </>
