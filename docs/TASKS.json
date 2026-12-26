@@ -1492,7 +1492,7 @@
         "Launch the Windows artifact and exercise keyboard focus and real bootstrap IPC."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: React startup diagnostics"
     },
     {
