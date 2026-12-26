@@ -36,6 +36,13 @@
     "allow-app-lock-enable",
     "allow-app-lock-lock",
     "allow-app-lock-unlock",
-    "allow-app-lock-disable"
+    "allow-app-lock-disable",
+    "allow-jira-list-connections",
+    "allow-jira-connect-account",
+    "allow-jira-test-connection",
+    "allow-jira-load-assigned-issues",
+    "allow-jira-browse-assigned-issues",
+    "allow-jira-find-issue-by-key",
+    "allow-jira-validate-external-issue-url"
   ]
 }

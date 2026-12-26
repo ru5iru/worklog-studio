@@ -2,10 +2,14 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
   parseAppLockStatus,
+  parseAssignedIssuesList,
   parseBootstrapInfo,
   parseCredentialProbeResult,
   parseDiagnosticProbeResult,
+  parseExternalIssue,
   parseInstanceOwnershipStatus,
+  parseJiraConnection,
+  parseJiraConnectionsList,
   parseLocalDailySummary,
   parseLocalProject,
   parseLocalTask,
@@ -14,16 +18,21 @@ import {
   parseStorageDiagnostics,
   parseWorkspaceProfile,
   type AppLockStatus,
+  type AssignedIssuesList,
   type BootstrapInfo,
+  type ConnectJiraResult,
   type CredentialProbeResult,
   type DiagnosticProbeResult,
+  type ExternalIssue,
   type InstanceOwnershipStatus,
+  type JiraConnectionsList,
   type LocalDailySummary,
   type LocalProject,
   type LocalTask,
   type LocalWorklog,
   type SequenceSnapshot,
   type StorageDiagnostics,
+  type TestJiraConnectionResult,
   type WorkspaceProfile,
 } from "./contracts";
 
@@ -367,4 +376,84 @@ export async function unlockAppNow(): Promise<AppLockStatus> {
 
 export async function disableAppLock(): Promise<AppLockStatus> {
   return parseAppLockStatus(await invoke<unknown>("app_lock_disable"));
+}
+
+export async function listJiraConnections(profileId: string): Promise<JiraConnectionsList> {
+  return parseJiraConnectionsList(
+    await invoke<unknown>("jira_list_connections", { payload: { profileId } }),
+  );
+}
+
+export async function connectJiraAccount(input: {
+  profileId: string;
+  siteUrl: string;
+  email: string;
+  apiToken: string;
+  safeName: string | null;
+}): Promise<ConnectJiraResult> {
+  const raw = await invoke<Record<string, unknown>>("jira_connect_account", { payload: input });
+  return {
+    schemaVersion: 1,
+    connection: parseJiraConnection(raw.connection),
+    updatedExisting: Boolean(raw.updatedExisting),
+    verifiedDisplayName: String(raw.verifiedDisplayName ?? ""),
+    authModeDisclosure: String(raw.authModeDisclosure ?? ""),
+  };
+}
+
+export async function testJiraConnection(
+  profileId: string,
+  connectionId: string,
+): Promise<TestJiraConnectionResult> {
+  return (await invoke<unknown>("jira_test_connection", {
+    payload: { profileId, connectionId },
+  })) as TestJiraConnectionResult;
+}
+
+export async function loadAssignedJiraIssues(
+  profileId: string,
+  connectionId: string,
+): Promise<AssignedIssuesList> {
+  return parseAssignedIssuesList(
+    await invoke<unknown>("jira_load_assigned_issues", {
+      payload: { profileId, connectionId },
+    }),
+  );
+}
+
+export async function browseAssignedJiraIssues(
+  profileId: string,
+  connectionId: string,
+  sortBy: string,
+  filterText: string,
+): Promise<AssignedIssuesList> {
+  return parseAssignedIssuesList(
+    await invoke<unknown>("jira_browse_assigned_issues", {
+      payload: { profileId, connectionId, sortBy, filterText },
+    }),
+  );
+}
+
+export async function findJiraIssueByKey(
+  profileId: string,
+  connectionId: string,
+  issueKey: string,
+): Promise<ExternalIssue> {
+  return parseExternalIssue(
+    await invoke<unknown>("jira_find_issue_by_key", {
+      payload: { profileId, connectionId, issueKey },
+    }),
+  );
+}
+
+export async function validateExternalJiraIssueUrl(
+  profileId: string,
+  connectionId: string,
+  issueKey: string,
+): Promise<string> {
+  return String(
+    await invoke<unknown>("jira_validate_external_issue_url", {
+      payload: { profileId, connectionId, issueKey },
+    }),
+  );
 }

@@ -1,11 +1,13 @@
 mod app_lock;
 mod credentials;
+mod jira_service;
 pub mod jira_transport;
 mod single_instance;
 mod storage;
 
 use app_lock::WindowsUserConsentVerifier;
 use credentials::WindowsCredentialStore;
+use jira_service::JiraServiceState;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use storage::AppStorage;
@@ -19,14 +21,16 @@ use worklog_core::credentials::{
 use worklog_core::instance::{
     InstanceOwnershipSnapshot, InstanceOwnershipState, INSTANCE_FOCUS_EVENT,
 };
+use worklog_core::issues::{IssueSortField, ASSIGNED_ISSUES_JQL};
+use worklog_core::provider::ExternalWorkItem;
 use worklog_core::storage::StorageDiagnosticsSnapshot;
 use worklog_core::window_sync::{
     validate_sequence_window, DiagnosticSequenceState, SequenceSnapshot, CHILD_DIAGNOSTIC_WINDOW,
     DIAGNOSTIC_SEQUENCE_EVENT,
 };
 use worklog_core::workspace::{
-    compute_local_daily_summary, LocalProjectRecord, LocalTaskRecord, LocalWorklogRecord,
-    WorkspaceProfileRecord,
+    compute_local_daily_summary, ConnectionRecord, LocalProjectRecord, LocalTaskRecord,
+    LocalWorklogRecord, WorkspaceProfileRecord, JIRA_API_TOKEN_DISCLOSURE,
 };
 use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};
 
@@ -585,6 +589,151 @@ impl From<AppLockSnapshot> for AppLockStatusDto {
     }
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct JiraConnectionDto {
+    schema_version: u32,
+    connection_id: String,
+    profile_id: String,
+    provider_kind: String,
+    resource_id: String,
+    verified_user_id: String,
+    safe_name: String,
+    generation: i64,
+}
+
+impl From<ConnectionRecord> for JiraConnectionDto {
+    fn from(r: ConnectionRecord) -> Self {
+        Self {
+            schema_version: 1,
+            connection_id: r.connection_id,
+            profile_id: r.profile_id,
+            provider_kind: r.provider_kind,
+            resource_id: r.resource_id,
+            verified_user_id: r.verified_user_id,
+            safe_name: r.safe_name,
+            generation: r.generation,
+        }
+    }
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct JiraConnectionsListDto {
+    schema_version: u32,
+    auth_mode_disclosure: &'static str,
+    connections: Vec<JiraConnectionDto>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ConnectJiraResultDto {
+    schema_version: u32,
+    connection: JiraConnectionDto,
+    updated_existing: bool,
+    verified_display_name: String,
+    auth_mode_disclosure: &'static str,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct TestJiraConnectionDto {
+    schema_version: u32,
+    ok: bool,
+    verified_account_id: String,
+    verified_display_name: String,
+    site_url: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ExternalIssueDto {
+    schema_version: u32,
+    connection_id: String,
+    item_key: String,
+    summary: String,
+    status_name: String,
+    priority_name: Option<String>,
+    due_date: Option<String>,
+    updated_at: Option<String>,
+    assignee_name: Option<String>,
+    original_estimate_secs: Option<u64>,
+    remaining_estimate_secs: Option<u64>,
+    time_spent_secs: Option<u64>,
+    browse_url: Option<String>,
+}
+
+impl From<ExternalWorkItem> for ExternalIssueDto {
+    fn from(i: ExternalWorkItem) -> Self {
+        Self {
+            schema_version: 1,
+            connection_id: i.connection_id,
+            item_key: i.item_key,
+            summary: i.summary,
+            status_name: i.status_name,
+            priority_name: i.priority_name,
+            due_date: i.due_date,
+            updated_at: i.updated_at,
+            assignee_name: i.assignee_name,
+            original_estimate_secs: i.original_estimate_secs,
+            remaining_estimate_secs: i.remaining_estimate_secs,
+            time_spent_secs: i.time_spent_secs,
+            browse_url: i.browse_url,
+        }
+    }
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct AssignedIssuesListDto {
+    schema_version: u32,
+    connection_id: String,
+    jql: &'static str,
+    complete: bool,
+    assigned_count: usize,
+    items: Vec<ExternalIssueDto>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ListConnectionsRequest {
+    profile_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ConnectJiraRequest {
+    profile_id: String,
+    site_url: String,
+    email: String,
+    api_token: String,
+    safe_name: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ConnectionScopedRequest {
+    profile_id: String,
+    connection_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BrowseAssignedIssuesRequest {
+    profile_id: String,
+    connection_id: String,
+    sort_by: String,
+    filter_text: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FindIssueByKeyRequest {
+    profile_id: String,
+    connection_id: String,
+    issue_key: String,
+}
+
 fn ensure_business_unlocked(
     lock_state: &tauri::State<'_, Mutex<AppLockState>>,
     inst_state: &tauri::State<'_, Mutex<InstanceOwnershipState>>,
@@ -1068,6 +1217,191 @@ async fn app_lock_disable(
     Ok(AppLockStatusDto::from(snap))
 }
 
+/// Lists saved Jira connections for a profile without exposing tokens (JWD-009).
+#[tauri::command]
+fn jira_list_connections(
+    window: tauri::Window,
+    payload: ListConnectionsRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<JiraConnectionsListDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let list = with_ready_storage(&state, |storage| {
+        storage.list_connections(&payload.profile_id)
+    })?;
+    Ok(JiraConnectionsListDto {
+        schema_version: 1,
+        auth_mode_disclosure: JIRA_API_TOKEN_DISCLOSURE,
+        connections: list.into_iter().map(JiraConnectionDto::from).collect(),
+    })
+}
+
+/// Verifies `/myself` and persists a Jira Cloud account connection with OS-held API token (JWD-009).
+#[tauri::command]
+async fn jira_connect_account(
+    window: tauri::Window,
+    payload: ConnectJiraRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<ConnectJiraResultDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let (record, updated_existing, verified_display_name, disclosure) =
+        with_ready_storage(&state, |storage| {
+            jira.verify_and_save_connection(
+                storage,
+                &payload.profile_id,
+                &payload.site_url,
+                &payload.email,
+                &payload.api_token,
+                payload.safe_name.as_deref(),
+            )
+        })?;
+    Ok(ConnectJiraResultDto {
+        schema_version: 1,
+        connection: JiraConnectionDto::from(record),
+        updated_existing,
+        verified_display_name,
+        auth_mode_disclosure: disclosure,
+    })
+}
+
+/// Tests an existing Jira connection using its OS-held API token (JWD-009).
+#[tauri::command]
+async fn jira_test_connection(
+    window: tauri::Window,
+    payload: ConnectionScopedRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<TestJiraConnectionDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let (verified_account_id, verified_display_name, site_url) =
+        with_ready_storage(&state, |storage| {
+            jira.test_connection(storage, &payload.profile_id, &payload.connection_id)
+        })?;
+    Ok(TestJiraConnectionDto {
+        schema_version: 1,
+        ok: true,
+        verified_account_id,
+        verified_display_name,
+        site_url,
+    })
+}
+
+/// Loads all cursor pages of the assigned-issue query into session memory (JWD-010).
+#[tauri::command]
+async fn jira_load_assigned_issues(
+    window: tauri::Window,
+    payload: ConnectionScopedRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<AssignedIssuesListDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let items = with_ready_storage(&state, |storage| {
+        jira.load_assigned_issues(storage, &payload.profile_id, &payload.connection_id)
+    })?;
+    Ok(AssignedIssuesListDto {
+        schema_version: 1,
+        connection_id: payload.connection_id,
+        jql: ASSIGNED_ISSUES_JQL,
+        complete: true,
+        assigned_count: items.len(),
+        items: items.into_iter().map(ExternalIssueDto::from).collect(),
+    })
+}
+
+/// Browses the loaded assigned-issue list with sorting and text filtering (JWD-010).
+#[tauri::command]
+fn jira_browse_assigned_issues(
+    window: tauri::Window,
+    payload: BrowseAssignedIssuesRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<AssignedIssuesListDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    // Verify connection belongs to profile
+    let exists = with_ready_storage(&state, |storage| {
+        storage.get_connection(&payload.profile_id, &payload.connection_id)
+    })?;
+    if exists.is_none() {
+        return Err("Connection not found for this profile.".to_owned());
+    }
+    let sort = IssueSortField::parse(&payload.sort_by);
+    let guard = jira
+        .issues
+        .lock()
+        .map_err(|_| "Session issues store lock poisoned.".to_owned())?;
+    let complete = guard.is_assigned_complete(&payload.connection_id);
+    let assigned_count = guard.assigned_keys(&payload.connection_id).len();
+    let items = guard.browse_assigned(&payload.connection_id, sort, &payload.filter_text);
+    Ok(AssignedIssuesListDto {
+        schema_version: 1,
+        connection_id: payload.connection_id,
+        jql: ASSIGNED_ISSUES_JQL,
+        complete,
+        assigned_count,
+        items: items.into_iter().map(ExternalIssueDto::from).collect(),
+    })
+}
+
+/// Finds and inspects an issue by validated key without altering assigned membership (JWD-011).
+#[tauri::command]
+async fn jira_find_issue_by_key(
+    window: tauri::Window,
+    payload: FindIssueByKeyRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<ExternalIssueDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let item = with_ready_storage(&state, |storage| {
+        jira.find_issue_by_key(
+            storage,
+            &payload.profile_id,
+            &payload.connection_id,
+            &payload.issue_key,
+        )
+    })?;
+    Ok(ExternalIssueDto::from(item))
+}
+
+/// Validates a strict HTTPS Jira issue browse URL before external navigation (JWD-011).
+#[tauri::command]
+fn jira_validate_external_issue_url(
+    window: tauri::Window,
+    payload: FindIssueByKeyRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<String, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        jira.validated_external_issue_url(
+            storage,
+            &payload.profile_id,
+            &payload.connection_id,
+            &payload.issue_key,
+        )
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -1085,10 +1419,14 @@ pub fn run() -> tauri::Result<()> {
     };
     let ownership_scope = primary_guard.scope().to_owned();
 
+    let jira_service =
+        JiraServiceState::new().map_err(|err| tauri::Error::Io(std::io::Error::other(err)))?;
+
     tauri::Builder::default()
         .manage(Mutex::new(DiagnosticSequenceState::default()))
         .manage(Mutex::new(InstanceOwnershipState::new(ownership_scope)))
         .manage(Mutex::new(AppLockState::default()))
+        .manage(jira_service)
         .setup(move |app| {
             let app_handle = app.handle().clone();
             primary_guard
@@ -1163,7 +1501,14 @@ pub fn run() -> tauri::Result<()> {
             app_lock_enable,
             app_lock_lock,
             app_lock_unlock,
-            app_lock_disable
+            app_lock_disable,
+            jira_list_connections,
+            jira_connect_account,
+            jira_test_connection,
+            jira_load_assigned_issues,
+            jira_browse_assigned_issues,
+            jira_find_issue_by_key,
+            jira_validate_external_issue_url
         ])
         .run(tauri::generate_context!())
 }

@@ -28,6 +28,7 @@ import type {
   LocalWorklog,
   WorkspaceProfile,
 } from "../contracts";
+import { JiraWorkspace } from "./JiraWorkspace";
 
 function formatDuration(secs: number): string {
   const hrs = Math.floor(secs / 3600);
@@ -602,6 +603,8 @@ export function PersonalWorkspace() {
           {appLockMsg && <p id="applock-message" role="alert" className="detail">{appLockMsg}</p>}
         </div>
       </section>
+
+      <JiraWorkspace profileId={profile.profileId} />
     </>
   );
 }

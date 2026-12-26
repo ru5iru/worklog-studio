@@ -13,8 +13,8 @@ use worklog_core::storage::{
     CANONICAL_MIGRATIONS, CURRENT_SCHEMA_VERSION,
 };
 use worklog_core::workspace::{
-    validate_bounded_label, validate_worklog_draft_input, LocalProjectRecord, LocalTaskRecord,
-    LocalWorklogRecord, WorkspaceProfileRecord,
+    validate_bounded_label, validate_worklog_draft_input, ConnectionRecord, LocalProjectRecord,
+    LocalTaskRecord, LocalWorklogRecord, WorkspaceProfileRecord,
 };
 
 static LOCAL_ID_COUNTER: AtomicU64 = AtomicU64::new(1);
@@ -599,6 +599,164 @@ impl AppStorage {
             description: validated.description,
             draft_state: "local_only",
         })
+    }
+
+    /// Lists all saved provider connections for `profile_id` (metadata only, zero tokens; JWD-009).
+    pub fn list_connections(&self, profile_id: &str) -> Result<Vec<ConnectionRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT connection_id, profile_id, provider_kind, resource_id, verified_user_id,
+                        safe_name, credential_ref, generation
+                 FROM connections
+                 WHERE profile_id = ?1
+                 ORDER BY safe_name ASC, connection_id ASC",
+            )
+            .map_err(|err| format!("Failed to prepare connections query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id], |row| {
+                Ok(ConnectionRecord {
+                    connection_id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    provider_kind: row.get(2)?,
+                    resource_id: row.get(3)?,
+                    verified_user_id: row.get(4)?,
+                    safe_name: row.get(5)?,
+                    credential_ref: row.get(6)?,
+                    generation: row.get(7)?,
+                })
+            })
+            .map_err(|err| format!("Failed to query connections: {err}"))?;
+        let mut out = Vec::new();
+        for item in rows {
+            out.push(item.map_err(|err| format!("Failed to decode connection: {err}"))?);
+        }
+        Ok(out)
+    }
+
+    /// Reads one trusted connection scoped strictly to `profile_id` (JWD-009).
+    pub fn get_connection(
+        &self,
+        profile_id: &str,
+        connection_id: &str,
+    ) -> Result<Option<ConnectionRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        conn.query_row(
+            "SELECT connection_id, profile_id, provider_kind, resource_id, verified_user_id,
+                    safe_name, credential_ref, generation
+             FROM connections
+             WHERE profile_id = ?1 AND connection_id = ?2",
+            params![profile_id, connection_id],
+            |row| {
+                Ok(ConnectionRecord {
+                    connection_id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    provider_kind: row.get(2)?,
+                    resource_id: row.get(3)?,
+                    verified_user_id: row.get(4)?,
+                    safe_name: row.get(5)?,
+                    credential_ref: row.get(6)?,
+                    generation: row.get(7)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(|err| format!("Failed to read connection: {err}"))
+    }
+
+    /// Upserts a verified provider connection, detecting duplicate `(provider_kind, resource_id, verified_user_id)`
+    /// within the profile and updating the existing row explicitly rather than duplicating (JWD-009).
+    #[allow(clippy::too_many_arguments)]
+    pub fn upsert_verified_connection(
+        &self,
+        profile_id: &str,
+        provider_kind: &str,
+        resource_id: &str,
+        verified_user_id: &str,
+        safe_name: &str,
+        credential_ref: &str,
+    ) -> Result<(ConnectionRecord, bool), String> {
+        let valid_name = validate_bounded_label(safe_name, "Connection name")?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start connection transaction: {err}"))?;
+
+        let existing: Option<(String, i64)> = tx
+            .query_row(
+                "SELECT connection_id, generation
+                 FROM connections
+                 WHERE profile_id = ?1 AND provider_kind = ?2
+                   AND resource_id = ?3 AND verified_user_id = ?4",
+                params![profile_id, provider_kind, resource_id, verified_user_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(|err| format!("Failed to check duplicate connection: {err}"))?;
+
+        let (record, updated_existing) = if let Some((existing_id, old_gen)) = existing {
+            let next_gen = old_gen.saturating_add(1);
+            tx.execute(
+                "UPDATE connections
+                 SET safe_name = ?1, credential_ref = ?2, generation = ?3
+                 WHERE connection_id = ?4 AND profile_id = ?5",
+                params![
+                    valid_name,
+                    credential_ref,
+                    next_gen,
+                    existing_id,
+                    profile_id
+                ],
+            )
+            .map_err(|err| format!("Failed to update existing connection: {err}"))?;
+            (
+                ConnectionRecord {
+                    connection_id: existing_id,
+                    profile_id: profile_id.to_owned(),
+                    provider_kind: provider_kind.to_owned(),
+                    resource_id: resource_id.to_owned(),
+                    verified_user_id: verified_user_id.to_owned(),
+                    safe_name: valid_name,
+                    credential_ref: credential_ref.to_owned(),
+                    generation: next_gen,
+                },
+                true,
+            )
+        } else {
+            let new_id = next_local_id("conn");
+            tx.execute(
+                "INSERT INTO connections
+                 (connection_id, profile_id, provider_kind, resource_id, verified_user_id, safe_name, credential_ref, generation)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1)",
+                params![
+                    new_id,
+                    profile_id,
+                    provider_kind,
+                    resource_id,
+                    verified_user_id,
+                    valid_name,
+                    credential_ref,
+                ],
+            )
+            .map_err(|err| format!("Failed to insert verified connection: {err}"))?;
+            (
+                ConnectionRecord {
+                    connection_id: new_id,
+                    profile_id: profile_id.to_owned(),
+                    provider_kind: provider_kind.to_owned(),
+                    resource_id: resource_id.to_owned(),
+                    verified_user_id: verified_user_id.to_owned(),
+                    safe_name: valid_name,
+                    credential_ref: credential_ref.to_owned(),
+                    generation: 1,
+                },
+                false,
+            )
+        };
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit verified connection: {err}"))?;
+        Ok((record, updated_existing))
     }
 }
 
@@ -1242,6 +1400,58 @@ mod tests {
                     diag,
                     Ok(ref d) if d.initialized && d.table_count == EXPECTED_V1_TABLES.len() && !d.has_published_history_table
                 ));
+            }
+        }
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn multiple_jira_connections_persist_and_deduplicate_same_identity() {
+        let db_path = unique_temp_db("conns-jwd009");
+        let init = AppStorage::initialize(db_path.clone());
+        assert!(init.is_ok());
+        if let Ok((storage, _)) = init {
+            if let Ok(profile) = storage.create_profile("Multi Jira Owner") {
+                let first = storage.upsert_verified_connection(
+                    &profile.profile_id,
+                    "jira_cloud",
+                    "https://site-a.atlassian.net",
+                    "acct-a",
+                    "Site A",
+                    "cred-a",
+                );
+                assert!(matches!(first, Ok((ref c, false)) if c.generation == 1));
+
+                let second = storage.upsert_verified_connection(
+                    &profile.profile_id,
+                    "jira_cloud",
+                    "https://site-b.atlassian.net",
+                    "acct-b",
+                    "Site B",
+                    "cred-b",
+                );
+                assert!(matches!(second, Ok((ref c, false)) if c.generation == 1));
+
+                // Duplicate (provider, resource, verified_user_id) updates explicitly & bumps generation
+                let dup = storage.upsert_verified_connection(
+                    &profile.profile_id,
+                    "jira_cloud",
+                    "https://site-a.atlassian.net",
+                    "acct-a",
+                    "Site A Refreshed",
+                    "cred-a-2",
+                );
+                assert!(
+                    matches!(dup, Ok((ref c, true)) if c.generation == 2 && c.safe_name == "Site A Refreshed")
+                );
+
+                // Restart persistence retains exactly 2 distinct connections
+                if let Ok((storage2, _)) = AppStorage::initialize(db_path.clone()) {
+                    let listed = storage2.list_connections(&profile.profile_id);
+                    assert_eq!(listed.map(|v| v.len()), Ok(2));
+                }
             }
         }
         if let Some(dir) = db_path.parent() {

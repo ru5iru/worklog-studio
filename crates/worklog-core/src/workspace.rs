@@ -11,6 +11,24 @@ use crate::time_input::{parse_duration_input, resolve_local_start_time, DstResol
 /// Mandatory truthful scope label for local-only daily totals (JWD-088, FR-045).
 pub const LOCAL_ONLY_SCOPE_LABEL: &str = "Local entries only; no Jira connection configured";
 
+/// Mandatory API-token mode disclosure shown in Connections UI (JWD-009, FR-001, NFR-001).
+pub const JIRA_API_TOKEN_DISCLOSURE: &str =
+    "Jira Cloud connections use personal email + API token held in Windows Credential Manager. \
+     Tokens are never stored in SQLite or returned to the UI.";
+
+/// Durable provider connection metadata (zero raw tokens stored in SQLite; JWD-009).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConnectionRecord {
+    pub connection_id: String,
+    pub profile_id: String,
+    pub provider_kind: String,
+    pub resource_id: String,
+    pub verified_user_id: String,
+    pub safe_name: String,
+    pub credential_ref: String,
+    pub generation: i64,
+}
+
 /// Rust-calculated local daily summary for a single local date and IANA timezone (JWD-088).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalDailySummary {

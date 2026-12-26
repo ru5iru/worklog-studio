@@ -32,6 +32,13 @@ fn main() {
             "app_lock_lock",
             "app_lock_unlock",
             "app_lock_disable",
+            "jira_list_connections",
+            "jira_connect_account",
+            "jira_test_connection",
+            "jira_load_assigned_issues",
+            "jira_browse_assigned_issues",
+            "jira_find_issue_by_key",
+            "jira_validate_external_issue_url",
         ]),
     ))
     .unwrap_or_else(|error| {

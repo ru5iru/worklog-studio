@@ -116,6 +116,64 @@ export interface AppLockStatus {
   liveDbDisclosure: string;
 }
 
+export interface JiraConnection {
+  schemaVersion: 1;
+  connectionId: string;
+  profileId: string;
+  providerKind: string;
+  resourceId: string;
+  verifiedUserId: string;
+  safeName: string;
+  generation: number;
+}
+
+export interface JiraConnectionsList {
+  schemaVersion: 1;
+  authModeDisclosure: string;
+  connections: JiraConnection[];
+}
+
+export interface ConnectJiraResult {
+  schemaVersion: 1;
+  connection: JiraConnection;
+  updatedExisting: boolean;
+  verifiedDisplayName: string;
+  authModeDisclosure: string;
+}
+
+export interface TestJiraConnectionResult {
+  schemaVersion: 1;
+  ok: boolean;
+  verifiedAccountId: string;
+  verifiedDisplayName: string;
+  siteUrl: string;
+}
+
+export interface ExternalIssue {
+  schemaVersion: 1;
+  connectionId: string;
+  itemKey: string;
+  summary: string;
+  statusName: string;
+  priorityName: string | null;
+  dueDate: string | null;
+  updatedAt: string | null;
+  assigneeName: string | null;
+  originalEstimateSecs: number | null;
+  remainingEstimateSecs: number | null;
+  timeSpentSecs: number | null;
+  browseUrl: string | null;
+}
+
+export interface AssignedIssuesList {
+  schemaVersion: 1;
+  connectionId: string;
+  jql: string;
+  complete: boolean;
+  assignedCount: number;
+  items: ExternalIssue[];
+}
+
 export function parseBootstrapInfo(value: unknown): BootstrapInfo {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Invalid native bootstrap response.");
@@ -317,4 +375,70 @@ export function parseAppLockStatus(value: unknown): AppLockStatus {
     throw new Error("Unsupported app lock status contract.");
   }
   return item as unknown as AppLockStatus;
+}
+
+export function parseJiraConnection(value: unknown): JiraConnection {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid Jira connection response.");
+  }
+  const item = value as Record<string, unknown>;
+  if ("apiToken" in item || "token" in item || "password" in item) {
+    throw new Error("Forbidden credential field in Jira connection DTO.");
+  }
+  if (item.schemaVersion !== 1 || typeof item.connectionId !== "string"
+      || typeof item.profileId !== "string" || typeof item.resourceId !== "string"
+      || typeof item.verifiedUserId !== "string" || typeof item.safeName !== "string"
+      || typeof item.generation !== "number") {
+    throw new Error("Unsupported Jira connection contract.");
+  }
+  return item as unknown as JiraConnection;
+}
+
+export function parseJiraConnectionsList(value: unknown): JiraConnectionsList {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid Jira connections list response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.authModeDisclosure !== "string"
+      || !Array.isArray(item.connections)) {
+    throw new Error("Unsupported Jira connections list contract.");
+  }
+  return {
+    schemaVersion: 1,
+    authModeDisclosure: item.authModeDisclosure,
+    connections: item.connections.map(parseJiraConnection),
+  };
+}
+
+export function parseExternalIssue(value: unknown): ExternalIssue {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid external issue response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.connectionId !== "string"
+      || typeof item.itemKey !== "string" || typeof item.summary !== "string"
+      || typeof item.statusName !== "string") {
+    throw new Error("Unsupported external issue contract.");
+  }
+  return item as unknown as ExternalIssue;
+}
+
+export function parseAssignedIssuesList(value: unknown): AssignedIssuesList {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid assigned issues list response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.connectionId !== "string"
+      || typeof item.jql !== "string" || typeof item.complete !== "boolean"
+      || typeof item.assignedCount !== "number" || !Array.isArray(item.items)) {
+    throw new Error("Unsupported assigned issues list contract.");
+  }
+  return {
+    schemaVersion: 1,
+    connectionId: item.connectionId,
+    jql: item.jql,
+    complete: item.complete,
+    assignedCount: item.assignedCount,
+    items: item.items.map(parseExternalIssue),
+  };
 }
