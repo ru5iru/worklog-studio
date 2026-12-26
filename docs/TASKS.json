@@ -1520,7 +1520,7 @@
         "Document DST and rounding examples in contracts."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
       "wiredBy": "JWD-014"
     },

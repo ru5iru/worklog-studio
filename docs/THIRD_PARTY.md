@@ -12,6 +12,7 @@ Accessed on 2026-12-23. Official documentation/registry facts are researched, no
 | serde | 1.0.230 | Safe bootstrap DTO serialization | Registry verified; full transitive review pending |
 | keyring | 3.6.3 | Windows Credential Manager native adapter (`windows-native`, `JWD-003`) | `MIT OR Apache-2.0` (`open-source-cooperative/keyring-rs`); audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
 | cocoon | 0.6.0 | Established encrypted backup container format (`JWD-069`, `ADR-0012`) | `MIT` (`fadeevab/cocoon`); audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories; `age 0.13.0` rejected due to transitive `basic-toml` `RUSTSEC-2026-0374`) |
+| jiff | 1.1.1 | Bundled IANA timezone database and explicit DST disambiguation (`JWD-012`) | `Unlicense OR MIT` (`BurntSushi/jiff`, `tzdb-bundle-always`); audited in `Cargo.lock` via `JWD-120` (6 crates added, 0 RustSec advisories) |
 | @tauri-apps/api | 2.13.0 | Narrow webview IPC | Exact installed version recorded in bun.lock |
 | @tauri-apps/cli | 2.13.1 | Desktop developer CLI | Exact installed version recorded in bun.lock |
 | Vite | 8.4.5 | Local frontend development/build only | Exact installed version recorded in bun.lock |

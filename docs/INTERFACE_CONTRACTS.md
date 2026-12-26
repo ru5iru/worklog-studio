@@ -67,7 +67,7 @@ Safe error codes include INVALID_INPUT, PROFILE_LOCKED, NOT_CONNECTED, UNSUPPORT
 
 Read timeouts/bodies/pages/retries remain bounded; provisional limits are approximately 30-second budgets, up to three read attempts, four global reads/writes and one month at a time. No automatic write attempts. Final tuning needs measured evidence.
 
-Duration examples: 30 means 1800 seconds; 45m means 2700; 1.5h and 1h 30m mean 5400. Reject nonpositive/overflow/day units. Rust owns configured-zone conversion, explicit DST ambiguity handling and fresh supported Jira estimate formulas.
+Duration examples (`crates/worklog-core/src/time_input.rs`, `JWD-012`): `30` means `1800` seconds; `45m` means `2700`; `1.5h` and `1h 30m` mean `5400`. Reject zero, negatives, overflow, and day/week/second units (`d`, `w`, `s`). Rust owns configured IANA-zone conversion (`jiff 1.1.1` bundled TZDB): nonexistent spring-forward DST gaps (e.g. `America/New_York` `2026-03-08T02:30`) and repeated fall-back folds (e.g. `America/New_York` `2026-11-01T01:30`) fail closed under `DstResolutionPolicy::RejectAmbiguous` and require explicit `UseEarlierOffset` / `UseLaterOffset` resolution rather than silent normalization. Quarter-hour default rounding (`round_quarter_hour_default`) rounds half-up (`:07` -> `:00`, `:08` -> `:15`, `:53` -> next hour `:00`) with full day/month/year rollover (e.g. `2026-12-31 23:55` -> `2027-01-01 00:00`).
 
 Events carry schema, safe scope, generation and revision. Ignore stale revisions, suppress locked sensitive events and purge transient history on lock/disconnect/erase/quit. Main/floating/tray share one timer service. Quit offers Save locally and quit, Pause and quit, or Cancel; failed local save keeps the session and app open.
 
