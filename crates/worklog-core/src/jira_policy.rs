@@ -229,10 +229,12 @@ impl Drop for ConcurrencyPermit<'_> {
     }
 }
 
+type IssueLockMap = HashMap<(String, String), Arc<Mutex<()>>>;
+
 /// Serializes conflicting estimate/worklog mutations for the same `(connection_id, issue_key)`.
 #[derive(Debug, Default)]
 pub struct IssueWriteSerializer {
-    locks: Mutex<HashMap<(String, String), Arc<Mutex<()>>>>,
+    locks: Mutex<IssueLockMap>,
 }
 
 impl IssueWriteSerializer {
