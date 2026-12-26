@@ -124,6 +124,276 @@ impl AppStorage {
             .map_err(|err| format!("Failed to commit local profile: {err}"))?;
         Ok(record)
     }
+
+    /// Lists local projects for a profile (JWD-062).
+    pub fn list_projects(
+        &self,
+        profile_id: &str,
+        include_archived: bool,
+    ) -> Result<Vec<LocalProjectRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let sql = if include_archived {
+            "SELECT project_id, profile_id, name, archived FROM local_projects WHERE profile_id = ?1 ORDER BY archived ASC, name ASC"
+        } else {
+            "SELECT project_id, profile_id, name, archived FROM local_projects WHERE profile_id = ?1 AND archived = 0 ORDER BY name ASC"
+        };
+        let mut stmt = conn
+            .prepare(sql)
+            .map_err(|err| format!("Failed to prepare project query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id], |row| {
+                let arch: i64 = row.get(3)?;
+                Ok(LocalProjectRecord {
+                    project_id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    name: row.get(2)?,
+                    archived: arch == 1,
+                })
+            })
+            .map_err(|err| format!("Failed to query local projects: {err}"))?;
+        let mut out = Vec::new();
+        for item in rows {
+            out.push(item.map_err(|err| format!("Failed to decode local project: {err}"))?);
+        }
+        Ok(out)
+    }
+
+    /// Creates a local project scoped to `profile_id` (JWD-062).
+    pub fn create_project(
+        &self,
+        profile_id: &str,
+        name: &str,
+    ) -> Result<LocalProjectRecord, String> {
+        let valid_name = validate_bounded_label(name, "Project name")?;
+        let conn = open_configured_connection(&self.db_path)?;
+        let record = LocalProjectRecord {
+            project_id: next_local_id("proj"),
+            profile_id: profile_id.to_owned(),
+            name: valid_name,
+            archived: false,
+        };
+        conn.execute(
+            "INSERT INTO local_projects (project_id, profile_id, name, archived) VALUES (?1, ?2, ?3, 0)",
+            params![record.project_id, record.profile_id, record.name],
+        )
+        .map_err(|err| format!("Failed to create local project: {err}"))?;
+        Ok(record)
+    }
+
+    /// Renames an existing local project owned by `profile_id` (JWD-062).
+    pub fn rename_project(
+        &self,
+        profile_id: &str,
+        project_id: &str,
+        name: &str,
+    ) -> Result<LocalProjectRecord, String> {
+        let valid_name = validate_bounded_label(name, "Project name")?;
+        let conn = open_configured_connection(&self.db_path)?;
+        let changed = conn
+            .execute(
+                "UPDATE local_projects SET name = ?1 WHERE project_id = ?2 AND profile_id = ?3",
+                params![valid_name, project_id, profile_id],
+            )
+            .map_err(|err| format!("Failed to rename local project: {err}"))?;
+        if changed == 0 {
+            return Err("Local project not found for this profile.".to_owned());
+        }
+        conn.query_row(
+            "SELECT project_id, profile_id, name, archived FROM local_projects WHERE project_id = ?1 AND profile_id = ?2",
+            params![project_id, profile_id],
+            |row| {
+                let arch: i64 = row.get(3)?;
+                Ok(LocalProjectRecord {
+                    project_id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    name: row.get(2)?,
+                    archived: arch == 1,
+                })
+            },
+        )
+        .map_err(|err| format!("Failed to read renamed local project: {err}"))
+    }
+
+    /// Archives or unarchives a local project without deleting historical worklogs (JWD-062).
+    pub fn set_project_archived(
+        &self,
+        profile_id: &str,
+        project_id: &str,
+        archived: bool,
+    ) -> Result<LocalProjectRecord, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let arch_int: i64 = i64::from(archived);
+        let changed = conn
+            .execute(
+                "UPDATE local_projects SET archived = ?1 WHERE project_id = ?2 AND profile_id = ?3",
+                params![arch_int, project_id, profile_id],
+            )
+            .map_err(|err| format!("Failed to update project archive state: {err}"))?;
+        if changed == 0 {
+            return Err("Local project not found for this profile.".to_owned());
+        }
+        conn.query_row(
+            "SELECT project_id, profile_id, name, archived FROM local_projects WHERE project_id = ?1 AND profile_id = ?2",
+            params![project_id, profile_id],
+            |row| {
+                let arch: i64 = row.get(3)?;
+                Ok(LocalProjectRecord {
+                    project_id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    name: row.get(2)?,
+                    archived: arch == 1,
+                })
+            },
+        )
+        .map_err(|err| format!("Failed to read local project: {err}"))
+    }
+
+    /// Lists optional local tasks for a project owned by `profile_id` (JWD-062).
+    pub fn list_tasks(
+        &self,
+        profile_id: &str,
+        project_id: &str,
+        include_archived: bool,
+    ) -> Result<Vec<LocalTaskRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let sql = if include_archived {
+            "SELECT t.task_id, t.project_id, t.title, t.archived
+             FROM local_tasks t
+             INNER JOIN local_projects p ON p.project_id = t.project_id
+             WHERE p.profile_id = ?1 AND t.project_id = ?2
+             ORDER BY t.archived ASC, t.title ASC"
+        } else {
+            "SELECT t.task_id, t.project_id, t.title, t.archived
+             FROM local_tasks t
+             INNER JOIN local_projects p ON p.project_id = t.project_id
+             WHERE p.profile_id = ?1 AND t.project_id = ?2 AND t.archived = 0
+             ORDER BY t.title ASC"
+        };
+        let mut stmt = conn
+            .prepare(sql)
+            .map_err(|err| format!("Failed to prepare task query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id, project_id], |row| {
+                let arch: i64 = row.get(3)?;
+                Ok(LocalTaskRecord {
+                    task_id: row.get(0)?,
+                    project_id: row.get(1)?,
+                    title: row.get(2)?,
+                    archived: arch == 1,
+                })
+            })
+            .map_err(|err| format!("Failed to query local tasks: {err}"))?;
+        let mut out = Vec::new();
+        for item in rows {
+            out.push(item.map_err(|err| format!("Failed to decode local task: {err}"))?);
+        }
+        Ok(out)
+    }
+
+    /// Creates an optional local task under a verified project of `profile_id` (JWD-062).
+    pub fn create_task(
+        &self,
+        profile_id: &str,
+        project_id: &str,
+        title: &str,
+    ) -> Result<LocalTaskRecord, String> {
+        let valid_title = validate_bounded_label(title, "Task title")?;
+        let conn = open_configured_connection(&self.db_path)?;
+        let owns_project: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM local_projects WHERE project_id = ?1 AND profile_id = ?2",
+                params![project_id, profile_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| format!("Failed to validate parent project: {err}"))?;
+        if owns_project == 0 {
+            return Err("Parent project does not exist for this profile.".to_owned());
+        }
+        let record = LocalTaskRecord {
+            task_id: next_local_id("task"),
+            project_id: project_id.to_owned(),
+            title: valid_title,
+            archived: false,
+        };
+        conn.execute(
+            "INSERT INTO local_tasks (task_id, project_id, title, archived) VALUES (?1, ?2, ?3, 0)",
+            params![record.task_id, record.project_id, record.title],
+        )
+        .map_err(|err| format!("Failed to create local task: {err}"))?;
+        Ok(record)
+    }
+
+    /// Renames a local task owned by `profile_id` (JWD-062).
+    pub fn rename_task(
+        &self,
+        profile_id: &str,
+        task_id: &str,
+        title: &str,
+    ) -> Result<LocalTaskRecord, String> {
+        let valid_title = validate_bounded_label(title, "Task title")?;
+        let conn = open_configured_connection(&self.db_path)?;
+        let changed = conn
+            .execute(
+                "UPDATE local_tasks SET title = ?1
+                 WHERE task_id = ?2
+                   AND project_id IN (SELECT project_id FROM local_projects WHERE profile_id = ?3)",
+                params![valid_title, task_id, profile_id],
+            )
+            .map_err(|err| format!("Failed to rename local task: {err}"))?;
+        if changed == 0 {
+            return Err("Local task not found for this profile.".to_owned());
+        }
+        conn.query_row(
+            "SELECT task_id, project_id, title, archived FROM local_tasks WHERE task_id = ?1",
+            params![task_id],
+            |row| {
+                let arch: i64 = row.get(3)?;
+                Ok(LocalTaskRecord {
+                    task_id: row.get(0)?,
+                    project_id: row.get(1)?,
+                    title: row.get(2)?,
+                    archived: arch == 1,
+                })
+            },
+        )
+        .map_err(|err| format!("Failed to read renamed local task: {err}"))
+    }
+
+    /// Archives or unarchives a local task without removing historical worklogs (JWD-062).
+    pub fn set_task_archived(
+        &self,
+        profile_id: &str,
+        task_id: &str,
+        archived: bool,
+    ) -> Result<LocalTaskRecord, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let arch_int: i64 = i64::from(archived);
+        let changed = conn
+            .execute(
+                "UPDATE local_tasks SET archived = ?1
+                 WHERE task_id = ?2
+                   AND project_id IN (SELECT project_id FROM local_projects WHERE profile_id = ?3)",
+                params![arch_int, task_id, profile_id],
+            )
+            .map_err(|err| format!("Failed to update task archive state: {err}"))?;
+        if changed == 0 {
+            return Err("Local task not found for this profile.".to_owned());
+        }
+        conn.query_row(
+            "SELECT task_id, project_id, title, archived FROM local_tasks WHERE task_id = ?1",
+            params![task_id],
+            |row| {
+                let arch: i64 = row.get(3)?;
+                Ok(LocalTaskRecord {
+                    task_id: row.get(0)?,
+                    project_id: row.get(1)?,
+                    title: row.get(2)?,
+                    archived: arch == 1,
+                })
+            },
+        )
+        .map_err(|err| format!("Failed to read local task: {err}"))
+    }
 }
 
 fn now_utc_iso_secs() -> String {
@@ -537,6 +807,71 @@ mod tests {
                 assert!(reopened.is_ok());
                 if let Ok((storage2, _)) = reopened {
                     assert_eq!(storage2.get_active_profile(), Ok(Some(profile)));
+                }
+            }
+        }
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn projects_and_tasks_crud_archive_and_hierarchy_validation() {
+        let db_path = unique_temp_db("proj-task-jwd062");
+        let init = AppStorage::initialize(db_path.clone());
+        assert!(init.is_ok());
+        if let Ok((storage, _)) = init {
+            if let Ok(profile) = storage.create_profile("Local Dev") {
+                let proj_res = storage.create_project(&profile.profile_id, "Core App");
+                assert!(proj_res.is_ok());
+                if let Ok(proj) = proj_res {
+                    // Invalid parent project rejected
+                    assert!(storage
+                        .create_task(&profile.profile_id, "missing-proj", "Orphan")
+                        .is_err());
+
+                    let task_res =
+                        storage.create_task(&profile.profile_id, &proj.project_id, "Initial Task");
+                    assert!(task_res.is_ok());
+                    if let Ok(task) = task_res {
+                        let renamed_p = storage.rename_project(
+                            &profile.profile_id,
+                            &proj.project_id,
+                            "Core Desktop",
+                        );
+                        assert!(matches!(renamed_p, Ok(ref p) if p.name == "Core Desktop"));
+
+                        let renamed_t =
+                            storage.rename_task(&profile.profile_id, &task.task_id, "Refined Task");
+                        assert!(matches!(renamed_t, Ok(ref t) if t.title == "Refined Task"));
+
+                        // Archive task & project: active list hides them, include_archived retains them
+                        assert!(storage
+                            .set_task_archived(&profile.profile_id, &task.task_id, true)
+                            .is_ok());
+                        assert!(storage
+                            .set_project_archived(&profile.profile_id, &proj.project_id, true)
+                            .is_ok());
+
+                        assert_eq!(
+                            storage
+                                .list_projects(&profile.profile_id, false)
+                                .map(|v| v.len()),
+                            Ok(0)
+                        );
+                        assert_eq!(
+                            storage
+                                .list_projects(&profile.profile_id, true)
+                                .map(|v| v.len()),
+                            Ok(1)
+                        );
+                        assert_eq!(
+                            storage
+                                .list_tasks(&profile.profile_id, &proj.project_id, true)
+                                .map(|v| v.len()),
+                            Ok(1)
+                        );
+                    }
                 }
             }
         }

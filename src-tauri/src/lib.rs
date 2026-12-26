@@ -18,7 +18,7 @@ use worklog_core::window_sync::{
     validate_sequence_window, DiagnosticSequenceState, SequenceSnapshot, CHILD_DIAGNOSTIC_WINDOW,
     DIAGNOSTIC_SEQUENCE_EVENT,
 };
-use worklog_core::workspace::WorkspaceProfileRecord;
+use worklog_core::workspace::{LocalProjectRecord, LocalTaskRecord, WorkspaceProfileRecord};
 use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};
 
 #[derive(Serialize)]
@@ -342,6 +342,112 @@ struct CreateProfileRequest {
     display_name: String,
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct LocalProjectDto {
+    schema_version: u32,
+    project_id: String,
+    profile_id: String,
+    name: String,
+    archived: bool,
+}
+
+impl From<LocalProjectRecord> for LocalProjectDto {
+    fn from(r: LocalProjectRecord) -> Self {
+        Self {
+            schema_version: 1,
+            project_id: r.project_id,
+            profile_id: r.profile_id,
+            name: r.name,
+            archived: r.archived,
+        }
+    }
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct LocalTaskDto {
+    schema_version: u32,
+    task_id: String,
+    project_id: String,
+    title: String,
+    archived: bool,
+}
+
+impl From<LocalTaskRecord> for LocalTaskDto {
+    fn from(r: LocalTaskRecord) -> Self {
+        Self {
+            schema_version: 1,
+            task_id: r.task_id,
+            project_id: r.project_id,
+            title: r.title,
+            archived: r.archived,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ListProjectsRequest {
+    profile_id: String,
+    include_archived: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreateProjectRequest {
+    profile_id: String,
+    name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RenameProjectRequest {
+    profile_id: String,
+    project_id: String,
+    name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ArchiveProjectRequest {
+    profile_id: String,
+    project_id: String,
+    archived: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ListTasksRequest {
+    profile_id: String,
+    project_id: String,
+    include_archived: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreateTaskRequest {
+    profile_id: String,
+    project_id: String,
+    title: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RenameTaskRequest {
+    profile_id: String,
+    task_id: String,
+    title: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ArchiveTaskRequest {
+    profile_id: String,
+    task_id: String,
+    archived: bool,
+}
+
 fn with_ready_storage<T, F>(
     state: &tauri::State<'_, Mutex<ManagedStorage>>,
     op: F,
@@ -476,6 +582,130 @@ fn workspace_create_profile(
     })
 }
 
+/// Lists local projects for the active profile (JWD-062).
+#[tauri::command]
+fn workspace_list_projects(
+    window: tauri::Window,
+    payload: ListProjectsRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<Vec<LocalProjectDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .list_projects(&payload.profile_id, payload.include_archived)
+            .map(|items| items.into_iter().map(LocalProjectDto::from).collect())
+    })
+}
+
+/// Creates a local project offline (JWD-062).
+#[tauri::command]
+fn workspace_create_project(
+    window: tauri::Window,
+    payload: CreateProjectRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<LocalProjectDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .create_project(&payload.profile_id, &payload.name)
+            .map(LocalProjectDto::from)
+    })
+}
+
+/// Renames a local project offline (JWD-062).
+#[tauri::command]
+fn workspace_rename_project(
+    window: tauri::Window,
+    payload: RenameProjectRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<LocalProjectDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .rename_project(&payload.profile_id, &payload.project_id, &payload.name)
+            .map(LocalProjectDto::from)
+    })
+}
+
+/// Archives or unarchives a local project without removing historical worklogs (JWD-062).
+#[tauri::command]
+fn workspace_set_project_archived(
+    window: tauri::Window,
+    payload: ArchiveProjectRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<LocalProjectDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .set_project_archived(&payload.profile_id, &payload.project_id, payload.archived)
+            .map(LocalProjectDto::from)
+    })
+}
+
+/// Lists optional local tasks for a project (JWD-062).
+#[tauri::command]
+fn workspace_list_tasks(
+    window: tauri::Window,
+    payload: ListTasksRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<Vec<LocalTaskDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .list_tasks(
+                &payload.profile_id,
+                &payload.project_id,
+                payload.include_archived,
+            )
+            .map(|items| items.into_iter().map(LocalTaskDto::from).collect())
+    })
+}
+
+/// Creates an optional local task under a project (JWD-062).
+#[tauri::command]
+fn workspace_create_task(
+    window: tauri::Window,
+    payload: CreateTaskRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<LocalTaskDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .create_task(&payload.profile_id, &payload.project_id, &payload.title)
+            .map(LocalTaskDto::from)
+    })
+}
+
+/// Renames a local task offline (JWD-062).
+#[tauri::command]
+fn workspace_rename_task(
+    window: tauri::Window,
+    payload: RenameTaskRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<LocalTaskDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .rename_task(&payload.profile_id, &payload.task_id, &payload.title)
+            .map(LocalTaskDto::from)
+    })
+}
+
+/// Archives or unarchives a local task without removing historical worklogs (JWD-062).
+#[tauri::command]
+fn workspace_set_task_archived(
+    window: tauri::Window,
+    payload: ArchiveTaskRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<LocalTaskDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .set_task_archived(&payload.profile_id, &payload.task_id, payload.archived)
+            .map(LocalTaskDto::from)
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -553,7 +783,15 @@ pub fn run() -> tauri::Result<()> {
             dev_hide_main_window,
             storage_diagnostics,
             workspace_get_profile,
-            workspace_create_profile
+            workspace_create_profile,
+            workspace_list_projects,
+            workspace_create_project,
+            workspace_rename_project,
+            workspace_set_project_archived,
+            workspace_list_tasks,
+            workspace_create_task,
+            workspace_rename_task,
+            workspace_set_task_archived
         ])
         .run(tauri::generate_context!())
 }

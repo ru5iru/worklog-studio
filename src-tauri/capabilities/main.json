@@ -19,6 +19,14 @@
     "allow-dev-hide-main-window",
     "allow-storage-diagnostics",
     "allow-workspace-get-profile",
-    "allow-workspace-create-profile"
+    "allow-workspace-create-profile",
+    "allow-workspace-list-projects",
+    "allow-workspace-create-project",
+    "allow-workspace-rename-project",
+    "allow-workspace-set-project-archived",
+    "allow-workspace-list-tasks",
+    "allow-workspace-create-task",
+    "allow-workspace-rename-task",
+    "allow-workspace-set-task-archived"
   ]
 }

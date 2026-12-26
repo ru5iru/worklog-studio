@@ -15,6 +15,14 @@ fn main() {
             "storage_diagnostics",
             "workspace_get_profile",
             "workspace_create_profile",
+            "workspace_list_projects",
+            "workspace_create_project",
+            "workspace_rename_project",
+            "workspace_set_project_archived",
+            "workspace_list_tasks",
+            "workspace_create_task",
+            "workspace_rename_task",
+            "workspace_set_task_archived",
         ]),
     ))
     .unwrap_or_else(|error| {
