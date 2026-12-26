@@ -13,6 +13,8 @@ fn main() {
             "dev_set_diagnostic_lock_state",
             "dev_hide_main_window",
             "storage_diagnostics",
+            "workspace_get_profile",
+            "workspace_create_profile",
         ]),
     ))
     .unwrap_or_else(|error| {

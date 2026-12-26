@@ -3,14 +3,30 @@
 //! Uses bundled SQLite (`rusqlite = "=0.44.0"`) with `PRAGMA foreign_keys = ON` and WAL mode.
 //! Never leaks business data into frontend diagnostics.
 
-use rusqlite::{params, Connection, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use worklog_core::storage::{
     contains_forbidden_history_table, MigrationDef, StorageDiagnosticsSnapshot,
     CANONICAL_MIGRATIONS, CURRENT_SCHEMA_VERSION,
 };
+use worklog_core::workspace::{
+    validate_bounded_label, validate_worklog_draft_input, LocalProjectRecord, LocalTaskRecord,
+    LocalWorklogRecord, WorkspaceProfileRecord,
+};
+
+static LOCAL_ID_COUNTER: AtomicU64 = AtomicU64::new(1);
+
+fn next_local_id(prefix: &str) -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let seq = LOCAL_ID_COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{prefix}-{nanos}-{seq}")
+}
 
 const DB_FILENAME: &str = "worklog-studio.sqlite3";
 const DB_DIR_ENV_VAR: &str = "WORKLOG_STUDIO_DB_DIR";
@@ -43,6 +59,70 @@ impl AppStorage {
     pub fn diagnostics(&self) -> Result<StorageDiagnosticsSnapshot, String> {
         let conn = open_configured_connection(&self.db_path)?;
         inspect_diagnostics(&conn)
+    }
+
+    /// Reads the single device-local personal profile if initialized (JWD-060).
+    pub fn get_active_profile(&self) -> Result<Option<WorkspaceProfileRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        conn.query_row(
+            "SELECT profile_id, display_name, lock_enabled, created_at_utc
+             FROM local_profile
+             ORDER BY created_at_utc ASC
+             LIMIT 1",
+            [],
+            |row| {
+                let lock_int: i64 = row.get(2)?;
+                Ok(WorkspaceProfileRecord {
+                    profile_id: row.get(0)?,
+                    display_name: row.get(1)?,
+                    lock_enabled: lock_int == 1,
+                    created_at_utc: row.get(3)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(|err| format!("Failed to read local profile: {err}"))
+    }
+
+    /// Creates the single device-local personal profile without requiring any provider setup (JWD-060).
+    pub fn create_profile(&self, display_name: &str) -> Result<WorkspaceProfileRecord, String> {
+        let valid_name = validate_bounded_label(display_name, "Profile name")?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start profile transaction: {err}"))?;
+
+        let existing_count: i64 = tx
+            .query_row("SELECT COUNT(*) FROM local_profile", [], |r| r.get(0))
+            .map_err(|err| format!("Failed to check existing local profile: {err}"))?;
+        if existing_count > 0 {
+            return Err(
+                "A local personal profile already exists; reopen it instead of creating a duplicate."
+                    .to_owned(),
+            );
+        }
+
+        let record = WorkspaceProfileRecord {
+            profile_id: next_local_id("prof"),
+            display_name: valid_name,
+            lock_enabled: false,
+            created_at_utc: now_utc_iso_secs(),
+        };
+
+        tx.execute(
+            "INSERT INTO local_profile (profile_id, display_name, lock_enabled, created_at_utc)
+             VALUES (?1, ?2, 0, ?3)",
+            params![
+                record.profile_id,
+                record.display_name,
+                record.created_at_utc
+            ],
+        )
+        .map_err(|err| format!("Failed to persist local profile: {err}"))?;
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit local profile: {err}"))?;
+        Ok(record)
     }
 }
 
@@ -430,6 +510,36 @@ mod tests {
             assert_eq!(receipt_count, Ok(1));
         }
 
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn local_profile_creates_reopens_and_blocks_duplicate_without_reset() {
+        let db_path = unique_temp_db("profile-jwd060");
+        let init = AppStorage::initialize(db_path.clone());
+        assert!(init.is_ok());
+        if let Ok((storage, _)) = init {
+            assert_eq!(storage.get_active_profile(), Ok(None));
+            assert!(storage.create_profile("   ").is_err());
+
+            let created = storage.create_profile("  Rusiru Offline  ");
+            assert!(created.is_ok());
+            if let Ok(profile) = created {
+                assert_eq!(profile.display_name, "Rusiru Offline");
+                assert!(!profile.lock_enabled);
+                // Second profile creation must fail without resetting the first
+                assert!(storage.create_profile("Second Profile").is_err());
+
+                // Simulate restart: reopen DB and verify profile survives intact
+                let reopened = AppStorage::initialize(db_path.clone());
+                assert!(reopened.is_ok());
+                if let Ok((storage2, _)) = reopened {
+                    assert_eq!(storage2.get_active_profile(), Ok(Some(profile)));
+                }
+            }
+        }
         if let Some(dir) = db_path.parent() {
             let _ = fs::remove_dir_all(dir);
         }

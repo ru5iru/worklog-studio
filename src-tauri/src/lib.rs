@@ -18,6 +18,7 @@ use worklog_core::window_sync::{
     validate_sequence_window, DiagnosticSequenceState, SequenceSnapshot, CHILD_DIAGNOSTIC_WINDOW,
     DIAGNOSTIC_SEQUENCE_EVENT,
 };
+use worklog_core::workspace::WorkspaceProfileRecord;
 use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};
 
 #[derive(Serialize)]
@@ -313,6 +314,50 @@ enum ManagedStorage {
     Failed(String),
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct WorkspaceProfileDto {
+    schema_version: u32,
+    profile_id: String,
+    display_name: String,
+    lock_enabled: bool,
+    created_at_utc: String,
+}
+
+impl From<WorkspaceProfileRecord> for WorkspaceProfileDto {
+    fn from(rec: WorkspaceProfileRecord) -> Self {
+        Self {
+            schema_version: 1,
+            profile_id: rec.profile_id,
+            display_name: rec.display_name,
+            lock_enabled: rec.lock_enabled,
+            created_at_utc: rec.created_at_utc,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreateProfileRequest {
+    display_name: String,
+}
+
+fn with_ready_storage<T, F>(
+    state: &tauri::State<'_, Mutex<ManagedStorage>>,
+    op: F,
+) -> Result<T, String>
+where
+    F: FnOnce(&AppStorage) -> Result<T, String>,
+{
+    let guard = state
+        .lock()
+        .map_err(|_| "Storage state lock poisoned.".to_owned())?;
+    match &*guard {
+        ManagedStorage::Ready(storage) => op(storage),
+        ManagedStorage::Failed(guidance) => Err(guidance.clone()),
+    }
+}
+
 /// Closes the secondary diagnostic child window if open (main window only).
 #[tauri::command]
 async fn close_diagnostic_child_window(
@@ -402,6 +447,35 @@ fn storage_diagnostics(
     }
 }
 
+/// Reads the local personal profile if one has been created (JWD-060).
+#[tauri::command]
+fn workspace_get_profile(
+    window: tauri::Window,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<Option<WorkspaceProfileDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .get_active_profile()
+            .map(|opt| opt.map(WorkspaceProfileDto::from))
+    })
+}
+
+/// Creates the single device-local personal profile offline without provider setup (JWD-060).
+#[tauri::command]
+fn workspace_create_profile(
+    window: tauri::Window,
+    payload: CreateProfileRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<WorkspaceProfileDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .create_profile(&payload.display_name)
+            .map(WorkspaceProfileDto::from)
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -477,7 +551,9 @@ pub fn run() -> tauri::Result<()> {
             instance_ownership_status,
             dev_set_diagnostic_lock_state,
             dev_hide_main_window,
-            storage_diagnostics
+            storage_diagnostics,
+            workspace_get_profile,
+            workspace_create_profile
         ])
         .run(tauri::generate_context!())
 }

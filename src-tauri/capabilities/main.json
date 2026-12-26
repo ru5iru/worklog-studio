@@ -17,6 +17,8 @@
     "allow-instance-ownership-status",
     "allow-dev-set-diagnostic-lock-state",
     "allow-dev-hide-main-window",
-    "allow-storage-diagnostics"
+    "allow-storage-diagnostics",
+    "allow-workspace-get-profile",
+    "allow-workspace-create-profile"
   ]
 }

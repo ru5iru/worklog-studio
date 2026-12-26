@@ -14,6 +14,7 @@ pub mod reporting;
 pub mod storage;
 pub mod time_input;
 pub mod window_sync;
+pub mod workspace;
 
 /// Where the future authoritative application rules execute.
 pub const BUSINESS_LOGIC_RUNTIME: &str = "rust";
