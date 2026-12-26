@@ -1547,7 +1547,7 @@
         "Compare Rust outputs to documented expected results, not browser calls."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
       "wiredBy": "JWD-088"
     },

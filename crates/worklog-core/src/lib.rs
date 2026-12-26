@@ -9,6 +9,7 @@ pub mod contracts;
 pub mod credentials;
 pub mod domain;
 pub mod ports;
+pub mod reporting;
 pub mod time_input;
 pub mod window_sync;
 
