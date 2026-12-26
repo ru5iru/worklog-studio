@@ -15,6 +15,6 @@
   "rustsecMaxCommitAgeHours": 168,
   "reportMaxAgeHours": 24,
   "npmRegistry": "https://registry.npmjs.org",
-  "publicNpmScopes": ["@fontsource", "@oxc-project", "@rolldown", "@tauri-apps", "@typescript"],
+  "publicNpmScopes": ["@fontsource", "@oxc-project", "@rolldown", "@tauri-apps", "@types", "@typescript", "@vitejs"],
   "dataSharing": "RustSec database is downloaded and the Cargo graph stays local; Bun sends public npm package names/versions to the official npm advisory endpoint. No source, credentials, worklogs or reports are uploaded."
 }

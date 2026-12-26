@@ -17,10 +17,11 @@ def check(root):
     for requirement in plan["requirements"]:
         if requirement["id"] not in (root / "docs/PROJECT_SPECIFICATION.md").read_text(encoding="utf-8"):
             errors.append("Specification missing requirement " + requirement["id"])
-    for source in (root / "frontend/src").rglob("*.ts"):
-        text = source.read_text(encoding="utf-8")
-        if re.search(r"\bfetch\s*\(|\blocalStorage\b|\bindexedDB\b|\bXMLHttpRequest\b", text):
-            errors.append("Direct frontend network/storage access: " + str(source.relative_to(root)))
+    for pattern in ("*.ts", "*.tsx", "*.js", "*.jsx"):
+        for source in (root / "frontend/src").rglob(pattern):
+            text = source.read_text(encoding="utf-8")
+            if re.search(r"\bfetch\s*\(|\blocalStorage\b|\bindexedDB\b|\bXMLHttpRequest\b", text):
+                errors.append("Direct frontend network/storage access: " + str(source.relative_to(root)))
     core = tomllib.loads((root / "crates/worklog-core/Cargo.toml").read_text(encoding="utf-8"))
     if any("tauri" in key for key in core.get("dependencies", {})):
         errors.append("Core must not depend on Tauri")

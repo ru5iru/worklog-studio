@@ -17,6 +17,9 @@ Accessed on 2026-12-23. Official documentation/registry facts are researched, no
 | @tauri-apps/cli | 2.13.1 | Desktop developer CLI | Exact installed version recorded in bun.lock |
 | Vite | 8.4.5 | Local frontend development/build only | Exact installed version recorded in bun.lock |
 | TypeScript | 7.1.2 | Strict presentation code checks | Exact installed version recorded in bun.lock |
+| react / react-dom | 19.3.1 | Product presentation UI library (`JWD-087`) | `MIT`; exact installed versions recorded in `bun.lock` and audited via `JWD-120` (0 advisories) |
+| @types/react / @types/react-dom | 19.3.4 / 19.3.0 | Strict TypeScript definitions for React (`JWD-087`, dev only) | `MIT` (DefinitelyTyped `@types` scope approved in `tools/dependency-scanner.json`); audited via `JWD-120` |
+| @vitejs/plugin-react | 6.4.0 | Vite 8 React transform plugin (`JWD-087`, dev/build only) | `MIT` (`@vitejs` scope approved in `tools/dependency-scanner.json`); audited via `JWD-120` |
 | @fontsource/ibm-plex-sans | 5.3.1 | Bundled Latin font, no CDN | Registry reports OFL-1.1; package license files must accompany distributed font assets |
 | @fontsource/ibm-plex-mono | 5.3.2 | Bundled IDs/keys font, no CDN | Registry reports OFL-1.1; package license files must accompany distributed font assets |
 
