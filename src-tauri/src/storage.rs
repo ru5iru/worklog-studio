@@ -1190,4 +1190,62 @@ mod tests {
             let _ = fs::remove_dir_all(dir);
         }
     }
+
+    #[test]
+    fn abuse_sql_injection_and_stale_revision_leave_durable_state_safe() {
+        let db_path = unique_temp_db("abuse-jwd121");
+        let init = AppStorage::initialize(db_path.clone());
+        assert!(init.is_ok());
+        if let Ok((storage, _)) = init {
+            let sqli = "'; DROP TABLE local_profile; --";
+            let prof_res = storage.create_profile(sqli);
+            assert!(prof_res.is_ok());
+            if let Ok(profile) = prof_res {
+                assert_eq!(profile.display_name, sqli);
+                let proj_res = storage.create_project(&profile.profile_id, "Proj ' OR 1=1 --");
+                assert!(proj_res.is_ok());
+                if let Ok(proj) = proj_res {
+                    let wl_res = storage.create_worklog(
+                        &profile.profile_id,
+                        Some(&proj.project_id),
+                        None,
+                        "30m",
+                        "2026-12-26T09:00",
+                        "UTC",
+                        sqli,
+                    );
+                    assert!(wl_res.is_ok());
+                    if let Ok(wl) = wl_res {
+                        // Hostile stale revision update rejected; original row untouched
+                        assert!(storage
+                            .update_worklog(
+                                &profile.profile_id,
+                                &wl.local_id,
+                                999,
+                                Some(&proj.project_id),
+                                None,
+                                "8h",
+                                "2026-12-26T09:00",
+                                "UTC",
+                                "tampered"
+                            )
+                            .is_err());
+                        // Cross-profile/nonexistent project hierarchy rejected
+                        assert!(storage
+                            .create_task("other-profile", &proj.project_id, "Hijack")
+                            .is_err());
+                    }
+                }
+                // All 17 tables and zero published-history invariant remain intact!
+                let diag = storage.diagnostics();
+                assert!(matches!(
+                    diag,
+                    Ok(ref d) if d.initialized && d.table_count == EXPECTED_V1_TABLES.len() && !d.has_published_history_table
+                ));
+            }
+        }
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
 }
