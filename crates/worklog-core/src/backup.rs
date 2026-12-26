@@ -14,12 +14,15 @@ use std::path::{Path, PathBuf};
 /// Minimum passphrase length for portable user-password backups.
 pub const MIN_PORTABLE_PASSPHRASE_LEN: usize = 8;
 
-/// Forbidden markers that must never appear in portable backup payloads.
-const FORBIDDEN_PORTABLE_MARKERS: [&str; 4] = [
+/// Forbidden markers (matched case-insensitively) that must never appear in portable backup payloads.
+const FORBIDDEN_PORTABLE_MARKERS: [&str; 7] = [
     "jira_api_token",
     "personal_access_token",
     "device_backup_key",
-    "Authorization: Bearer",
+    "authorization: bearer",
+    "\"authorization\":",
+    "bearer ",
+    "basic ",
 ];
 
 /// Typed, secret-free errors for backup encryption, decryption, and key handling.
@@ -73,8 +76,9 @@ pub fn validate_portable_payload(payload: &[u8]) -> Result<(), BackupError> {
         return Err(BackupError::InvalidInput("backup payload cannot be empty"));
     }
     if let Ok(text) = std::str::from_utf8(payload) {
+        let lower = text.to_ascii_lowercase();
         for marker in FORBIDDEN_PORTABLE_MARKERS {
-            if text.contains(marker) {
+            if lower.contains(marker) {
                 return Err(BackupError::ForbiddenSecretInPayload(marker));
             }
         }
