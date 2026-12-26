@@ -273,7 +273,6 @@ pub fn resolve_local_start_time(
         AmbiguousOffset::Fold { .. } => match policy {
             DstResolutionPolicy::RejectAmbiguous => {
                 let earlier = amb
-                    .clone()
                     .disambiguate(Disambiguation::Earlier)
                     .map_err(|_| TimeInputError::InvalidLocalDateTime("fold earlier failed"))?;
                 let later = amb
