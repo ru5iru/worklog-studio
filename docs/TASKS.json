@@ -1680,7 +1680,7 @@
         "Run storage and profile-isolation tests."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: first launch -> Personal workspace"
     },
     {
@@ -1735,7 +1735,7 @@
         "Test invalid hierarchy references and historical retention."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Workspace -> Projects and tasks"
     },
     {
@@ -1765,7 +1765,7 @@
         "Use quick entry on the native artifact with networking unavailable."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Quick entry -> Save locally"
     },
     {
