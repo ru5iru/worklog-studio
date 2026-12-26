@@ -11,6 +11,7 @@ pub mod credentials;
 pub mod domain;
 pub mod instance;
 pub mod ports;
+pub mod provider;
 pub mod reporting;
 pub mod storage;
 pub mod time_input;
