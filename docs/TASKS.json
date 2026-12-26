@@ -1898,7 +1898,7 @@
         "Check that IPC commands invoke use cases and cannot dispatch arbitrary HTTP."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal"
     },
     {
@@ -1933,7 +1933,7 @@
         "Capture redacted results through the developer transport diagnostic entry point."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: developer transport diagnostics"
     },
     {
@@ -1970,7 +1970,7 @@
         "With separately supplied sandbox credentials, verify identity only; never include credentials in evidence."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: local workspace -> Connections -> Add Jira / Test connection"
     },
     {
@@ -1997,7 +1997,7 @@
         "Verify key, updated, due-date and priority sorting plus keyboard text filtering."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Issues"
     },
     {
@@ -2024,7 +2024,7 @@
         "Check assigned membership before and after lookup, and inspect external-navigation denial cases."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Issues > Find by key and inspector"
     },
     {
