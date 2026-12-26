@@ -12,6 +12,7 @@ fn main() {
             "instance_ownership_status",
             "dev_set_diagnostic_lock_state",
             "dev_hide_main_window",
+            "storage_diagnostics",
         ]),
     ))
     .unwrap_or_else(|error| {

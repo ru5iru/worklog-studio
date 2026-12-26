@@ -43,3 +43,11 @@
 4. **Disconnect vs. erase:** Disconnect bumps `connections.generation` and removes only the OS token; explicit erase deletes owned rows in transaction order and invalidates late workers.
 5. **Backup logical selection:** Backup reads allowed logical rows from SQLite (`local_profile`..`external_associations` excluding secrets/RAM history) rather than copying raw WAL/free pages (`SEC-13`, `JWD-069`/`JWD-070`).
 6. **Unresolved decisions for `JWD-007`/`JWD-037`:** Exact SQLite journal mode (`WAL` checkpoint cadence, `VACUUM`/compaction threshold) and query index tuning require real native measurements; none are claimed here.
+
+## JWD-007 Schema Reconciliation (Implemented v1 DDL)
+
+Reconciled `G06`/`G07` against `crates/worklog-core/src/storage.rs` (`SCHEMA_V1_SQL`, `v1-g07-reconciled-initial-schema`) and `src-tauri/src/storage.rs`:
+- **Implemented in `v1` (17 tables):** `schema_migrations`, `local_profile`, `local_projects`, `local_tasks`, `connections`, `preferences`, `active_timer`, `timer_pauses`, `timer_sleep_gaps`, `backup_catalog`, `local_worklogs`, `pending_changes`, `publication_operations`, `publication_operation_steps`, `conflicts`, `publication_receipts`, and `external_associations`.
+- **Reconciled additions vs. compact `G07` diagram:** Added `connections.safe_name TEXT NOT NULL DEFAULT ''` and `preferences (profile_id, connection_id, pref_key, pref_value)` per `docs/DATA_MODEL.md`.
+- **Deferred to later feature migrations (`v2+`):** `external_work_items`, `assigned_queries`, `notes`, `templates`, `recents`, and `linked_note_files` will be added by their implementing Phase 1/2 tasks (`JWD-060`, `JWD-016`, etc.) rather than shipping unused tables early.
+- **Verified SQLite invariants:** `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, `PRAGMA busy_timeout = 5000`, `UNIQUE(provider_kind, resource_id, verified_user_id)` on `connections`, `UNIQUE(profile_id)` on `active_timer`, partial unique active-claim index `idx_pub_ops_active_claim` on `publication_operations(change_id, bound_revision) WHERE state IN ('prepared', 'sending')`, `CHECK(duration_secs > 0)` on `local_worklogs`, zero FK from `publication_receipts`/`external_associations` to `local_worklogs`, and zero published-history tables.

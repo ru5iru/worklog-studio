@@ -16,6 +16,7 @@
     "allow-close-diagnostic-child-window",
     "allow-instance-ownership-status",
     "allow-dev-set-diagnostic-lock-state",
-    "allow-dev-hide-main-window"
+    "allow-dev-hide-main-window",
+    "allow-storage-diagnostics"
   ]
 }

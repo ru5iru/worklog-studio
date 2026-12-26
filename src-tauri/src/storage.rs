@@ -1,0 +1,437 @@
+//! Native SQLite initialization, transactional migrations, failure preservation, and diagnostics (JWD-007).
+//!
+//! Uses bundled SQLite (`rusqlite = "=0.44.0"`) with `PRAGMA foreign_keys = ON` and WAL mode.
+//! Never leaks business data into frontend diagnostics.
+
+use rusqlite::{params, Connection, TransactionBehavior};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+use worklog_core::storage::{
+    contains_forbidden_history_table, MigrationDef, StorageDiagnosticsSnapshot,
+    CANONICAL_MIGRATIONS, CURRENT_SCHEMA_VERSION,
+};
+
+const DB_FILENAME: &str = "worklog-studio.sqlite3";
+const DB_DIR_ENV_VAR: &str = "WORKLOG_STUDIO_DB_DIR";
+
+/// Owns the path to the initialized per-profile SQLite database file.
+#[derive(Debug, Clone)]
+pub struct AppStorage {
+    db_path: PathBuf,
+}
+
+impl AppStorage {
+    /// Resolves the database directory (`WORKLOG_STUDIO_DB_DIR` for isolated tests, or Tauri local data dir).
+    pub fn resolve_db_path(default_data_dir: PathBuf) -> PathBuf {
+        let base = match std::env::var(DB_DIR_ENV_VAR) {
+            Ok(raw) if !raw.trim().is_empty() => PathBuf::from(raw.trim()),
+            _ => default_data_dir,
+        };
+        base.join(DB_FILENAME)
+    }
+
+    /// Initializes the database at `db_path` with canonical migrations, preserving previous DB on failure.
+    pub fn initialize(db_path: PathBuf) -> Result<(Self, StorageDiagnosticsSnapshot), String> {
+        initialize_with_migrations(&db_path, CANONICAL_MIGRATIONS)?;
+        let storage = Self { db_path };
+        let diag = storage.diagnostics()?;
+        Ok((storage, diag))
+    }
+
+    /// Reads sanitized schema/migration diagnostics without querying any business data rows.
+    pub fn diagnostics(&self) -> Result<StorageDiagnosticsSnapshot, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        inspect_diagnostics(&conn)
+    }
+}
+
+fn now_utc_iso_secs() -> String {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format!("epoch-utc-{secs}")
+}
+
+fn open_configured_connection(db_path: &Path) -> Result<Connection, String> {
+    if let Some(parent) = db_path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|err| format!("Failed to create storage directory: {err}"))?;
+    }
+    let conn = Connection::open(db_path)
+        .map_err(|err| format!("Failed to open SQLite database: {err}"))?;
+    conn.execute_batch(
+        "PRAGMA foreign_keys = ON;
+         PRAGMA journal_mode = WAL;
+         PRAGMA busy_timeout = 5000;",
+    )
+    .map_err(|err| format!("Failed to configure SQLite pragmas: {err}"))?;
+    Ok(conn)
+}
+
+/// Runs all pending migrations transactionally, creating a pre-migration safety copy if upgrading an existing DB.
+pub fn initialize_with_migrations(
+    db_path: &Path,
+    migrations: &[MigrationDef],
+) -> Result<usize, String> {
+    let existed_before =
+        db_path.is_file() && fs::metadata(db_path).map(|m| m.len() > 0).unwrap_or(false);
+    let mut conn = open_configured_connection(db_path)?;
+
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS schema_migrations (
+            version INTEGER PRIMARY KEY NOT NULL,
+            checksum TEXT NOT NULL,
+            applied_at_utc TEXT NOT NULL
+        );",
+    )
+    .map_err(|err| format!("Failed to ensure schema_migrations table: {err}"))?;
+
+    let current_version: i64 = conn
+        .query_row(
+            "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|err| format!("Failed to read schema version: {err}"))?;
+
+    let pending: Vec<&MigrationDef> = migrations
+        .iter()
+        .filter(|m| m.version > current_version)
+        .collect();
+
+    if pending.is_empty() {
+        return Ok(0);
+    }
+
+    let mut safety_backup: Option<PathBuf> = None;
+    if existed_before && current_version > 0 {
+        let target_ver = pending.last().map(|m| m.version).unwrap_or(current_version);
+        let backup_name = format!(
+            "{}.pre-migration-v{target_ver}.bak",
+            db_path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or(DB_FILENAME)
+        );
+        let backup_path = db_path.with_file_name(backup_name);
+        fs::copy(db_path, &backup_path).map_err(|err| {
+            format!(
+                "Failed to create pre-migration safety copy before upgrading schema: {err}. \
+                 Recovery: free disk space or check folder permissions, then relaunch."
+            )
+        })?;
+        safety_backup = Some(backup_path);
+    }
+
+    let mut applied = 0usize;
+    for mig in pending {
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| {
+                format!(
+                    "Failed to start migration v{} transaction: {err}",
+                    mig.version
+                )
+            })?;
+
+        if let Err(err) = tx.execute_batch(mig.sql) {
+            let _ = tx.rollback();
+            let recovery = match &safety_backup {
+                Some(path) => format!(
+                    "Migration v{} failed and was rolled back ({err}). \
+                     Previous database remains at v{current_version} and a pre-migration copy was preserved at {}. \
+                     Recovery: close Worklog Studio, keep the preserved copy safe, and restore or inspect before retrying.",
+                    mig.version,
+                    path.display()
+                ),
+                None => format!(
+                    "Migration v{} failed and was rolled back ({err}). \
+                     Previous database remains intact at v{current_version}. \
+                     Recovery: check storage permissions and disk space before retrying.",
+                    mig.version
+                ),
+            };
+            return Err(recovery);
+        }
+
+        if let Err(err) = tx.execute(
+            "INSERT INTO schema_migrations (version, checksum, applied_at_utc) VALUES (?1, ?2, ?3)",
+            params![mig.version, mig.checksum, now_utc_iso_secs()],
+        ) {
+            let _ = tx.rollback();
+            return Err(format!(
+                "Failed to record schema_migrations v{} ({err}); transaction rolled back. \
+                 Recovery: verify storage write permissions and relaunch.",
+                mig.version
+            ));
+        }
+
+        tx.commit().map_err(|err| {
+            format!(
+                "Failed to commit migration v{} ({err}). \
+                 Recovery: check disk health and restore from pre-migration backup if needed.",
+                mig.version
+            )
+        })?;
+        applied += 1;
+    }
+
+    Ok(applied)
+}
+
+fn inspect_diagnostics(conn: &Connection) -> Result<StorageDiagnosticsSnapshot, String> {
+    let fk_flag: i64 = conn
+        .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+        .map_err(|err| format!("Failed to query PRAGMA foreign_keys: {err}"))?;
+    let journal_mode: String = conn
+        .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+        .map_err(|err| format!("Failed to query PRAGMA journal_mode: {err}"))?;
+    let schema_version: i64 = conn
+        .query_row(
+            "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|err| format!("Failed to query schema_version: {err}"))?;
+    let migrations_applied: i64 = conn
+        .query_row("SELECT COUNT(*) FROM schema_migrations", [], |row| {
+            row.get(0)
+        })
+        .map_err(|err| format!("Failed to count schema_migrations: {err}"))?;
+
+    let mut stmt = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .map_err(|err| format!("Failed to inspect sqlite_master: {err}"))?;
+    let rows = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|err| format!("Failed to read table names: {err}"))?;
+    let mut tables = Vec::new();
+    for item in rows {
+        tables.push(item.map_err(|err| format!("Failed to decode table name: {err}"))?);
+    }
+
+    let has_forbidden = contains_forbidden_history_table(&tables);
+    let initialized = schema_version >= CURRENT_SCHEMA_VERSION && fk_flag == 1 && !has_forbidden;
+
+    Ok(StorageDiagnosticsSnapshot {
+        initialized,
+        schema_version,
+        expected_schema_version: CURRENT_SCHEMA_VERSION,
+        migrations_applied: usize::try_from(migrations_applied).unwrap_or(0),
+        foreign_keys_enabled: fk_flag == 1,
+        journal_mode: journal_mode.to_ascii_lowercase(),
+        table_count: tables.len(),
+        has_published_history_table: has_forbidden,
+        recovery_guidance: if initialized {
+            None
+        } else {
+            Some(
+                "Database schema requires attention; inspect migrations or restore from backup."
+                    .to_owned(),
+            )
+        },
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{initialize_with_migrations, open_configured_connection, AppStorage};
+    use rusqlite::params;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+    use worklog_core::storage::{
+        MigrationDef, CANONICAL_MIGRATIONS, CURRENT_SCHEMA_VERSION, EXPECTED_V1_TABLES,
+    };
+
+    fn unique_temp_db(label: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "worklog-studio-jwd007-{label}-{}-{nanos}",
+            std::process::id()
+        ));
+        let _ = fs::create_dir_all(&dir);
+        dir.join("worklog-studio.sqlite3")
+    }
+
+    #[test]
+    fn database_initializes_once_and_survives_restart() {
+        let db_path = unique_temp_db("init-restart");
+        let first = AppStorage::initialize(db_path.clone());
+        assert!(first.is_ok());
+        if let Ok((_storage, diag)) = first {
+            assert!(diag.initialized);
+            assert_eq!(diag.schema_version, CURRENT_SCHEMA_VERSION);
+            assert_eq!(diag.migrations_applied, 1);
+            assert!(diag.foreign_keys_enabled);
+            assert_eq!(diag.journal_mode, "wal");
+            assert_eq!(diag.table_count, EXPECTED_V1_TABLES.len());
+            assert!(!diag.has_published_history_table);
+            assert!(diag.recovery_guidance.is_none());
+        }
+
+        // Simulate restart: reopen existing DB; migration count stays 1 and data survives.
+        let second = AppStorage::initialize(db_path.clone());
+        assert!(second.is_ok());
+        if let Ok((_storage, diag)) = second {
+            assert!(diag.initialized);
+            assert_eq!(diag.schema_version, CURRENT_SCHEMA_VERSION);
+            assert_eq!(diag.migrations_applied, 1);
+        }
+
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn failed_migration_preserves_previous_database_and_reports_recovery() {
+        let db_path = unique_temp_db("failed-mig");
+        assert!(initialize_with_migrations(&db_path, CANONICAL_MIGRATIONS).is_ok());
+
+        // Insert a profile row at v1 to prove prior data survives a failed v2 migration.
+        if let Ok(conn) = open_configured_connection(&db_path) {
+            assert!(conn
+                .execute(
+                    "INSERT INTO local_profile (profile_id, display_name, lock_enabled, created_at_utc) VALUES (?1, ?2, 0, ?3)",
+                    params!["prof-1", "Local Owner", "2026-12-26T00:00:00Z"],
+                )
+                .is_ok());
+        }
+
+        let failing_migrations = [
+            CANONICAL_MIGRATIONS[0],
+            MigrationDef {
+                version: 2,
+                checksum: "v2-injected-failure",
+                sql: "CREATE TABLE partial_should_rollback (id TEXT PRIMARY KEY); INVALID SQL SYNTAX HERE;",
+            },
+        ];
+
+        let err = initialize_with_migrations(&db_path, &failing_migrations);
+        assert!(err.is_err());
+        if let Err(msg) = err {
+            assert!(msg.contains("rolled back"));
+            assert!(msg.contains("Recovery:"));
+            assert!(msg.contains("pre-migration-v2.bak"));
+        }
+
+        // Verify previous DB remained at v1 with profile intact and safety backup created.
+        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v2.bak");
+        assert!(backup.is_file());
+        if let Ok(conn) = open_configured_connection(&db_path) {
+            let ver: Result<i64, _> =
+                conn.query_row("SELECT MAX(version) FROM schema_migrations", [], |r| {
+                    r.get(0)
+                });
+            assert_eq!(ver, Ok(1));
+            let name: Result<String, _> = conn.query_row(
+                "SELECT display_name FROM local_profile WHERE profile_id = 'prof-1'",
+                [],
+                |r| r.get(0),
+            );
+            assert_eq!(name, Ok("Local Owner".to_owned()));
+        }
+
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn schema_enforces_atomic_claims_uniqueness_and_receipt_survival() {
+        let db_path = unique_temp_db("constraints");
+        assert!(initialize_with_migrations(&db_path, CANONICAL_MIGRATIONS).is_ok());
+        let conn_res = open_configured_connection(&db_path);
+        assert!(conn_res.is_ok());
+        if let Ok(conn) = conn_res {
+            assert!(conn
+                .execute(
+                    "INSERT INTO local_profile VALUES ('p1', 'Owner', 0, '2026-12-26T00:00:00Z')",
+                    [],
+                )
+                .is_ok());
+            assert!(conn
+                .execute(
+                    "INSERT INTO connections VALUES ('c1', 'p1', 'jira', 'res-1', 'user-1', 'Work', 'cred-1', 1)",
+                    [],
+                )
+                .is_ok());
+            // Duplicate (provider_kind, resource_id, verified_user_id) must fail.
+            assert!(conn
+                .execute(
+                    "INSERT INTO connections VALUES ('c2', 'p1', 'jira', 'res-1', 'user-1', 'Dup', 'cred-2', 1)",
+                    [],
+                )
+                .is_err());
+
+            // duration_secs <= 0 must fail CHECK constraint.
+            assert!(conn
+                .execute(
+                    "INSERT INTO local_worklogs VALUES ('w-bad', 'p1', NULL, NULL, 'c1', 1, 0, '2026-12-26T09:00:00Z', 'UTC', 'bad')",
+                    [],
+                )
+                .is_err());
+
+            // Valid draft + pending_change + active publication claim.
+            assert!(conn
+                .execute(
+                    "INSERT INTO local_worklogs VALUES ('w1', 'p1', NULL, NULL, 'c1', 1, 1800, '2026-12-26T09:00:00Z', 'UTC', 'draft')",
+                    [],
+                )
+                .is_ok());
+            assert!(conn
+                .execute(
+                    "INSERT INTO pending_changes VALUES ('ch1', 'w1', 1, 'create', NULL, 'hash1', NULL)",
+                    [],
+                )
+                .is_ok());
+            assert!(conn
+                .execute(
+                    "INSERT INTO publication_operations VALUES ('op1', 'ch1', 'att1', 1, 'sending', '2026-12-26T09:01:00Z')",
+                    [],
+                )
+                .is_ok());
+            // Second concurrent active claim for same (change_id, bound_revision) must fail partial unique index!
+            assert!(conn
+                .execute(
+                    "INSERT INTO publication_operations VALUES ('op2', 'ch1', 'att2', 1, 'prepared', '2026-12-26T09:01:01Z')",
+                    [],
+                )
+                .is_err());
+
+            // Confirmed receipt + external_association survive deleting local_worklogs (no dangling FK!).
+            assert!(conn
+                .execute(
+                    "INSERT INTO publication_receipts VALUES ('op1', 'w1', 'c1', 'remote-99', 'confirmed_create', '2026-12-26T09:02:00Z')",
+                    [],
+                )
+                .is_ok());
+            assert!(conn
+                .execute(
+                    "INSERT INTO external_associations VALUES ('c1', 'remote-99', NULL, NULL)",
+                    [],
+                )
+                .is_ok());
+            assert!(conn
+                .execute("DELETE FROM local_worklogs WHERE local_id = 'w1'", [])
+                .is_ok());
+
+            let receipt_count: Result<i64, _> = conn.query_row(
+                "SELECT COUNT(*) FROM publication_receipts WHERE original_local_id = 'w1'",
+                [],
+                |r| r.get(0),
+            );
+            assert_eq!(receipt_count, Ok(1));
+        }
+
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+}

@@ -2,17 +2,22 @@ import { useCallback, useEffect, useState } from "react";
 import {
   closeDiagnosticChildWindow,
   hasNativeRuntime,
+  hideMainWindowForDiagnostic,
   incrementDiagnosticSequence,
   openDiagnosticChildWindow,
   readBootstrapInfo,
   readDiagnosticSequence,
+  readInstanceOwnershipStatus,
+  readStorageDiagnostics,
   runCredentialDiagnosticProbe,
+  setDiagnosticLockState,
   subscribeDiagnosticSequence,
+  subscribeInstanceFocus,
   verifyChildCredentialDenied,
   verifyDeniedIpcBoundaries,
 } from "./bridge";
 import { OverlayDialog } from "./components/OverlayDialog";
-import type { SequenceSnapshot } from "./contracts";
+import type { InstanceOwnershipStatus, SequenceSnapshot, StorageDiagnostics } from "./contracts";
 
 function formatSequence(snap: SequenceSnapshot, events: number): string {
   return `seq=${snap.sequence} (by ${snap.lastUpdatedBy}) | child open=${snap.childIsOpen} (opens=${snap.childOpenCount}, closes=${snap.childCloseCount}) | events=${events}`;
@@ -162,6 +167,102 @@ function MainDiagnosticView() {
 
   const [overlayOpen, setOverlayOpen] = useState(false);
   const closeOverlay = useCallback(() => setOverlayOpen(false), []);
+
+  const [instStatus, setInstStatus] = useState(native ? "Not checked" : "Browser preview");
+  const [instDetail, setInstDetail] = useState(
+    native ? "" : "Single-instance ownership requires the Windows desktop build.",
+  );
+  const [instLocked, setInstLocked] = useState(false);
+
+  const [storageStatus, setStorageStatus] = useState(native ? "Not checked" : "Browser preview");
+  const [storageDetail, setStorageDetail] = useState(
+    native ? "" : "SQLite storage diagnostics require the Windows desktop build.",
+  );
+
+  const formatInstance = (s: InstanceOwnershipStatus) =>
+    `pid=${s.pid} | scope=${s.scope} | duplicates=${s.duplicateLaunchCount} | locked=${s.locked} | preservedLock=${s.lastFocusPreservedLock} | visible=${s.mainWindowVisible}`;
+
+  const formatStorage = (d: StorageDiagnostics) =>
+    `v${d.dbSchemaVersion}/${d.expectedSchemaVersion} | migrations=${d.migrationsApplied} | fk=${d.foreignKeysEnabled} | journal=${d.journalMode} | tables=${d.tableCount} | publishedHistoryTable=${d.hasPublishedHistoryTable}${d.recoveryGuidance ? ` | guidance=${d.recoveryGuidance}` : ""}`;
+
+  useEffect(() => {
+    if (!native) return;
+    let active = true;
+    let unlistenFocus: (() => void) | undefined;
+    void (async () => {
+      try {
+        unlistenFocus = await subscribeInstanceFocus((snap) => {
+          if (!active) return;
+          setInstLocked(snap.locked);
+          setInstStatus(snap.locked ? "Primary (locked)" : "Primary instance");
+          setInstDetail(formatInstance(snap));
+        });
+        const cur = await readInstanceOwnershipStatus();
+        if (active) {
+          setInstLocked(cur.locked);
+          setInstStatus(cur.locked ? "Primary (locked)" : "Primary instance");
+          setInstDetail(formatInstance(cur));
+        }
+        const st = await readStorageDiagnostics();
+        if (active) {
+          setStorageStatus(st.initialized ? `SQLite v${st.dbSchemaVersion} ready` : "Storage recovery required");
+          setStorageDetail(formatStorage(st));
+        }
+      } catch (error: unknown) {
+        if (active) {
+          setStorageStatus("Storage diagnostic failed");
+          setStorageDetail(error instanceof Error ? error.message : String(error));
+        }
+      }
+    })();
+    return () => {
+      active = false;
+      unlistenFocus?.();
+    };
+  }, [native]);
+
+  const onRefreshInstance = async () => {
+    try {
+      const cur = await readInstanceOwnershipStatus();
+      setInstLocked(cur.locked);
+      setInstStatus(cur.locked ? "Primary (locked)" : "Primary instance");
+      setInstDetail(formatInstance(cur));
+    } catch (error: unknown) {
+      setInstStatus("Instance check failed");
+      setInstDetail(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onToggleLock = async () => {
+    try {
+      const cur = await setDiagnosticLockState(!instLocked);
+      setInstLocked(cur.locked);
+      setInstStatus(cur.locked ? "Primary (locked)" : "Primary instance");
+      setInstDetail(formatInstance(cur));
+    } catch (error: unknown) {
+      setInstStatus("Lock toggle failed");
+      setInstDetail(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onHideMain = async () => {
+    try {
+      await hideMainWindowForDiagnostic();
+    } catch (error: unknown) {
+      setInstDetail(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onCheckStorage = async () => {
+    try {
+      const st = await readStorageDiagnostics();
+      setStorageStatus(st.initialized ? `SQLite v${st.dbSchemaVersion} ready` : "Storage recovery required");
+      setStorageDetail(formatStorage(st));
+    } catch (error: unknown) {
+      setStorageStatus("Storage diagnostic failed");
+      setStorageDetail(error instanceof Error ? error.message : String(error));
+    }
+  };
 
   useEffect(() => {
     if (!native) return;
@@ -378,6 +479,36 @@ function MainDiagnosticView() {
               <button id="overlay-open" type="button" onClick={() => setOverlayOpen(true)}>
                 Open focus overlay
               </button>
+            </div>
+          </section>
+
+          <section className="settings-row" aria-labelledby="instance-heading">
+            <div>
+              <h2 id="instance-heading">Single-instance ownership</h2>
+              <p>OS-kernel mutex and Named Pipe focus routing (JWD-089). Duplicate launches focus this window without unlocking.</p>
+            </div>
+            <div className="diagnostic-panel">
+              <p id="instance-status" role="status" aria-live="polite">{instStatus}</p>
+              <div className="button-row">
+                <button id="instance-refresh" type="button" onClick={onRefreshInstance}>Refresh status</button>
+                <button id="instance-lock-toggle" type="button" onClick={onToggleLock}>
+                  {instLocked ? "Unlock diagnostic" : "Lock diagnostic"}
+                </button>
+                <button id="instance-hide" type="button" onClick={onHideMain}>Hide main window</button>
+              </div>
+              <p id="instance-detail" className="detail">{instDetail}</p>
+            </div>
+          </section>
+
+          <section className="settings-row" aria-labelledby="storage-heading">
+            <div>
+              <h2 id="storage-heading">SQLite storage diagnostics</h2>
+              <p>Versioned local schema health only (JWD-007). Zero business data or published history tables.</p>
+            </div>
+            <div className="diagnostic-panel">
+              <p id="storage-status" role="status" aria-live="polite">{storageStatus}</p>
+              <button id="storage-check" type="button" onClick={onCheckStorage}>Inspect schema status</button>
+              <p id="storage-detail" className="detail">{storageDetail}</p>
             </div>
           </section>
 

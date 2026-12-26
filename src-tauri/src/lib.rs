@@ -1,9 +1,11 @@
 mod credentials;
 mod single_instance;
+mod storage;
 
 use credentials::WindowsCredentialStore;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
+use storage::AppStorage;
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use worklog_core::credentials::{
     run_synthetic_credential_roundtrip, UnavailableCredentialStore, DIAGNOSTIC_SERVICE_PREFIX,
@@ -11,6 +13,7 @@ use worklog_core::credentials::{
 use worklog_core::instance::{
     InstanceOwnershipSnapshot, InstanceOwnershipState, INSTANCE_FOCUS_EVENT,
 };
+use worklog_core::storage::StorageDiagnosticsSnapshot;
 use worklog_core::window_sync::{
     validate_sequence_window, DiagnosticSequenceState, SequenceSnapshot, CHILD_DIAGNOSTIC_WINDOW,
     DIAGNOSTIC_SEQUENCE_EVENT,
@@ -272,6 +275,44 @@ struct SetDiagnosticLockRequest {
     locked: bool,
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct StorageDiagnosticsDto {
+    schema_version: u32,
+    initialized: bool,
+    db_schema_version: i64,
+    expected_schema_version: i64,
+    migrations_applied: usize,
+    foreign_keys_enabled: bool,
+    journal_mode: String,
+    table_count: usize,
+    has_published_history_table: bool,
+    recovery_guidance: Option<String>,
+}
+
+impl From<StorageDiagnosticsSnapshot> for StorageDiagnosticsDto {
+    fn from(snap: StorageDiagnosticsSnapshot) -> Self {
+        Self {
+            schema_version: 1,
+            initialized: snap.initialized,
+            db_schema_version: snap.schema_version,
+            expected_schema_version: snap.expected_schema_version,
+            migrations_applied: snap.migrations_applied,
+            foreign_keys_enabled: snap.foreign_keys_enabled,
+            journal_mode: snap.journal_mode,
+            table_count: snap.table_count,
+            has_published_history_table: snap.has_published_history_table,
+            recovery_guidance: snap.recovery_guidance,
+        }
+    }
+}
+
+/// Manages initialized SQLite storage or a sanitized startup recovery error.
+enum ManagedStorage {
+    Ready(AppStorage),
+    Failed(String),
+}
+
 /// Closes the secondary diagnostic child window if open (main window only).
 #[tauri::command]
 async fn close_diagnostic_child_window(
@@ -334,6 +375,33 @@ async fn dev_hide_main_window(window: tauri::Window) -> Result<bool, String> {
     Ok(true)
 }
 
+/// Reads sanitized SQLite schema/migration diagnostics without querying business data (JWD-007).
+#[tauri::command]
+fn storage_diagnostics(
+    window: tauri::Window,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<StorageDiagnosticsDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let guard = state
+        .lock()
+        .map_err(|_| "Storage state lock poisoned.".to_owned())?;
+    match &*guard {
+        ManagedStorage::Ready(storage) => storage.diagnostics().map(StorageDiagnosticsDto::from),
+        ManagedStorage::Failed(guidance) => Ok(StorageDiagnosticsDto {
+            schema_version: 1,
+            initialized: false,
+            db_schema_version: 0,
+            expected_schema_version: worklog_core::storage::CURRENT_SCHEMA_VERSION,
+            migrations_applied: 0,
+            foreign_keys_enabled: false,
+            journal_mode: "unavailable".to_owned(),
+            table_count: 0,
+            has_published_history_table: false,
+            recovery_guidance: Some(guidance.clone()),
+        }),
+    }
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -377,6 +445,19 @@ pub fn run() -> tauri::Result<()> {
                 })
                 .map_err(std::io::Error::other)?;
             app.manage(primary_guard);
+
+            // JWD-007: Initialize versioned SQLite storage ONLY after single-instance ownership is held.
+            let default_dir = app
+                .path()
+                .app_local_data_dir()
+                .unwrap_or_else(|_| std::env::temp_dir().join("worklog-studio"));
+            let db_path = AppStorage::resolve_db_path(default_dir);
+            let managed = match AppStorage::initialize(db_path) {
+                Ok((storage, _diag)) => ManagedStorage::Ready(storage),
+                Err(guidance) => ManagedStorage::Failed(guidance),
+            };
+            app.manage(Mutex::new(managed));
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -390,7 +471,8 @@ pub fn run() -> tauri::Result<()> {
             close_diagnostic_child_window,
             instance_ownership_status,
             dev_set_diagnostic_lock_state,
-            dev_hide_main_window
+            dev_hide_main_window,
+            storage_diagnostics
         ])
         .run(tauri::generate_context!())
 }

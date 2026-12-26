@@ -34,6 +34,30 @@ export interface SequenceSnapshot {
   childIsOpen: boolean;
 }
 
+export interface InstanceOwnershipStatus {
+  schemaVersion: 1;
+  pid: number;
+  scope: string;
+  isPrimary: boolean;
+  duplicateLaunchCount: number;
+  locked: boolean;
+  lastFocusPreservedLock: boolean;
+  mainWindowVisible: boolean;
+}
+
+export interface StorageDiagnostics {
+  schemaVersion: 1;
+  initialized: boolean;
+  dbSchemaVersion: number;
+  expectedSchemaVersion: number;
+  migrationsApplied: number;
+  foreignKeysEnabled: boolean;
+  journalMode: string;
+  tableCount: number;
+  hasPublishedHistoryTable: boolean;
+  recoveryGuidance: string | null;
+}
+
 export function parseBootstrapInfo(value: unknown): BootstrapInfo {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Invalid native bootstrap response.");
@@ -117,4 +141,35 @@ export function parseSequenceSnapshot(value: unknown): SequenceSnapshot {
     throw new Error("Unsupported sequence snapshot contract.");
   }
   return item as unknown as SequenceSnapshot;
+}
+
+export function parseInstanceOwnershipStatus(value: unknown): InstanceOwnershipStatus {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid instance ownership response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.pid !== "number"
+      || typeof item.scope !== "string" || typeof item.isPrimary !== "boolean"
+      || typeof item.duplicateLaunchCount !== "number" || typeof item.locked !== "boolean"
+      || typeof item.lastFocusPreservedLock !== "boolean"
+      || typeof item.mainWindowVisible !== "boolean") {
+    throw new Error("Unsupported instance ownership contract.");
+  }
+  return item as unknown as InstanceOwnershipStatus;
+}
+
+export function parseStorageDiagnostics(value: unknown): StorageDiagnostics {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid storage diagnostics response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.initialized !== "boolean"
+      || typeof item.dbSchemaVersion !== "number" || typeof item.expectedSchemaVersion !== "number"
+      || typeof item.migrationsApplied !== "number" || typeof item.foreignKeysEnabled !== "boolean"
+      || typeof item.journalMode !== "string" || typeof item.tableCount !== "number"
+      || typeof item.hasPublishedHistoryTable !== "boolean"
+      || (item.recoveryGuidance !== null && typeof item.recoveryGuidance !== "string")) {
+    throw new Error("Unsupported storage diagnostics contract.");
+  }
+  return item as unknown as StorageDiagnostics;
 }
