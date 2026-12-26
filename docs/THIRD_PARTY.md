@@ -13,6 +13,8 @@ Accessed on 2026-12-23. Official documentation/registry facts are researched, no
 | keyring | 3.6.3 | Windows Credential Manager native adapter (`windows-native`, `JWD-003`) | `MIT OR Apache-2.0` (`open-source-cooperative/keyring-rs`); audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
 | cocoon | 0.6.0 | Established encrypted backup container format (`JWD-069`, `ADR-0012`) | `MIT` (`fadeevab/cocoon`); audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories; `age 0.13.0` rejected due to transitive `basic-toml` `RUSTSEC-2026-0374`) |
 | jiff | 1.1.1 | Bundled IANA timezone database and explicit DST disambiguation (`JWD-012`) | `Unlicense OR MIT` (`BurntSushi/jiff`, `tzdb-bundle-always`); audited in `Cargo.lock` via `JWD-120` (6 crates added, 0 RustSec advisories) |
+| single-instance | 0.3.3 | Windows OS named mutex for single-instance startup ownership (`JWD-089`) | `MIT`; audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories; `tauri-plugin-single-instance 2.5.5` rejected due to transitive `zbus`/`zvariant` advisories `RUSTSEC-2026-0370`/`0371`/`0372`) |
+| interprocess | 2.4.11 | Local Windows Named Pipe focus routing for duplicate launches (`JWD-089`, zero HTTP relay) | `0BSD OR Apache-2.0`; audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
 | @tauri-apps/api | 2.13.0 | Narrow webview IPC | Exact installed version recorded in bun.lock |
 | @tauri-apps/cli | 2.13.1 | Desktop developer CLI | Exact installed version recorded in bun.lock |
 | Vite | 8.4.5 | Local frontend development/build only | Exact installed version recorded in bun.lock |

@@ -1,4 +1,5 @@
 mod credentials;
+mod single_instance;
 
 use credentials::WindowsCredentialStore;
 use serde::{Deserialize, Serialize};
@@ -6,6 +7,9 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use worklog_core::credentials::{
     run_synthetic_credential_roundtrip, UnavailableCredentialStore, DIAGNOSTIC_SERVICE_PREFIX,
+};
+use worklog_core::instance::{
+    InstanceOwnershipSnapshot, InstanceOwnershipState, INSTANCE_FOCUS_EVENT,
 };
 use worklog_core::window_sync::{
     validate_sequence_window, DiagnosticSequenceState, SequenceSnapshot, CHILD_DIAGNOSTIC_WINDOW,
@@ -234,6 +238,40 @@ async fn open_diagnostic_child_window(
     Ok(dto)
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct InstanceOwnershipDto {
+    schema_version: u32,
+    pid: u32,
+    scope: String,
+    is_primary: bool,
+    duplicate_launch_count: u64,
+    locked: bool,
+    last_focus_preserved_lock: bool,
+    main_window_visible: bool,
+}
+
+impl InstanceOwnershipDto {
+    fn from_snapshot(snap: InstanceOwnershipSnapshot, main_window_visible: bool) -> Self {
+        Self {
+            schema_version: 1,
+            pid: std::process::id(),
+            scope: snap.scope,
+            is_primary: snap.is_primary,
+            duplicate_launch_count: snap.duplicate_launch_count,
+            locked: snap.locked,
+            last_focus_preserved_lock: snap.last_focus_preserved_lock,
+            main_window_visible,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SetDiagnosticLockRequest {
+    locked: bool,
+}
+
 /// Closes the secondary diagnostic child window if open (main window only).
 #[tauri::command]
 async fn close_diagnostic_child_window(
@@ -251,9 +289,96 @@ async fn close_diagnostic_child_window(
     }
 }
 
+/// Reads sanitized single-instance ownership and lock state (main window only).
+#[tauri::command]
+fn instance_ownership_status(
+    window: tauri::Window,
+    state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<InstanceOwnershipDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let visible = window.is_visible().unwrap_or(true);
+    let guard = state
+        .lock()
+        .map_err(|_| "Instance ownership state lock poisoned.".to_owned())?;
+    Ok(InstanceOwnershipDto::from_snapshot(
+        guard.snapshot(),
+        visible,
+    ))
+}
+
+/// Pre-release developer diagnostic only (JWD-089): toggles lock state to verify duplicate launch never unlocks.
+#[tauri::command]
+fn dev_set_diagnostic_lock_state(
+    window: tauri::Window,
+    payload: SetDiagnosticLockRequest,
+    state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<InstanceOwnershipDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let visible = window.is_visible().unwrap_or(true);
+    let mut guard = state
+        .lock()
+        .map_err(|_| "Instance ownership state lock poisoned.".to_owned())?;
+    Ok(InstanceOwnershipDto::from_snapshot(
+        guard.set_locked(payload.locked),
+        visible,
+    ))
+}
+
+/// Pre-release developer diagnostic only (JWD-089): hides the main window to verify duplicate launch restores it.
+#[tauri::command]
+async fn dev_hide_main_window(window: tauri::Window) -> Result<bool, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    window
+        .hide()
+        .map_err(|err| format!("Failed to hide main window: {err}"))?;
+    Ok(true)
+}
+
 pub fn run() -> tauri::Result<()> {
+    // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
+    let scope = single_instance::resolve_instance_scope();
+    let primary_guard = match single_instance::acquire_or_signal(&scope) {
+        Ok(single_instance::StartupOwnership::Primary(guard)) => guard,
+        Ok(single_instance::StartupOwnership::SecondarySignaled { .. }) => return Ok(()),
+        Err(err) => {
+            return Err(tauri::Error::Io(std::io::Error::other(err)));
+        }
+    };
+    let ownership_scope = primary_guard.scope().to_owned();
+
     tauri::Builder::default()
         .manage(Mutex::new(DiagnosticSequenceState::default()))
+        .manage(Mutex::new(InstanceOwnershipState::new(ownership_scope)))
+        .setup(move |app| {
+            let app_handle = app.handle().clone();
+            primary_guard
+                .start_focus_listener(move || {
+                    let mut visible_after = false;
+                    if let Some(main_win) = app_handle.get_webview_window(ALLOWED_MAIN_WINDOW) {
+                        let _ = main_win.show();
+                        let _ = main_win.unminimize();
+                        let _ = main_win.set_focus();
+                        visible_after = main_win.is_visible().unwrap_or(true);
+                    }
+                    let state_ref = app_handle.state::<Mutex<InstanceOwnershipState>>();
+                    let dto = {
+                        if let Ok(mut guard) = state_ref.lock() {
+                            Some(InstanceOwnershipDto::from_snapshot(
+                                guard.record_duplicate_focus(),
+                                visible_after,
+                            ))
+                        } else {
+                            None
+                        }
+                    };
+                    if let Some(payload) = dto {
+                        let _ = app_handle.emit(INSTANCE_FOCUS_EVENT, payload);
+                    }
+                })
+                .map_err(std::io::Error::other)?;
+            app.manage(primary_guard);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             bootstrap_info,
             diagnostic_ipc_probe,
@@ -262,7 +387,10 @@ pub fn run() -> tauri::Result<()> {
             diagnostic_sequence_state,
             diagnostic_sequence_increment,
             open_diagnostic_child_window,
-            close_diagnostic_child_window
+            close_diagnostic_child_window,
+            instance_ownership_status,
+            dev_set_diagnostic_lock_state,
+            dev_hide_main_window
         ])
         .run(tauri::generate_context!())
 }

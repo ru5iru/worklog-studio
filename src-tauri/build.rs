@@ -9,6 +9,9 @@ fn main() {
             "diagnostic_sequence_increment",
             "open_diagnostic_child_window",
             "close_diagnostic_child_window",
+            "instance_ownership_status",
+            "dev_set_diagnostic_lock_state",
+            "dev_hide_main_window",
         ]),
     ))
     .unwrap_or_else(|error| {

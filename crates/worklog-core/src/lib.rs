@@ -8,6 +8,7 @@ pub mod backup;
 pub mod contracts;
 pub mod credentials;
 pub mod domain;
+pub mod instance;
 pub mod ports;
 pub mod reporting;
 pub mod time_input;

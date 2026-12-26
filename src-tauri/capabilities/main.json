@@ -13,6 +13,9 @@
     "allow-diagnostic-sequence-state",
     "allow-diagnostic-sequence-increment",
     "allow-open-diagnostic-child-window",
-    "allow-close-diagnostic-child-window"
+    "allow-close-diagnostic-child-window",
+    "allow-instance-ownership-status",
+    "allow-dev-set-diagnostic-lock-state",
+    "allow-dev-hide-main-window"
   ]
 }
