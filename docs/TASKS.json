@@ -1613,7 +1613,7 @@
         "Kill/relaunch the synthetic artifact and inspect process/service ownership."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Windows: launch and duplicate launch"
     },
     {
@@ -1650,7 +1650,7 @@
         "Restart the desktop app and inspect its storage diagnostics."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: storage diagnostics"
     },
     {
