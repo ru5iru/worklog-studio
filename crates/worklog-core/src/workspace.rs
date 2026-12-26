@@ -72,7 +72,8 @@ pub fn compute_local_daily_summary(
         }
     }
 
-    let metrics = compute_period_metrics(&range, &metric_inputs, 28_800);
+    let metrics =
+        compute_period_metrics(&range, &metric_inputs, 28_800).map_err(|e| e.to_string())?;
     let total_matching_entries = matching.len();
     matching.truncate(MAX_PAGE_LIMIT as usize);
 
