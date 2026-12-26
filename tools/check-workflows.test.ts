@@ -20,16 +20,17 @@ const cleanup = (directory: string) => {
 
 describe("CI trust boundary", () => {
   for (const name of names) test(`accept reviewed ${name}`, () => expect(checkText(name, texts[name])).toEqual([]));
-  test("native gate cannot become manual, skip a command or broaden artifact transfer", () => {
+  test("native gate cannot become manual, drop a parallel job, skip a command or broaden artifact transfer", () => {
     const fresh = () => Bun.YAML.parse(texts["native-readiness.yml"]) as any;
     for (const mutate of [
       (doc: any) => { delete doc.on.push; },
-      (doc: any) => { doc.jobs["windows-native-readiness"].steps = doc.jobs["windows-native-readiness"].steps.filter((s: any) => s.run !== "bun run check:dependencies"); },
-      (doc: any) => { doc.jobs["windows-native-readiness"].steps = doc.jobs["windows-native-readiness"].steps.filter((s: any) => s.run !== "bun run check:dependency-probes"); },
-      (doc: any) => { doc.jobs["windows-native-readiness"].steps = doc.jobs["windows-native-readiness"].steps.filter((s: any) => s.run !== "cargo test --workspace --locked"); },
-      (doc: any) => { doc.jobs["windows-native-readiness"].steps.at(-1).with.path = "**/*"; },
-      (doc: any) => { doc.jobs["windows-native-readiness"].steps.at(-1).with["retention-days"] = 90; },
-      (doc: any) => { doc.jobs["windows-native-readiness"].steps.at(-1).with["include-hidden-files"] = true; },
+      (doc: any) => { delete doc.jobs["windows-native-clippy"]; },
+      (doc: any) => { doc.jobs["windows-native-test"].steps = doc.jobs["windows-native-test"].steps.filter((s: any) => s.run !== "bun run check:dependencies"); },
+      (doc: any) => { doc.jobs["windows-native-test"].steps = doc.jobs["windows-native-test"].steps.filter((s: any) => s.run !== "bun run check:dependency-probes"); },
+      (doc: any) => { doc.jobs["windows-native-test"].steps = doc.jobs["windows-native-test"].steps.filter((s: any) => s.run !== "cargo test --workspace --locked"); },
+      (doc: any) => { doc.jobs["windows-native-build"].steps.at(-1).with.path = "**/*"; },
+      (doc: any) => { doc.jobs["windows-native-build"].steps.at(-1).with["retention-days"] = 90; },
+      (doc: any) => { doc.jobs["windows-native-build"].steps.at(-1).with["include-hidden-files"] = true; },
     ]) {
       const doc = fresh(); mutate(doc);
       expect(checkWorkflow("native-readiness.yml", doc).length).toBeGreaterThan(0);

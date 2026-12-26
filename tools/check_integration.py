@@ -16,6 +16,8 @@ WORKFLOW = '.github/workflows/baseline-quality.yml'
 NATIVE_WORKFLOW = '.github/workflows/native-readiness.yml'
 REQUIRED_WORKFLOWS = (WORKFLOW, NATIVE_WORKFLOW)
 SHA = re.compile(r'[a-f0-9]{40}')
+TASK_ID = re.compile(r'JWD-\d{3,}')
+MAX_BATCH_TASKS = 10
 
 
 def git(*args):
@@ -26,10 +28,27 @@ def git(*args):
     return result.stdout.strip()
 
 
+def normalize_tasks(task_or_tasks):
+    if isinstance(task_or_tasks, str):
+        items = [part.strip() for part in task_or_tasks.split(',') if part.strip()]
+    elif isinstance(task_or_tasks, (list, tuple)):
+        items = [str(part).strip() for part in task_or_tasks]
+    else:
+        return None
+    if not items or len(items) > MAX_BATCH_TASKS:
+        return None
+    if len(set(items)) != len(items):
+        return None
+    if any(not TASK_ID.fullmatch(item) for item in items):
+        return None
+    return items
+
+
 def local_errors(candidate, base, task):
     errors = []
-    if not SHA.fullmatch(candidate) or not SHA.fullmatch(base) or not re.fullmatch(r'JWD-\d{3,}', task):
-        return ['Require full lowercase commit SHAs and a valid JWD task ID.']
+    tasks = normalize_tasks(task)
+    if not SHA.fullmatch(candidate) or not SHA.fullmatch(base) or not tasks:
+        return ['Require full lowercase commit SHAs and 1..=10 unique valid JWD task IDs.']
     if candidate == base:
         return ['Candidate must advance the accepted base.']
     if git('status', '--porcelain'):
@@ -44,14 +63,19 @@ def local_errors(candidate, base, task):
         errors.append('Fast-forward ancestry not established.')
     proposed = json.loads(git('show', candidate + ':docs/TASKS.json'))
     accepted = json.loads(git('show', base + ':docs/TASKS.json'))
-    active = next((item for item in proposed['tasks'] if item['id'] == task), None)
+    proposed_map = {item['id']: item for item in proposed['tasks']}
     prior = {item['id']: item for item in accepted['tasks']}
-    if not active or active['status'] != 'DONE':
-        errors.append('Candidate task is not locally DONE.')
-    elif prior.get(task, {}).get('status') == 'DONE':
-        errors.append('Selected task was already DONE on the accepted base.')
-    elif any(prior.get(dep, {}).get('status') != 'DONE' for dep in active['dependsOn']):
-        errors.append('A prerequisite is not DONE on the accepted base.')
+    satisfied = {tid for tid, item in prior.items() if item.get('status') == 'DONE'}
+    for tid in tasks:
+        active = proposed_map.get(tid)
+        if not active or active['status'] != 'DONE':
+            errors.append(f'Candidate task {tid} is not locally DONE.')
+        elif prior.get(tid, {}).get('status') == 'DONE':
+            errors.append(f'Selected task {tid} was already DONE on the accepted base.')
+        elif any(dep not in satisfied for dep in active['dependsOn']):
+            errors.append(f'A prerequisite for {tid} is not DONE on the accepted base or earlier in the ordered batch.')
+        else:
+            satisfied.add(tid)
     return errors
 
 
@@ -146,13 +170,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate', required=True)
     parser.add_argument('--base', required=True)
-    parser.add_argument('--task', required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--task', help='Single JWD task ID')
+    group.add_argument('--tasks', help='Ordered comma-separated JWD task IDs for an owner-approved batch (D-075)')
     parser.add_argument('--github', action='store_true', help='Read live remote main and exact-candidate CI using existing Git credentials')
     args = parser.parse_args()
+    target = args.task if args.task else args.tasks
     try:
         policy = json.loads((ROOT / '.github/integration-policy.json').read_text(encoding='utf-8'))
         errors = approval_errors(policy)
-        errors += local_errors(args.candidate, args.base, args.task)
+        errors += local_errors(args.candidate, args.base, target)
         if not errors and args.github:
             errors += github_errors(args.candidate, args.base)
         elif not args.github:

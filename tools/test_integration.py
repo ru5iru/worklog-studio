@@ -87,6 +87,30 @@ class IntegrationEvidenceTests(unittest.TestCase):
             errors = local_errors(CANDIDATE, BASE, 'JWD-117')
         self.assertEqual(len(errors), 4)
 
+    def test_accept_ordered_batch_and_reject_out_of_order_or_duplicate(self):
+        import json
+        proposed = {'tasks': [
+            {'id': 'JWD-012', 'status': 'DONE', 'dependsOn': ['JWD-006']},
+            {'id': 'JWD-029', 'status': 'DONE', 'dependsOn': ['JWD-012']},
+        ]}
+        accepted = {'tasks': [
+            {'id': 'JWD-006', 'status': 'DONE'},
+            {'id': 'JWD-012', 'status': 'TODO'},
+            {'id': 'JWD-029', 'status': 'TODO'},
+        ]}
+        answers = ['', CANDIDATE, BASE, BASE, json.dumps(proposed), json.dumps(accepted)]
+        with patch('check_integration.git', side_effect=answers), patch('check_integration.subprocess.run') as command:
+            command.return_value.returncode = 0
+            self.assertEqual(local_errors(CANDIDATE, BASE, 'JWD-012,JWD-029'), [])
+
+        with patch('check_integration.git', side_effect=answers), patch('check_integration.subprocess.run') as command:
+            command.return_value.returncode = 0
+            self.assertTrue(local_errors(CANDIDATE, BASE, 'JWD-029,JWD-012'))
+
+        with patch('check_integration.git') as query:
+            self.assertTrue(local_errors(CANDIDATE, BASE, 'JWD-012,JWD-012'))
+            query.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()
