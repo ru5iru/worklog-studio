@@ -1,5 +1,6 @@
 mod app_lock;
 mod credentials;
+pub mod jira_transport;
 mod single_instance;
 mod storage;
 

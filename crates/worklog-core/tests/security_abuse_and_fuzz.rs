@@ -12,6 +12,10 @@ use worklog_core::app_lock::{
 };
 use worklog_core::backup::{export_portable_backup, restore_portable_backup};
 use worklog_core::instance::validate_instance_scope;
+use worklog_core::jira_policy::{
+    validate_jira_api_path, validate_jira_base_url, validate_jira_issue_browse_url,
+    validate_jira_issue_key,
+};
 use worklog_core::time_input::{
     parse_duration_input, resolve_local_start_time, DstResolutionPolicy,
 };
@@ -220,5 +224,34 @@ fn bounded_deterministic_fuzz_validators_never_panic_or_break_bounds() {
 
         let s6 = rng.next_string(24);
         let _ = parse_local_date_iso(&s6);
+
+        let s7 = rng.next_string(40);
+        if let Ok(key) = validate_jira_issue_key(&s7) {
+            assert!(key.contains('-'));
+        }
+
+        let s8 = rng.next_string(64);
+        let _ = validate_jira_base_url(&s8, false);
+        let _ = validate_jira_api_path(&s8);
     }
+}
+
+#[test]
+fn abuse_jira_transport_and_external_navigation_reject_hostile_urls_and_keys() {
+    for bad_url in [
+        "http://acme.atlassian.net",
+        "https://user:pass@acme.atlassian.net",
+        "javascript:alert(1)",
+        "file:///C:/Windows/System32/calc.exe",
+        "https://acme.atlassian.net/evil?x=1",
+    ] {
+        assert!(validate_jira_base_url(bad_url, false).is_err());
+        assert!(validate_jira_issue_browse_url(bad_url, "WLS-1").is_err());
+    }
+    for bad_key in ["", "WLS-0", "../WLS-1", "WLS-1?foo=bar", "wls 1", "123-45"] {
+        assert!(validate_jira_issue_key(bad_key).is_err());
+        assert!(validate_jira_issue_browse_url("https://acme.atlassian.net", bad_key).is_err());
+    }
+    assert!(validate_jira_api_path("/rest/api/3/../../etc/passwd").is_err());
+    assert!(validate_jira_api_path("https://evil.example/rest/api/3/myself").is_err());
 }

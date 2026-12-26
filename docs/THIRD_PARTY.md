@@ -17,6 +17,9 @@ Accessed on 2026-12-23. Official documentation/registry facts are researched, no
 | interprocess | 2.4.11 | Local Windows Named Pipe focus routing for duplicate launches (`JWD-089`, zero HTTP relay) | `0BSD OR Apache-2.0`; audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
 | rusqlite | 0.44.0 | Bundled SQLite storage engine and transactional schema migrations (`JWD-007`, `bundled` feature) | `MIT` (bundled SQLite public domain); audited in `Cargo.lock` via `JWD-120` (8 crates added, 0 RustSec advisories) |
 | windows | 0.101.0 | Official Microsoft WinRT `UserConsentVerifier` bindings for optional Windows app lock (`JWD-061`, `Security_Credentials_UI`, `Foundation`) | `MIT OR Apache-2.0`; audited in `Cargo.lock` via `JWD-120` (9 crates added, 0 RustSec advisories) |
+| reqwest | 0.13.5 | Bounded native Jira HTTPS transport (`JWD-008`, `blocking`, `json`, `native-tls` via Windows SChannel; redirects disabled) | `MIT OR Apache-2.0`; audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
+| serde_json | 1.0.157 | Strict Jira REST JSON parsing (`JWD-008`–`JWD-011`) | `MIT OR Apache-2.0`; audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
+| base64 | 0.23.1 | Basic-auth header encoding for Jira API-token verification (`JWD-008`/`JWD-009`) | `MIT OR Apache-2.0`; audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
 | @tauri-apps/api | 2.13.0 | Narrow webview IPC | Exact installed version recorded in bun.lock |
 | @tauri-apps/cli | 2.13.1 | Desktop developer CLI | Exact installed version recorded in bun.lock |
 | Vite | 8.4.5 | Local frontend development/build only | Exact installed version recorded in bun.lock |

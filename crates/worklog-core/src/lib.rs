@@ -10,6 +10,7 @@ pub mod contracts;
 pub mod credentials;
 pub mod domain;
 pub mod instance;
+pub mod jira_policy;
 pub mod ports;
 pub mod provider;
 pub mod reporting;

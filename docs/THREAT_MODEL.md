@@ -53,3 +53,8 @@ Revisit and update `docs/THREAT_MODEL.md` (and affected `G08`/`G09`/`G17` diagra
 - Selecting or changing the backup encryption library, key adapter, or restore schema (`JWD-069`–`JWD-072`).
 - Expanding to macOS/Linux (`JWD-055`) or Android/iOS (`JWD-113`/`JWD-114`).
 - Changing CI workflow authority, signing/distribution policy (`JWD-049`), or opening a confirmed High/Critical finding (`VULNERABILITY_MANAGEMENT.md`).
+
+## Phase 2 Mitigation Coverage Updates (`JWD-008`, `JWD-011`)
+
+- **Bounded Jira HTTP transport (`JWD-008`):** `crates/worklog-core/src/jira_policy.rs` and `src-tauri/src/jira_transport.rs` enforce HTTPS-only production URLs, `/rest/api/3/` path confinement, `reqwest::redirect::Policy::none()` (no credential forwarding across redirects), 4 MiB response size cap, global concurrency bound of 4, per-`(connection_id, issue_key)` write serialization, read-only 429/5xx retries, and zero automatic write retries (`NeedsChecking` on ambiguous timeout/disconnect). Verified by `src-tauri/tests/jira_transport_http.rs` and extended `JWD-121` fuzz/abuse tests.
+- **Validated issue lookup & external navigation (`JWD-011`):** `validate_jira_issue_key` rejects malformed keys in Rust with zero outgoing HTTP calls; `validate_jira_issue_browse_url` restricts external browser navigation strictly to validated `https://<host>/browse/<KEY>` URLs. Verified by `abuse_jira_transport_and_external_navigation_reject_hostile_urls_and_keys`.
