@@ -1582,7 +1582,7 @@
         "Run bun run check and the established locked native gates; record local and hosted results honestly."
       ],
       "gate": "Required findings and coverage gaps need disposition before further workspace feature work; no paid/cloud code-upload service is silently adopted.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Local/CI: security-source-analysis gate for native and React sources"
     },
     {
