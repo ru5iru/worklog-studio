@@ -30,6 +30,11 @@
     "allow-workspace-set-task-archived",
     "allow-workspace-list-worklogs",
     "allow-workspace-create-worklog",
-    "allow-workspace-update-worklog"
+    "allow-workspace-update-worklog",
+    "allow-app-lock-status",
+    "allow-app-lock-enable",
+    "allow-app-lock-lock",
+    "allow-app-lock-unlock",
+    "allow-app-lock-disable"
   ]
 }

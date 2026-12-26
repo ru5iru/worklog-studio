@@ -16,6 +16,7 @@ Accessed on 2026-12-23. Official documentation/registry facts are researched, no
 | single-instance | 0.3.3 | Windows OS named mutex for single-instance startup ownership (`JWD-089`) | `MIT`; audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories; `tauri-plugin-single-instance 2.5.5` rejected due to transitive `zbus`/`zvariant` advisories `RUSTSEC-2026-0370`/`0371`/`0372`) |
 | interprocess | 2.4.11 | Local Windows Named Pipe focus routing for duplicate launches (`JWD-089`, zero HTTP relay) | `0BSD OR Apache-2.0`; audited in `Cargo.lock` via `JWD-120` (0 RustSec advisories) |
 | rusqlite | 0.44.0 | Bundled SQLite storage engine and transactional schema migrations (`JWD-007`, `bundled` feature) | `MIT` (bundled SQLite public domain); audited in `Cargo.lock` via `JWD-120` (8 crates added, 0 RustSec advisories) |
+| windows | 0.101.0 | Official Microsoft WinRT `UserConsentVerifier` bindings for optional Windows app lock (`JWD-061`, `Security_Credentials_UI`, `Foundation`) | `MIT OR Apache-2.0`; audited in `Cargo.lock` via `JWD-120` (9 crates added, 0 RustSec advisories) |
 | @tauri-apps/api | 2.13.0 | Narrow webview IPC | Exact installed version recorded in bun.lock |
 | @tauri-apps/cli | 2.13.1 | Desktop developer CLI | Exact installed version recorded in bun.lock |
 | Vite | 8.4.5 | Local frontend development/build only | Exact installed version recorded in bun.lock |

@@ -26,6 +26,11 @@ fn main() {
             "workspace_list_worklogs",
             "workspace_create_worklog",
             "workspace_update_worklog",
+            "app_lock_status",
+            "app_lock_enable",
+            "app_lock_lock",
+            "app_lock_unlock",
+            "app_lock_disable",
         ]),
     ))
     .unwrap_or_else(|error| {

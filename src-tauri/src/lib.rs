@@ -1,12 +1,17 @@
+mod app_lock;
 mod credentials;
 mod single_instance;
 mod storage;
 
+use app_lock::WindowsUserConsentVerifier;
 use credentials::WindowsCredentialStore;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use storage::AppStorage;
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use worklog_core::app_lock::{
+    AppLockSnapshot, AppLockState, CommandAuthClass, OsVerifierPort, PROFILE_LOCKED_ERROR,
+};
 use worklog_core::credentials::{
     run_synthetic_credential_roundtrip, UnavailableCredentialStore, DIAGNOSTIC_SERVICE_PREFIX,
 };
@@ -534,6 +539,49 @@ where
     }
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct AppLockStatusDto {
+    schema_version: u32,
+    enabled: bool,
+    locked: bool,
+    availability: &'static str,
+    availability_detail: &'static str,
+    live_db_disclosure: &'static str,
+}
+
+impl From<AppLockSnapshot> for AppLockStatusDto {
+    fn from(s: AppLockSnapshot) -> Self {
+        Self {
+            schema_version: 1,
+            enabled: s.enabled,
+            locked: s.locked,
+            availability: s.availability.as_str(),
+            availability_detail: s.availability_detail,
+            live_db_disclosure: s.live_db_disclosure,
+        }
+    }
+}
+
+fn ensure_business_unlocked(
+    lock_state: &tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: &tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<(), String> {
+    let lock_guard = lock_state
+        .lock()
+        .map_err(|_| "App lock state poisoned.".to_owned())?;
+    lock_guard
+        .authorize(CommandAuthClass::BusinessData)
+        .map_err(str::to_owned)?;
+    let inst_guard = inst_state
+        .lock()
+        .map_err(|_| "Instance ownership state poisoned.".to_owned())?;
+    if inst_guard.snapshot().locked {
+        return Err(PROFILE_LOCKED_ERROR.to_owned());
+    }
+    Ok(())
+}
+
 /// Closes the secondary diagnostic child window if open (main window only).
 #[tauri::command]
 async fn close_diagnostic_child_window(
@@ -628,8 +676,11 @@ fn storage_diagnostics(
 fn workspace_get_profile(
     window: tauri::Window,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<Option<WorkspaceProfileDto>, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .get_active_profile()
@@ -643,8 +694,11 @@ fn workspace_create_profile(
     window: tauri::Window,
     payload: CreateProfileRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<WorkspaceProfileDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .create_profile(&payload.display_name)
@@ -658,8 +712,11 @@ fn workspace_list_projects(
     window: tauri::Window,
     payload: ListProjectsRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<Vec<LocalProjectDto>, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .list_projects(&payload.profile_id, payload.include_archived)
@@ -673,8 +730,11 @@ fn workspace_create_project(
     window: tauri::Window,
     payload: CreateProjectRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<LocalProjectDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .create_project(&payload.profile_id, &payload.name)
@@ -688,8 +748,11 @@ fn workspace_rename_project(
     window: tauri::Window,
     payload: RenameProjectRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<LocalProjectDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .rename_project(&payload.profile_id, &payload.project_id, &payload.name)
@@ -703,8 +766,11 @@ fn workspace_set_project_archived(
     window: tauri::Window,
     payload: ArchiveProjectRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<LocalProjectDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .set_project_archived(&payload.profile_id, &payload.project_id, payload.archived)
@@ -718,8 +784,11 @@ fn workspace_list_tasks(
     window: tauri::Window,
     payload: ListTasksRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<Vec<LocalTaskDto>, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .list_tasks(
@@ -737,8 +806,11 @@ fn workspace_create_task(
     window: tauri::Window,
     payload: CreateTaskRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<LocalTaskDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .create_task(&payload.profile_id, &payload.project_id, &payload.title)
@@ -752,8 +824,11 @@ fn workspace_rename_task(
     window: tauri::Window,
     payload: RenameTaskRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<LocalTaskDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .rename_task(&payload.profile_id, &payload.task_id, &payload.title)
@@ -767,8 +842,11 @@ fn workspace_set_task_archived(
     window: tauri::Window,
     payload: ArchiveTaskRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<LocalTaskDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .set_task_archived(&payload.profile_id, &payload.task_id, payload.archived)
@@ -782,8 +860,11 @@ fn workspace_list_worklogs(
     window: tauri::Window,
     payload: ListWorklogsRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<Vec<LocalWorklogDto>, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .list_worklogs(&payload.profile_id)
@@ -797,8 +878,11 @@ fn workspace_create_worklog(
     window: tauri::Window,
     payload: CreateWorklogRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<LocalWorklogDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .create_worklog(
@@ -820,8 +904,11 @@ fn workspace_update_worklog(
     window: tauri::Window,
     payload: UpdateWorklogRequest,
     state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<LocalWorklogDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
         storage
             .update_worklog(
@@ -837,6 +924,96 @@ fn workspace_update_worklog(
             )
             .map(LocalWorklogDto::from)
     })
+}
+
+/// Queries live Windows `UserConsentVerifier` availability and app lock status (JWD-061).
+#[tauri::command]
+fn app_lock_status(
+    window: tauri::Window,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+) -> Result<AppLockStatusDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let avail = WindowsUserConsentVerifier.check_availability();
+    let mut guard = lock_state
+        .lock()
+        .map_err(|_| "App lock state poisoned.".to_owned())?;
+    Ok(AppLockStatusDto::from(guard.snapshot(avail)))
+}
+
+/// Enables optional Windows app lock after genuine OS verification (JWD-061).
+#[tauri::command]
+async fn app_lock_enable(
+    window: tauri::Window,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+) -> Result<AppLockStatusDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let mut guard = lock_state
+        .lock()
+        .map_err(|_| "App lock state poisoned.".to_owned())?;
+    guard
+        .enable(&WindowsUserConsentVerifier)
+        .map(AppLockStatusDto::from)
+}
+
+/// Locks the application when optional app lock is enabled (JWD-061).
+#[tauri::command]
+fn app_lock_lock(
+    window: tauri::Window,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<AppLockStatusDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let avail = WindowsUserConsentVerifier.check_availability();
+    let snap = {
+        let mut guard = lock_state
+            .lock()
+            .map_err(|_| "App lock state poisoned.".to_owned())?;
+        guard.lock(avail)?
+    };
+    if let Ok(mut inst) = inst_state.lock() {
+        let _ = inst.set_locked(true);
+    }
+    Ok(AppLockStatusDto::from(snap))
+}
+
+/// Unlocks the application only after genuine Windows OS verification succeeds (JWD-061).
+#[tauri::command]
+async fn app_lock_unlock(
+    window: tauri::Window,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<AppLockStatusDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let snap = {
+        let mut guard = lock_state
+            .lock()
+            .map_err(|_| "App lock state poisoned.".to_owned())?;
+        guard.unlock(&WindowsUserConsentVerifier)?
+    };
+    if let Ok(mut inst) = inst_state.lock() {
+        let _ = inst.set_locked(snap.locked);
+    }
+    Ok(AppLockStatusDto::from(snap))
+}
+
+/// Disables optional app lock after genuine Windows OS verification succeeds (JWD-061).
+#[tauri::command]
+async fn app_lock_disable(
+    window: tauri::Window,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<AppLockStatusDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let snap = {
+        let mut guard = lock_state
+            .lock()
+            .map_err(|_| "App lock state poisoned.".to_owned())?;
+        guard.disable(&WindowsUserConsentVerifier)?
+    };
+    if let Ok(mut inst) = inst_state.lock() {
+        let _ = inst.set_locked(false);
+    }
+    Ok(AppLockStatusDto::from(snap))
 }
 
 pub fn run() -> tauri::Result<()> {
@@ -859,6 +1036,7 @@ pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .manage(Mutex::new(DiagnosticSequenceState::default()))
         .manage(Mutex::new(InstanceOwnershipState::new(ownership_scope)))
+        .manage(Mutex::new(AppLockState::default()))
         .setup(move |app| {
             let app_handle = app.handle().clone();
             primary_guard
@@ -927,7 +1105,12 @@ pub fn run() -> tauri::Result<()> {
             workspace_set_task_archived,
             workspace_list_worklogs,
             workspace_create_worklog,
-            workspace_update_worklog
+            workspace_update_worklog,
+            app_lock_status,
+            app_lock_enable,
+            app_lock_lock,
+            app_lock_unlock,
+            app_lock_disable
         ])
         .run(tauri::generate_context!())
 }

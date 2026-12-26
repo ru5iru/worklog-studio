@@ -4,6 +4,7 @@
 //! Jira, worklog, timer, storage and reporting behavior are specified in
 //! docs/TASKS.json and not implemented.
 
+pub mod app_lock;
 pub mod backup;
 pub mod contracts;
 pub mod credentials;
