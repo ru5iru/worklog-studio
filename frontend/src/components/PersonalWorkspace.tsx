@@ -1,0 +1,459 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  createLocalProject,
+  createLocalTask,
+  createLocalWorklog,
+  createWorkspaceProfile,
+  getWorkspaceProfile,
+  hasNativeRuntime,
+  listLocalProjects,
+  listLocalTasks,
+  listLocalWorklogs,
+  renameLocalProject,
+  setLocalProjectArchived,
+  setLocalTaskArchived,
+  updateLocalWorklog,
+} from "../bridge";
+import type { LocalProject, LocalTask, LocalWorklog, WorkspaceProfile } from "../contracts";
+
+function formatDuration(secs: number): string {
+  const hrs = Math.floor(secs / 3600);
+  const mins = Math.floor((secs % 3600) / 60);
+  if (hrs > 0 && mins > 0) return `${hrs}h ${mins}m`;
+  if (hrs > 0) return `${hrs}h`;
+  return `${mins}m`;
+}
+
+export function PersonalWorkspace() {
+  const native = hasNativeRuntime();
+  const [loading, setLoading] = useState(native);
+  const [profile, setProfile] = useState<WorkspaceProfile | null>(null);
+  const [profileNameInput, setProfileNameInput] = useState("");
+  const [profileError, setProfileError] = useState("");
+
+  const [projects, setProjects] = useState<LocalProject[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
+  const [tasks, setTasks] = useState<LocalTask[]>([]);
+  const [projectNameInput, setProjectNameInput] = useState("");
+  const [taskTitleInput, setTaskTitleInput] = useState("");
+  const [projectMessage, setProjectMessage] = useState("");
+
+  const [worklogs, setWorklogs] = useState<LocalWorklog[]>([]);
+  const [entryProjectId, setEntryProjectId] = useState<string>("");
+  const [entryTasks, setEntryTasks] = useState<LocalTask[]>([]);
+  const [entryTaskId, setEntryTaskId] = useState<string>("");
+  const [durationInput, setDurationInput] = useState("1h 30m");
+  const [startLocalIso, setStartLocalIso] = useState("2026-12-26T09:00");
+  const [ianaZone, setIanaZone] = useState("UTC");
+  const [description, setDescription] = useState("");
+  const [editingEntry, setEditingEntry] = useState<LocalWorklog | null>(null);
+  const [entryError, setEntryError] = useState("");
+  const [entryStatus, setEntryStatus] = useState("");
+
+  const refreshWorkspaceData = useCallback(async (prof: WorkspaceProfile) => {
+    const [projList, wlList] = await Promise.all([
+      listLocalProjects(prof.profileId, true),
+      listLocalWorklogs(prof.profileId),
+    ]);
+    setProjects(projList);
+    setWorklogs(wlList);
+  }, []);
+
+  useEffect(() => {
+    if (!native) return;
+    let active = true;
+    void (async () => {
+      try {
+        const existing = await getWorkspaceProfile();
+        if (!active) return;
+        setProfile(existing);
+        if (existing) {
+          await refreshWorkspaceData(existing);
+        }
+      } catch (error: unknown) {
+        if (active) {
+          setProfileError(error instanceof Error ? error.message : String(error));
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [native, refreshWorkspaceData]);
+
+  useEffect(() => {
+    if (!profile || !selectedProjectId) {
+      setTasks([]);
+      return;
+    }
+    void listLocalTasks(profile.profileId, selectedProjectId, true).then(setTasks);
+  }, [profile, selectedProjectId]);
+
+  useEffect(() => {
+    if (!profile || !entryProjectId) {
+      setEntryTasks([]);
+      setEntryTaskId("");
+      return;
+    }
+    void listLocalTasks(profile.profileId, entryProjectId, false).then(setEntryTasks);
+  }, [profile, entryProjectId]);
+
+  if (!native) {
+    return (
+      <section className="settings-row">
+        <div>
+          <h2>Offline Personal Workspace</h2>
+          <p>Launch the Windows desktop build to create a local profile, manage projects/tasks, and save offline drafts.</p>
+        </div>
+        <div className="plain-panel">
+          <strong>Browser preview</strong>
+          <p>SQLite storage is owned exclusively by the Rust desktop host.</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (loading) {
+    return <p id="workspace-loading" role="status">Loading local workspace…</p>;
+  }
+
+  if (!profile) {
+    const onCreateProfile = async (e: FormEvent) => {
+      e.preventDefault();
+      setProfileError("");
+      try {
+        const created = await createWorkspaceProfile(profileNameInput);
+        setProfile(created);
+        setProfileNameInput("");
+        await refreshWorkspaceData(created);
+      } catch (error: unknown) {
+        setProfileError(error instanceof Error ? error.message : String(error));
+      }
+    };
+
+    return (
+      <section className="settings-row" aria-labelledby="first-launch-heading">
+        <div>
+          <h2 id="first-launch-heading">Create local personal workspace</h2>
+          <p>Works 100% offline. No hosted account, email verification, or Jira connection is required.</p>
+        </div>
+        <form className="diagnostic-panel" onSubmit={onCreateProfile}>
+          <label htmlFor="profile-name-input">Profile display name</label>
+          <input
+            id="profile-name-input"
+            type="text"
+            value={profileNameInput}
+            onChange={(e) => setProfileNameInput(e.target.value)}
+            placeholder="e.g. Rusiru (Local)"
+          />
+          <button id="profile-create-btn" type="submit">Create local profile</button>
+          {profileError && <p id="profile-error" role="alert" className="detail">{profileError}</p>}
+        </form>
+      </section>
+    );
+  }
+
+  const activeProjects = projects.filter((p) => !p.archived);
+
+  const onCreateProject = async (e: FormEvent) => {
+    e.preventDefault();
+    setProjectMessage("");
+    try {
+      const created = await createLocalProject(profile.profileId, projectNameInput);
+      setProjectNameInput("");
+      setSelectedProjectId(created.projectId);
+      setProjectMessage(`Created project "${created.name}".`);
+      await refreshWorkspaceData(profile);
+    } catch (error: unknown) {
+      setProjectMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onRenameSelectedProject = async (proj: LocalProject) => {
+    setProjectMessage("");
+    try {
+      const renamed = await renameLocalProject(profile.profileId, proj.projectId, `${proj.name} (Renamed)`);
+      setProjectMessage(`Renamed project to "${renamed.name}".`);
+      await refreshWorkspaceData(profile);
+    } catch (error: unknown) {
+      setProjectMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onToggleProjectArchive = async (proj: LocalProject) => {
+    setProjectMessage("");
+    try {
+      const updated = await setLocalProjectArchived(profile.profileId, proj.projectId, !proj.archived);
+      setProjectMessage(updated.archived ? `Archived "${updated.name}".` : `Restored "${updated.name}".`);
+      await refreshWorkspaceData(profile);
+    } catch (error: unknown) {
+      setProjectMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onCreateTask = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedProjectId) return;
+    setProjectMessage("");
+    try {
+      const created = await createLocalTask(profile.profileId, selectedProjectId, taskTitleInput);
+      setTaskTitleInput("");
+      setProjectMessage(`Created task "${created.title}".`);
+      setTasks(await listLocalTasks(profile.profileId, selectedProjectId, true));
+      if (entryProjectId === selectedProjectId) {
+        setEntryTasks(await listLocalTasks(profile.profileId, selectedProjectId, false));
+      }
+    } catch (error: unknown) {
+      setProjectMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onToggleTaskArchive = async (task: LocalTask) => {
+    setProjectMessage("");
+    try {
+      await setLocalTaskArchived(profile.profileId, task.taskId, !task.archived);
+      setTasks(await listLocalTasks(profile.profileId, task.projectId, true));
+    } catch (error: unknown) {
+      setProjectMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onSaveWorklog = async (e: FormEvent) => {
+    e.preventDefault();
+    setEntryError("");
+    setEntryStatus("");
+    try {
+      if (editingEntry) {
+        const updated = await updateLocalWorklog({
+          profileId: profile.profileId,
+          localId: editingEntry.localId,
+          expectedRevision: editingEntry.revision,
+          projectId: entryProjectId || null,
+          taskId: entryTaskId || null,
+          durationInput,
+          startLocalIso,
+          ianaZone,
+          description,
+        });
+        setEntryStatus(`Updated draft ${updated.localId} (rev ${updated.revision}).`);
+        setEditingEntry(null);
+      } else {
+        const created = await createLocalWorklog({
+          profileId: profile.profileId,
+          projectId: entryProjectId || null,
+          taskId: entryTaskId || null,
+          durationInput,
+          startLocalIso,
+          ianaZone,
+          description,
+        });
+        setEntryStatus(`Saved draft ${created.localId} (rev ${created.revision}, ${formatDuration(created.durationSecs)}).`);
+      }
+      setDescription("");
+      await refreshWorkspaceData(profile);
+    } catch (error: unknown) {
+      // Retain all form values on error (JWD-063 acceptance)
+      setEntryError(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onStartEdit = (wl: LocalWorklog) => {
+    setEditingEntry(wl);
+    setEntryProjectId(wl.projectId ?? "");
+    setEntryTaskId(wl.taskId ?? "");
+    setDurationInput(formatDuration(wl.durationSecs));
+    setIanaZone(wl.ianaZone);
+    setDescription(wl.description);
+    setEntryError("");
+    setEntryStatus(`Editing ${wl.localId} (rev ${wl.revision})`);
+  };
+
+  return (
+    <>
+      <section className="settings-row" aria-labelledby="active-profile-heading">
+        <div>
+          <h2 id="active-profile-heading">Active local profile</h2>
+          <p>Device-local SQLite workspace. Zero external provider connections required.</p>
+        </div>
+        <div className="plain-panel">
+          <strong id="active-profile-name">{profile.displayName}</strong>
+          <p id="active-profile-id" className="detail mono">{profile.profileId}</p>
+        </div>
+      </section>
+
+      <section className="settings-row" aria-labelledby="projects-heading">
+        <div>
+          <h2 id="projects-heading">Local projects &amp; optional tasks</h2>
+          <p>Organize offline work without creating external Jira projects. Archiving preserves saved entries.</p>
+        </div>
+        <div className="diagnostic-panel">
+          <form onSubmit={onCreateProject} className="button-row">
+            <input
+              id="project-name-input"
+              type="text"
+              value={projectNameInput}
+              onChange={(e) => setProjectNameInput(e.target.value)}
+              placeholder="New local project name"
+            />
+            <button id="project-create-btn" type="submit">Add project</button>
+          </form>
+
+          {projects.length > 0 && (
+            <ul id="project-list">
+              {projects.map((p) => (
+                <li key={p.projectId}>
+                  <button
+                    type="button"
+                    data-project-select={p.projectId}
+                    onClick={() => setSelectedProjectId(p.projectId)}
+                  >
+                    {p.name}{p.archived ? " [archived]" : ""}
+                  </button>{" "}
+                  <button type="button" data-project-rename={p.projectId} onClick={() => onRenameSelectedProject(p)}>
+                    Rename
+                  </button>{" "}
+                  <button type="button" data-project-archive={p.projectId} onClick={() => onToggleProjectArchive(p)}>
+                    {p.archived ? "Restore" : "Archive"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {selectedProjectId && (
+            <>
+              <form onSubmit={onCreateTask} className="button-row">
+                <input
+                  id="task-title-input"
+                  type="text"
+                  value={taskTitleInput}
+                  onChange={(e) => setTaskTitleInput(e.target.value)}
+                  placeholder="Optional task title"
+                />
+                <button id="task-create-btn" type="submit">Add task</button>
+              </form>
+              <ul id="task-list">
+                {tasks.map((t) => (
+                  <li key={t.taskId}>
+                    <span>{t.title}{t.archived ? " [archived]" : ""}</span>{" "}
+                    <button type="button" data-task-archive={t.taskId} onClick={() => onToggleTaskArchive(t)}>
+                      {t.archived ? "Restore" : "Archive"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {projectMessage && <p id="project-message" role="status" className="detail">{projectMessage}</p>}
+        </div>
+      </section>
+
+      <section className="settings-row" aria-labelledby="quick-entry-heading">
+        <div>
+          <h2 id="quick-entry-heading">Quick entry — save locally</h2>
+          <p>Validates duration and IANA timezone in Rust (`JWD-012`) with zero network calls. Errors retain form values.</p>
+        </div>
+        <form className="diagnostic-panel" onSubmit={onSaveWorklog}>
+          <label htmlFor="entry-project">Project (optional)</label>
+          <select
+            id="entry-project"
+            value={entryProjectId}
+            onChange={(e) => setEntryProjectId(e.target.value)}
+          >
+            <option value="">Unassigned</option>
+            {activeProjects.map((p) => (
+              <option key={p.projectId} value={p.projectId}>{p.name}</option>
+            ))}
+          </select>
+
+          {entryProjectId && (
+            <>
+              <label htmlFor="entry-task">Task (optional)</label>
+              <select
+                id="entry-task"
+                value={entryTaskId}
+                onChange={(e) => setEntryTaskId(e.target.value)}
+              >
+                <option value="">No task</option>
+                {entryTasks.map((t) => (
+                  <option key={t.taskId} value={t.taskId}>{t.title}</option>
+                ))}
+              </select>
+            </>
+          )}
+
+          <label htmlFor="entry-duration">Duration</label>
+          <input
+            id="entry-duration"
+            type="text"
+            value={durationInput}
+            onChange={(e) => setDurationInput(e.target.value)}
+            placeholder="e.g. 1h 30m"
+          />
+
+          <label htmlFor="entry-start">Start (local YYYY-MM-DDTHH:MM)</label>
+          <input
+            id="entry-start"
+            type="text"
+            value={startLocalIso}
+            onChange={(e) => setStartLocalIso(e.target.value)}
+          />
+
+          <label htmlFor="entry-zone">IANA timezone</label>
+          <input
+            id="entry-zone"
+            type="text"
+            value={ianaZone}
+            onChange={(e) => setIanaZone(e.target.value)}
+          />
+
+          <label htmlFor="entry-description">Description</label>
+          <input
+            id="entry-description"
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="What did you work on?"
+          />
+
+          <div className="button-row">
+            <button id="entry-save-btn" type="submit">
+              {editingEntry ? "Update draft" : "Save locally"}
+            </button>
+            {editingEntry && (
+              <button type="button" onClick={() => setEditingEntry(null)}>Cancel edit</button>
+            )}
+          </div>
+          {entryStatus && <p id="entry-status" role="status" className="detail">{entryStatus}</p>}
+          {entryError && <p id="entry-error" role="alert" className="detail">{entryError}</p>}
+        </form>
+      </section>
+
+      <section className="settings-row" aria-labelledby="saved-drafts-heading">
+        <div>
+          <h2 id="saved-drafts-heading">Saved local drafts ({worklogs.length})</h2>
+          <p>Provider-independent durable drafts with stable IDs and revisions.</p>
+        </div>
+        <div className="diagnostic-panel">
+          {worklogs.length === 0 ? (
+            <p id="drafts-empty" className="detail">No local drafts saved yet.</p>
+          ) : (
+            <ul id="drafts-list">
+              {worklogs.map((wl) => (
+                <li key={wl.localId}>
+                  <strong>{formatDuration(wl.durationSecs)}</strong> — {wl.description || "(no description)"} |{" "}
+                  <span className="mono">rev={wl.revision} | {wl.draftState} | {wl.startUtc} ({wl.ianaZone})</span>{" "}
+                  <button type="button" data-draft-edit={wl.localId} onClick={() => onStartEdit(wl)}>
+                    Edit
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

@@ -18,7 +18,9 @@ use worklog_core::window_sync::{
     validate_sequence_window, DiagnosticSequenceState, SequenceSnapshot, CHILD_DIAGNOSTIC_WINDOW,
     DIAGNOSTIC_SEQUENCE_EVENT,
 };
-use worklog_core::workspace::{LocalProjectRecord, LocalTaskRecord, WorkspaceProfileRecord};
+use worklog_core::workspace::{
+    LocalProjectRecord, LocalTaskRecord, LocalWorklogRecord, WorkspaceProfileRecord,
+};
 use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};
 
 #[derive(Serialize)]
@@ -448,6 +450,74 @@ struct ArchiveTaskRequest {
     archived: bool,
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct LocalWorklogDto {
+    schema_version: u32,
+    local_id: String,
+    profile_id: String,
+    project_id: Option<String>,
+    task_id: Option<String>,
+    connection_id: Option<String>,
+    revision: i64,
+    duration_secs: u32,
+    start_utc: String,
+    iana_zone: String,
+    description: String,
+    draft_state: &'static str,
+}
+
+impl From<LocalWorklogRecord> for LocalWorklogDto {
+    fn from(r: LocalWorklogRecord) -> Self {
+        Self {
+            schema_version: 1,
+            local_id: r.local_id,
+            profile_id: r.profile_id,
+            project_id: r.project_id,
+            task_id: r.task_id,
+            connection_id: r.connection_id,
+            revision: r.revision,
+            duration_secs: r.duration_secs,
+            start_utc: r.start_utc,
+            iana_zone: r.iana_zone,
+            description: r.description,
+            draft_state: r.draft_state,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ListWorklogsRequest {
+    profile_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreateWorklogRequest {
+    profile_id: String,
+    project_id: Option<String>,
+    task_id: Option<String>,
+    duration_input: String,
+    start_local_iso: String,
+    iana_zone: String,
+    description: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct UpdateWorklogRequest {
+    profile_id: String,
+    local_id: String,
+    expected_revision: i64,
+    project_id: Option<String>,
+    task_id: Option<String>,
+    duration_input: String,
+    start_local_iso: String,
+    iana_zone: String,
+    description: String,
+}
+
 fn with_ready_storage<T, F>(
     state: &tauri::State<'_, Mutex<ManagedStorage>>,
     op: F,
@@ -706,6 +776,69 @@ fn workspace_set_task_archived(
     })
 }
 
+/// Lists durable local worklog drafts for a profile (JWD-063).
+#[tauri::command]
+fn workspace_list_worklogs(
+    window: tauri::Window,
+    payload: ListWorklogsRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<Vec<LocalWorklogDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .list_worklogs(&payload.profile_id)
+            .map(|items| items.into_iter().map(LocalWorklogDto::from).collect())
+    })
+}
+
+/// Saves a provider-independent local worklog draft offline (JWD-063).
+#[tauri::command]
+fn workspace_create_worklog(
+    window: tauri::Window,
+    payload: CreateWorklogRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<LocalWorklogDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .create_worklog(
+                &payload.profile_id,
+                payload.project_id.as_deref(),
+                payload.task_id.as_deref(),
+                &payload.duration_input,
+                &payload.start_local_iso,
+                &payload.iana_zone,
+                &payload.description,
+            )
+            .map(LocalWorklogDto::from)
+    })
+}
+
+/// Updates an existing local worklog draft with optimistic revision checking (JWD-063).
+#[tauri::command]
+fn workspace_update_worklog(
+    window: tauri::Window,
+    payload: UpdateWorklogRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+) -> Result<LocalWorklogDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .update_worklog(
+                &payload.profile_id,
+                &payload.local_id,
+                payload.expected_revision,
+                payload.project_id.as_deref(),
+                payload.task_id.as_deref(),
+                &payload.duration_input,
+                &payload.start_local_iso,
+                &payload.iana_zone,
+                &payload.description,
+            )
+            .map(LocalWorklogDto::from)
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -791,7 +924,10 @@ pub fn run() -> tauri::Result<()> {
             workspace_list_tasks,
             workspace_create_task,
             workspace_rename_task,
-            workspace_set_task_archived
+            workspace_set_task_archived,
+            workspace_list_worklogs,
+            workspace_create_worklog,
+            workspace_update_worklog
         ])
         .run(tauri::generate_context!())
 }

@@ -17,6 +17,7 @@ import {
   verifyDeniedIpcBoundaries,
 } from "./bridge";
 import { OverlayDialog } from "./components/OverlayDialog";
+import { PersonalWorkspace } from "./components/PersonalWorkspace";
 import type { InstanceOwnershipStatus, SequenceSnapshot, StorageDiagnostics } from "./contracts";
 
 function formatSequence(snap: SequenceSnapshot, events: number): string {
@@ -167,6 +168,7 @@ function MainDiagnosticView() {
 
   const [overlayOpen, setOverlayOpen] = useState(false);
   const closeOverlay = useCallback(() => setOverlayOpen(false), []);
+  const [activeTab, setActiveTab] = useState<"workspace" | "diagnostics">("workspace");
 
   const [instStatus, setInstStatus] = useState(native ? "Not checked" : "Browser preview");
   const [instDetail, setInstDetail] = useState(
@@ -385,29 +387,51 @@ function MainDiagnosticView() {
 
   return (
     <>
-      <BrandHeader scopeLabel="React presentation foundation" />
+      <BrandHeader scopeLabel="Offline personal workspace" />
       <div className="workspace">
-        <aside aria-label="Starter context">
-          <p className="aside-title">Development baseline</p>
-          <p>The React presentation foundation is active. Product workflows are not available yet.</p>
+        <aside aria-label="Workspace navigation">
+          <p className="aside-title">Worklog Studio</p>
+          <p>Offline-first local workspace backed by versioned SQLite and Rust validation.</p>
+          <div className="button-row">
+            <button
+              id="nav-workspace"
+              type="button"
+              onClick={() => setActiveTab("workspace")}
+            >
+              Personal workspace
+            </button>
+            <button
+              id="nav-diagnostics"
+              type="button"
+              onClick={() => setActiveTab("diagnostics")}
+            >
+              Diagnostics
+            </button>
+          </div>
           <dl className="scope-list">
             <dt>First target</dt><dd>Windows</dd>
-            <dt>Application core</dt><dd>Rust</dd>
+            <dt>Application core</dt><dd>Rust + SQLite</dd>
             <dt>Presentation</dt><dd>React 19 + TS</dd>
-            <dt>Active task</dt><dd className="mono">JWD-087</dd>
+            <dt>Milestone</dt><dd className="mono">Phase 1</dd>
           </dl>
         </aside>
         <main>
           <div className="title-row">
             <div>
-              <h1>Startup diagnostics</h1>
+              <h1>{activeTab === "workspace" ? "Personal workspace" : "Startup diagnostics"}</h1>
               <p className="subtitle">
-                Honest React diagnostic view wired to the Rust native boundary with bundled assets
-                and topmost-overlay keyboard focus management.
+                {activeTab === "workspace"
+                  ? "Local-only personal profile, projects/tasks, and provider-independent worklog drafts."
+                  : "Honest React diagnostic view wired to the Rust native boundary with bundled assets and topmost-overlay keyboard focus management."}
               </p>
             </div>
-            <span className="baseline-label">Phase 1 foundation</span>
+            <span className="baseline-label">Offline milestone</span>
           </div>
+
+          {activeTab === "workspace" ? (
+            <PersonalWorkspace />
+          ) : (
+            <>
 
           <section className="settings-row" aria-labelledby="runtime-heading">
             <div>
@@ -522,6 +546,8 @@ function MainDiagnosticView() {
               <p>No account is connected. This foundation does not request or store real credentials.</p>
             </div>
           </section>
+            </>
+          )}
         </main>
       </div>
 

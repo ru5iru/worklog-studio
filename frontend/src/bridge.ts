@@ -5,14 +5,22 @@ import {
   parseCredentialProbeResult,
   parseDiagnosticProbeResult,
   parseInstanceOwnershipStatus,
+  parseLocalProject,
+  parseLocalTask,
+  parseLocalWorklog,
   parseSequenceSnapshot,
   parseStorageDiagnostics,
+  parseWorkspaceProfile,
   type BootstrapInfo,
   type CredentialProbeResult,
   type DiagnosticProbeResult,
   type InstanceOwnershipStatus,
+  type LocalProject,
+  type LocalTask,
+  type LocalWorklog,
   type SequenceSnapshot,
   type StorageDiagnostics,
+  type WorkspaceProfile,
 } from "./contracts";
 
 export const DIAGNOSTIC_SEQUENCE_EVENT = "diagnostic://sequence-updated";
@@ -178,4 +186,149 @@ export async function readStorageDiagnostics(): Promise<StorageDiagnostics> {
     throw new Error("Open the Windows desktop build to inspect SQLite storage diagnostics.");
   }
   return parseStorageDiagnostics(await invoke<unknown>("storage_diagnostics"));
+}
+
+export async function getWorkspaceProfile(): Promise<WorkspaceProfile | null> {
+  if (!hasNativeRuntime()) return null;
+  const raw = await invoke<unknown>("workspace_get_profile");
+  return raw === null ? null : parseWorkspaceProfile(raw);
+}
+
+export async function createWorkspaceProfile(displayName: string): Promise<WorkspaceProfile> {
+  if (!hasNativeRuntime()) {
+    throw new Error("Open the Windows desktop build to create a local profile.");
+  }
+  return parseWorkspaceProfile(
+    await invoke<unknown>("workspace_create_profile", { payload: { displayName } }),
+  );
+}
+
+export async function listLocalProjects(
+  profileId: string,
+  includeArchived = false,
+): Promise<LocalProject[]> {
+  if (!hasNativeRuntime()) return [];
+  const raw = await invoke<unknown[]>("workspace_list_projects", {
+    payload: { profileId, includeArchived },
+  });
+  return raw.map(parseLocalProject);
+}
+
+export async function createLocalProject(
+  profileId: string,
+  name: string,
+): Promise<LocalProject> {
+  return parseLocalProject(
+    await invoke<unknown>("workspace_create_project", { payload: { profileId, name } }),
+  );
+}
+
+export async function renameLocalProject(
+  profileId: string,
+  projectId: string,
+  name: string,
+): Promise<LocalProject> {
+  return parseLocalProject(
+    await invoke<unknown>("workspace_rename_project", {
+      payload: { profileId, projectId, name },
+    }),
+  );
+}
+
+export async function setLocalProjectArchived(
+  profileId: string,
+  projectId: string,
+  archived: boolean,
+): Promise<LocalProject> {
+  return parseLocalProject(
+    await invoke<unknown>("workspace_set_project_archived", {
+      payload: { profileId, projectId, archived },
+    }),
+  );
+}
+
+export async function listLocalTasks(
+  profileId: string,
+  projectId: string,
+  includeArchived = false,
+): Promise<LocalTask[]> {
+  if (!hasNativeRuntime()) return [];
+  const raw = await invoke<unknown[]>("workspace_list_tasks", {
+    payload: { profileId, projectId, includeArchived },
+  });
+  return raw.map(parseLocalTask);
+}
+
+export async function createLocalTask(
+  profileId: string,
+  projectId: string,
+  title: string,
+): Promise<LocalTask> {
+  return parseLocalTask(
+    await invoke<unknown>("workspace_create_task", {
+      payload: { profileId, projectId, title },
+    }),
+  );
+}
+
+export async function renameLocalTask(
+  profileId: string,
+  taskId: string,
+  title: string,
+): Promise<LocalTask> {
+  return parseLocalTask(
+    await invoke<unknown>("workspace_rename_task", {
+      payload: { profileId, taskId, title },
+    }),
+  );
+}
+
+export async function setLocalTaskArchived(
+  profileId: string,
+  taskId: string,
+  archived: boolean,
+): Promise<LocalTask> {
+  return parseLocalTask(
+    await invoke<unknown>("workspace_set_task_archived", {
+      payload: { profileId, taskId, archived },
+    }),
+  );
+}
+
+export async function listLocalWorklogs(profileId: string): Promise<LocalWorklog[]> {
+  if (!hasNativeRuntime()) return [];
+  const raw = await invoke<unknown[]>("workspace_list_worklogs", {
+    payload: { profileId },
+  });
+  return raw.map(parseLocalWorklog);
+}
+
+export async function createLocalWorklog(input: {
+  profileId: string;
+  projectId: string | null;
+  taskId: string | null;
+  durationInput: string;
+  startLocalIso: string;
+  ianaZone: string;
+  description: string;
+}): Promise<LocalWorklog> {
+  return parseLocalWorklog(
+    await invoke<unknown>("workspace_create_worklog", { payload: input }),
+  );
+}
+
+export async function updateLocalWorklog(input: {
+  profileId: string;
+  localId: string;
+  expectedRevision: number;
+  projectId: string | null;
+  taskId: string | null;
+  durationInput: string;
+  startLocalIso: string;
+  ianaZone: string;
+  description: string;
+}): Promise<LocalWorklog> {
+  return parseLocalWorklog(
+    await invoke<unknown>("workspace_update_worklog", { payload: input }),
+  );
 }

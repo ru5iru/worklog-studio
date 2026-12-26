@@ -27,6 +27,9 @@
     "allow-workspace-list-tasks",
     "allow-workspace-create-task",
     "allow-workspace-rename-task",
-    "allow-workspace-set-task-archived"
+    "allow-workspace-set-task-archived",
+    "allow-workspace-list-worklogs",
+    "allow-workspace-create-worklog",
+    "allow-workspace-update-worklog"
   ]
 }

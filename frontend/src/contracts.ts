@@ -58,6 +58,45 @@ export interface StorageDiagnostics {
   recoveryGuidance: string | null;
 }
 
+export interface WorkspaceProfile {
+  schemaVersion: 1;
+  profileId: string;
+  displayName: string;
+  lockEnabled: boolean;
+  createdAtUtc: string;
+}
+
+export interface LocalProject {
+  schemaVersion: 1;
+  projectId: string;
+  profileId: string;
+  name: string;
+  archived: boolean;
+}
+
+export interface LocalTask {
+  schemaVersion: 1;
+  taskId: string;
+  projectId: string;
+  title: string;
+  archived: boolean;
+}
+
+export interface LocalWorklog {
+  schemaVersion: 1;
+  localId: string;
+  profileId: string;
+  projectId: string | null;
+  taskId: string | null;
+  connectionId: string | null;
+  revision: number;
+  durationSecs: number;
+  startUtc: string;
+  ianaZone: string;
+  description: string;
+  draftState: "local_only";
+}
+
 export function parseBootstrapInfo(value: unknown): BootstrapInfo {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Invalid native bootstrap response.");
@@ -172,4 +211,61 @@ export function parseStorageDiagnostics(value: unknown): StorageDiagnostics {
     throw new Error("Unsupported storage diagnostics contract.");
   }
   return item as unknown as StorageDiagnostics;
+}
+
+export function parseWorkspaceProfile(value: unknown): WorkspaceProfile {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid workspace profile response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.profileId !== "string"
+      || typeof item.displayName !== "string" || typeof item.lockEnabled !== "boolean"
+      || typeof item.createdAtUtc !== "string") {
+    throw new Error("Unsupported workspace profile contract.");
+  }
+  return item as unknown as WorkspaceProfile;
+}
+
+export function parseLocalProject(value: unknown): LocalProject {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid local project response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.projectId !== "string"
+      || typeof item.profileId !== "string" || typeof item.name !== "string"
+      || typeof item.archived !== "boolean") {
+    throw new Error("Unsupported local project contract.");
+  }
+  return item as unknown as LocalProject;
+}
+
+export function parseLocalTask(value: unknown): LocalTask {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid local task response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.taskId !== "string"
+      || typeof item.projectId !== "string" || typeof item.title !== "string"
+      || typeof item.archived !== "boolean") {
+    throw new Error("Unsupported local task contract.");
+  }
+  return item as unknown as LocalTask;
+}
+
+export function parseLocalWorklog(value: unknown): LocalWorklog {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid local worklog response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.localId !== "string"
+      || typeof item.profileId !== "string"
+      || (item.projectId !== null && typeof item.projectId !== "string")
+      || (item.taskId !== null && typeof item.taskId !== "string")
+      || (item.connectionId !== null && typeof item.connectionId !== "string")
+      || typeof item.revision !== "number" || typeof item.durationSecs !== "number"
+      || typeof item.startUtc !== "string" || typeof item.ianaZone !== "string"
+      || typeof item.description !== "string" || item.draftState !== "local_only") {
+    throw new Error("Unsupported local worklog contract.");
+  }
+  return item as unknown as LocalWorklog;
 }

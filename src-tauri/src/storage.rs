@@ -394,6 +394,211 @@ impl AppStorage {
         )
         .map_err(|err| format!("Failed to read local task: {err}"))
     }
+
+    /// Validates optional project/task references for a worklog draft belonging to `profile_id`.
+    fn validate_worklog_hierarchy(
+        conn: &Connection,
+        profile_id: &str,
+        project_id: Option<&str>,
+        task_id: Option<&str>,
+    ) -> Result<(), String> {
+        if let Some(pid) = project_id {
+            let exists: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM local_projects WHERE project_id = ?1 AND profile_id = ?2",
+                    params![pid, profile_id],
+                    |r| r.get(0),
+                )
+                .map_err(|err| format!("Failed to validate project reference: {err}"))?;
+            if exists == 0 {
+                return Err("Selected local project does not belong to this profile.".to_owned());
+            }
+        }
+        if let Some(tid) = task_id {
+            let Some(pid) = project_id else {
+                return Err(
+                    "A local task cannot be selected without its parent local project.".to_owned(),
+                );
+            };
+            let matches: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM local_tasks WHERE task_id = ?1 AND project_id = ?2",
+                    params![tid, pid],
+                    |r| r.get(0),
+                )
+                .map_err(|err| format!("Failed to validate task reference: {err}"))?;
+            if matches == 0 {
+                return Err("Selected local task does not belong to the chosen project.".to_owned());
+            }
+        }
+        Ok(())
+    }
+
+    /// Lists all durable local worklog drafts for `profile_id` ordered by start_utc DESC (JWD-063).
+    pub fn list_worklogs(&self, profile_id: &str) -> Result<Vec<LocalWorklogRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT local_id, profile_id, project_id, task_id, connection_id,
+                        revision, duration_secs, start_utc, iana_zone, description
+                 FROM local_worklogs
+                 WHERE profile_id = ?1
+                 ORDER BY start_utc DESC, local_id DESC",
+            )
+            .map_err(|err| format!("Failed to prepare worklogs query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id], |row| {
+                let dur_i64: i64 = row.get(6)?;
+                Ok(LocalWorklogRecord {
+                    local_id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    project_id: row.get(2)?,
+                    task_id: row.get(3)?,
+                    connection_id: row.get(4)?,
+                    revision: row.get(5)?,
+                    duration_secs: u32::try_from(dur_i64).unwrap_or(0),
+                    start_utc: row.get(7)?,
+                    iana_zone: row.get(8)?,
+                    description: row.get(9)?,
+                    draft_state: "local_only",
+                })
+            })
+            .map_err(|err| format!("Failed to query local worklogs: {err}"))?;
+        let mut out = Vec::new();
+        for item in rows {
+            out.push(item.map_err(|err| format!("Failed to decode local worklog: {err}"))?);
+        }
+        Ok(out)
+    }
+
+    /// Creates a provider-independent local worklog draft offline using shared `JWD-012` validation (JWD-063).
+    pub fn create_worklog(
+        &self,
+        profile_id: &str,
+        project_id: Option<&str>,
+        task_id: Option<&str>,
+        duration_input: &str,
+        start_local_iso: &str,
+        iana_zone: &str,
+        description: &str,
+    ) -> Result<LocalWorklogRecord, String> {
+        let validated =
+            validate_worklog_draft_input(duration_input, start_local_iso, iana_zone, description)?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start worklog transaction: {err}"))?;
+
+        Self::validate_worklog_hierarchy(&tx, profile_id, project_id, task_id)?;
+
+        let record = LocalWorklogRecord {
+            local_id: next_local_id("wlg"),
+            profile_id: profile_id.to_owned(),
+            project_id: project_id.map(str::to_owned),
+            task_id: task_id.map(str::to_owned),
+            connection_id: None,
+            revision: 1,
+            duration_secs: validated.duration_secs,
+            start_utc: validated.start_utc,
+            iana_zone: validated.iana_zone,
+            description: validated.description,
+            draft_state: "local_only",
+        };
+
+        tx.execute(
+            "INSERT INTO local_worklogs
+             (local_id, profile_id, project_id, task_id, connection_id, revision, duration_secs, start_utc, iana_zone, description)
+             VALUES (?1, ?2, ?3, ?4, NULL, 1, ?5, ?6, ?7, ?8)",
+            params![
+                record.local_id,
+                record.profile_id,
+                record.project_id,
+                record.task_id,
+                i64::from(record.duration_secs),
+                record.start_utc,
+                record.iana_zone,
+                record.description,
+            ],
+        )
+        .map_err(|err| format!("Failed to save local worklog draft: {err}"))?;
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit local worklog draft: {err}"))?;
+        Ok(record)
+    }
+
+    /// Updates a local worklog draft with optimistic revision checking (JWD-063).
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_worklog(
+        &self,
+        profile_id: &str,
+        local_id: &str,
+        expected_revision: i64,
+        project_id: Option<&str>,
+        task_id: Option<&str>,
+        duration_input: &str,
+        start_local_iso: &str,
+        iana_zone: &str,
+        description: &str,
+    ) -> Result<LocalWorklogRecord, String> {
+        let validated =
+            validate_worklog_draft_input(duration_input, start_local_iso, iana_zone, description)?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start worklog update transaction: {err}"))?;
+
+        Self::validate_worklog_hierarchy(&tx, profile_id, project_id, task_id)?;
+
+        let new_revision = expected_revision
+            .checked_add(1)
+            .ok_or_else(|| "Worklog revision overflow.".to_owned())?;
+
+        let changed = tx
+            .execute(
+                "UPDATE local_worklogs
+                 SET project_id = ?1, task_id = ?2, duration_secs = ?3,
+                     start_utc = ?4, iana_zone = ?5, description = ?6, revision = ?7
+                 WHERE local_id = ?8 AND profile_id = ?9 AND revision = ?10",
+                params![
+                    project_id,
+                    task_id,
+                    i64::from(validated.duration_secs),
+                    validated.start_utc,
+                    validated.iana_zone,
+                    validated.description,
+                    new_revision,
+                    local_id,
+                    profile_id,
+                    expected_revision,
+                ],
+            )
+            .map_err(|err| format!("Failed to update local worklog draft: {err}"))?;
+
+        if changed == 0 {
+            return Err(
+                "STALE_REVISION: local worklog was modified or does not exist; reload and retry."
+                    .to_owned(),
+            );
+        }
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit local worklog update: {err}"))?;
+
+        Ok(LocalWorklogRecord {
+            local_id: local_id.to_owned(),
+            profile_id: profile_id.to_owned(),
+            project_id: project_id.map(str::to_owned),
+            task_id: task_id.map(str::to_owned),
+            connection_id: None,
+            revision: new_revision,
+            duration_secs: validated.duration_secs,
+            start_utc: validated.start_utc,
+            iana_zone: validated.iana_zone,
+            description: validated.description,
+            draft_state: "local_only",
+        })
+    }
 }
 
 fn now_utc_iso_secs() -> String {
@@ -872,6 +1077,111 @@ mod tests {
                             Ok(1)
                         );
                     }
+                }
+            }
+        }
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn worklog_drafts_save_edit_reject_stale_revision_and_survive_archive_and_restart() {
+        let db_path = unique_temp_db("worklogs-jwd063");
+        let init = AppStorage::initialize(db_path.clone());
+        assert!(init.is_ok());
+        if let Ok((storage, _)) = init {
+            if let Ok(profile) = storage.create_profile("Draft Author") {
+                // 1. Unassigned draft succeeds offline
+                let unassigned = storage.create_worklog(
+                    &profile.profile_id,
+                    None,
+                    None,
+                    "45m",
+                    "2026-12-26T09:00",
+                    "UTC",
+                    "Unassigned offline entry",
+                );
+                assert!(unassigned.is_ok());
+                if let Ok(ref entry) = unassigned {
+                    assert_eq!(entry.revision, 1);
+                    assert_eq!(entry.duration_secs, 2700);
+                    assert_eq!(entry.draft_state, "local_only");
+                }
+
+                // 2. Project + task draft succeeds, task without project fails
+                if let Ok(proj) = storage.create_project(&profile.profile_id, "Alpha") {
+                    if let Ok(task) =
+                        storage.create_task(&profile.profile_id, &proj.project_id, "Spec")
+                    {
+                        assert!(storage
+                            .create_worklog(
+                                &profile.profile_id,
+                                None,
+                                Some(&task.task_id),
+                                "30m",
+                                "2026-12-26T10:00",
+                                "UTC",
+                                "Missing project"
+                            )
+                            .is_err());
+
+                        let assigned = storage.create_worklog(
+                            &profile.profile_id,
+                            Some(&proj.project_id),
+                            Some(&task.task_id),
+                            "1h 30m",
+                            "2026-12-26T10:30",
+                            "Asia/Colombo",
+                            "Assigned offline draft",
+                        );
+                        assert!(assigned.is_ok());
+                        if let Ok(entry) = assigned {
+                            // Edit with valid revision bumps to rev 2
+                            let updated = storage.update_worklog(
+                                &profile.profile_id,
+                                &entry.local_id,
+                                1,
+                                Some(&proj.project_id),
+                                Some(&task.task_id),
+                                "2h",
+                                "2026-12-26T10:30",
+                                "Asia/Colombo",
+                                "Updated offline draft",
+                            );
+                            assert!(
+                                matches!(updated, Ok(ref u) if u.revision == 2 && u.duration_secs == 7200)
+                            );
+
+                            // Stale revision 1 is rejected
+                            let stale = storage.update_worklog(
+                                &profile.profile_id,
+                                &entry.local_id,
+                                1,
+                                Some(&proj.project_id),
+                                Some(&task.task_id),
+                                "1h",
+                                "2026-12-26T10:30",
+                                "Asia/Colombo",
+                                "Stale edit",
+                            );
+                            assert!(stale.is_err());
+                        }
+
+                        // Archiving task and project preserves saved worklogs across restart!
+                        assert!(storage
+                            .set_task_archived(&profile.profile_id, &task.task_id, true)
+                            .is_ok());
+                        assert!(storage
+                            .set_project_archived(&profile.profile_id, &proj.project_id, true)
+                            .is_ok());
+                    }
+                }
+
+                // Reopen DB (restart) and verify both drafts survived
+                if let Ok((storage2, _)) = AppStorage::initialize(db_path.clone()) {
+                    let listed = storage2.list_worklogs(&profile.profile_id);
+                    assert_eq!(listed.map(|v| v.len()), Ok(2));
                 }
             }
         }

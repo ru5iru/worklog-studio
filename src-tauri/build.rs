@@ -23,6 +23,9 @@ fn main() {
             "workspace_create_task",
             "workspace_rename_task",
             "workspace_set_task_archived",
+            "workspace_list_worklogs",
+            "workspace_create_worklog",
+            "workspace_update_worklog",
         ]),
     ))
     .unwrap_or_else(|error| {
