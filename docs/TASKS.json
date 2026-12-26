@@ -1708,7 +1708,7 @@
         "Attempt available business commands while locked and verify denied DTO/event content; later JWD-019 extends this to the actual timer."
       ],
       "gate": "Verify an actual desktop-compatible Windows verification API and safe unavailable-state behavior.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Settings -> Privacy -> App lock"
     },
     {
@@ -1798,7 +1798,7 @@
         "Record build mode, hardware, dataset and observed resource/timing measurements."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Local workspace -> Saved entries and daily total"
     },
     {
@@ -1833,7 +1833,7 @@
         "Run bun run check and locked native checks; record production exclusion and the later-feature coverage matrix."
       ],
       "gate": "Initial native security evidence precedes JWD-090; later consumers must extend the corpus when implemented. Tests never assess cryptographic hardness or use live third-party attack targets.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Native test/diagnostic harness: implemented authorization and input boundaries"
     },
     {
