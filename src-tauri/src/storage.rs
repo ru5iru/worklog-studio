@@ -472,6 +472,7 @@ impl AppStorage {
     }
 
     /// Creates a provider-independent local worklog draft offline using shared `JWD-012` validation (JWD-063).
+    #[allow(clippy::too_many_arguments)]
     pub fn create_worklog(
         &self,
         profile_id: &str,
