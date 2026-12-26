@@ -134,14 +134,14 @@ pub fn validate_worklog_draft_input(
     )
     .map_err(|e| e.to_string())?;
     let desc = validate_worklog_description(description)?;
-    let start_utc = jiff::Timestamp::from_second(zoned.utc_epoch_secs())
+    let start_utc = jiff::Timestamp::from_second(zoned.utc_epoch_secs)
         .map(|ts| ts.to_string())
         .map_err(|_| "Failed to format resolved UTC timestamp.".to_owned())?;
 
     Ok(ValidatedWorklogDraft {
-        duration_secs: checked_dur.as_u32(),
+        duration_secs: checked_dur.get(),
         start_utc,
-        iana_zone: zoned.iana_zone().to_owned(),
+        iana_zone: zoned.iana_timezone,
         description: desc,
     })
 }
