@@ -2053,9 +2053,10 @@
         "Exercise both entry points through JWD-014."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
-      "wiredBy": "JWD-014"
+      "wiredBy": "JWD-014",
+      "evidence": "docs/evidence/JWD-064.md"
     },
     {
       "id": "JWD-066",
@@ -2087,9 +2088,10 @@
         "Exercise the read path through JWD-065 and inspect a temporary database/backup payload for absence of fetched history."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
-      "wiredBy": "JWD-065"
+      "wiredBy": "JWD-065",
+      "evidence": "docs/evidence/JWD-066.md"
     },
     {
       "id": "JWD-013",
@@ -2133,9 +2135,10 @@
         "Measure SQLite/WAL growth and free-page reuse across repeated synthetic publish/cleanup cycles; document checkpoint/compaction trade-offs without an immediate-shrink or forensic-erasure promise."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
-      "wiredBy": "JWD-065"
+      "wiredBy": "JWD-065",
+      "evidence": "docs/evidence/JWD-013.md"
     },
     {
       "id": "JWD-014",
@@ -2169,8 +2172,9 @@
         "Record the local draft ID; inject local storage failure and verify values/session remain without any Jira mutation."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Issue inspector > Log work"
+      "status": "DONE",
+      "surface": "Desktop: Issue inspector > Log work",
+      "evidence": "docs/evidence/JWD-014.md"
     },
     {
       "id": "JWD-065",
@@ -2207,8 +2211,9 @@
         "Publish then refresh, inspect SQL payload cleanup and confirm temporary history is not persisted."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Pending changes -> Review -> Publish"
+      "status": "DONE",
+      "surface": "Desktop: Pending changes -> Review -> Publish",
+      "evidence": "docs/evidence/JWD-065.md"
     },
     {
       "id": "JWD-091",
@@ -2238,9 +2243,10 @@
         "Verify no reconciliation action sends a mutation and no ambiguous content match cleans the draft."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
-      "wiredBy": "JWD-092"
+      "wiredBy": "JWD-092",
+      "evidence": "docs/evidence/JWD-091.md"
     },
     {
       "id": "JWD-092",
