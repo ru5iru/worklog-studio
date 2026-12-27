@@ -2277,8 +2277,9 @@
         "Restart in Needs checking and verify the draft survives without network writes."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Pending changes -> Needs checking -> Check publication"
+      "status": "DONE",
+      "surface": "Desktop: Pending changes -> Needs checking -> Check publication",
+      "evidence": "docs/evidence/JWD-092.md"
     },
     {
       "id": "JWD-015",
@@ -2329,8 +2330,9 @@
         "Run the full configured quality gate and attach redacted native evidence."
       ],
       "gate": "Owner accepts publication, cleanup and guided recovery before timer expansion.",
-      "status": "TODO",
-      "surface": "Desktop: Setup -> Issues -> Log work"
+      "status": "DONE",
+      "surface": "Desktop: Setup -> Issues -> Log work",
+      "evidence": "docs/evidence/JWD-015.md"
     },
     {
       "id": "JWD-016",
@@ -2360,9 +2362,10 @@
         "Inspect persisted timer state via the integration harness."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
-      "wiredBy": "JWD-017"
+      "wiredBy": "JWD-017",
+      "evidence": "docs/evidence/JWD-016.md"
     },
     {
       "id": "JWD-017",
@@ -2390,8 +2393,9 @@
         "Race a stale review against pause/resume and verify actionable conflict handling."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Issues and active timer review"
+      "status": "DONE",
+      "surface": "Desktop: Issues and active timer review",
+      "evidence": "docs/evidence/JWD-017.md"
     },
     {
       "id": "JWD-018",
@@ -2418,8 +2422,9 @@
         "Verify pause and elapsed values across repeated open/close cycles."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Timer > Pop out"
+      "status": "DONE",
+      "surface": "Desktop: Timer > Pop out",
+      "evidence": "docs/evidence/JWD-018.md"
     },
     {
       "id": "JWD-074",
@@ -2447,8 +2452,9 @@
         "Exercise explicit Quit/restart, locked state and duplicate launch."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Windows: Close main window -> system tray -> Show / Quit"
+      "status": "DONE",
+      "surface": "Windows: Close main window -> system tray -> Show / Quit",
+      "evidence": "docs/evidence/JWD-074.md"
     },
     {
       "id": "JWD-019",
