@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-27T05:48:27.790735+00:00",
+  "baseCommit": "940e771da1205ef95c2104eb8461d7058cb7a994",
+  "outcome": "review-completed-with-identity-disclosures-and-inventory-limit; public-transition-on-hold",
+  "git": {
+    "remoteBranches": 46,
+    "reachableCommits": 79,
+    "uniqueReachableBlobs": 821,
+    "additionalLocalObjects": {
+      "tree": 4,
+      "blob": 5,
+      "commit": 3
+    },
+    "workflowSourceCommitCount": 67,
+    "workflowSourceCommitsLocallyMissing": []
+  },
+  "logs": {
+    "workflowRuns": 164,
+    "attemptArchivesReviewed": 164,
+    "textFilesReviewed": 408,
+    "rawTextBytes": 15177079,
+    "unavailableAttempts": 0
+  },
+  "artifacts": {
+    "initialReportedTotal": 23,
+    "initialReturnedCount": 22,
+    "initialArtifactsAttempted": 22,
+    "downloadedAndInspected": 21,
+    "finalReportedTotal": 20,
+    "finalReturnedCount": 19,
+    "finalReturnedRetainedCount": 19,
+    "finalReportedCountConsistent": false,
+    "unreviewedFinalReturnedRetainedCount": 0,
+    "coverageLimit": "Every returned retained artifact was inspected; a reported/returned total mismatch remains unresolved.",
+    "unavailableAndNoLongerRetained": [
+      17894251829
+    ],
+    "olderLogReferencedIdsNow404": 25,
+    "metadataAndExecutableInputBindings": "verified for every inspected download",
+    "identityReview": [
+      {
+        "artifactId": 17929197346,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17927698301,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17926769052,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17911823458,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17911655369,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17911471922,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17910321492,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17909441780,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17908128016,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17907697593,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17906304234,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17905647915,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17904769904,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17904271445,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17904223017,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17898020168,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17897005225,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17896712302,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17896150448,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17894778881,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      },
+      {
+        "artifactId": 17894524074,
+        "ownerNamePresent": true,
+        "emailCandidates": 1,
+        "emailDisposition": "icon filename; no actual email address"
+      }
+    ],
+    "executed": false
+  },
+  "scanning": {
+    "tool": "gitleaks",
+    "version": "8.30.1",
+    "credentialFindings": 0,
+    "historyAndLogDecodeDepth": 2,
+    "artifactStringDecodeDepth": 2,
+    "evidenceScreenshotsVisuallyReviewed": 14,
+    "rawEvidenceCommitted": false
+  },
+  "identityDisclosures": [
+    {
+      "kind": "existing author/committer name and workplace-domain email",
+      "valueRepeated": false,
+      "decision": "pending-owner"
+    },
+    {
+      "kind": "owner name in app identifier, profile example, test evidence, screenshot and author credit",
+      "valueRepeated": false,
+      "decision": "pending-owner"
+    }
+  ],
+  "currentSettings": {
+    "visibility": "private",
+    "collaborators": [
+      {
+        "login": "ru5iru",
+        "role": "admin"
+      }
+    ],
+    "repositorySecrets": 0,
+    "repositoryVariables": 0,
+    "environments": 0,
+    "tags": 0,
+    "pullRequests": 0,
+    "releases": 0
+  },
+  "proposedCheckSources": [
+    {
+      "workflow": "baseline-quality.yml",
+      "runId": 51992085506,
+      "jobName": "docs-and-frontend",
+      "checkName": "docs-and-frontend",
+      "appId": 15368,
+      "appSlug": "github-actions",
+      "httpStatus": 200
+    },
+    {
+      "workflow": "native-readiness.yml",
+      "runId": 51990337458,
+      "jobName": "windows-native-test",
+      "checkName": "windows-native-test",
+      "appId": 15368,
+      "appSlug": "github-actions",
+      "httpStatus": 200
+    },
+    {
+      "workflow": "native-readiness.yml",
+      "runId": 51990337458,
+      "jobName": "windows-native-clippy",
+      "checkName": "windows-native-clippy",
+      "appId": 15368,
+      "appSlug": "github-actions",
+      "httpStatus": 200
+    },
+    {
+      "workflow": "native-readiness.yml",
+      "runId": 51990337458,
+      "jobName": "windows-native-build",
+      "checkName": "windows-native-build",
+      "appId": 15368,
+      "appSlug": "github-actions",
+      "httpStatus": 200
+    }
+  ],
+  "localVerification": {
+    "integrationTests": 14,
+    "fullPythonTests": 105,
+    "workflowTests": 20,
+    "frontendTests": 20,
+    "bunRunCheck": "PASS",
+    "brownfieldChecker": "PASS",
+    "cargoFmt": "PASS",
+    "candidateHostedCi": "NOT RUN",
+    "nativeBuildRuntime": "NOT RUN; no native changes"
+  },
+  "publicationAuthorized": false,
+  "hostedSettingsChanged": false,
+  "historyRewritten": false,
+  "remoteLogsOrArtifactsDeleted": false,
+  "limits": [
+    "Point-in-time review; refresh for later refs/runs/artifacts.",
+    "Reported/returned artifact total inconsistency is recorded, not counted as an inspected hidden artifact.",
+    "Pattern matching and binary strings are not proof of absence or a full binary audit.",
+    "Inaccessible historical contents and unknown server-only orphaned Git objects are not content-inspected.",
+    "Public protection/artifact decisions and an approved executable public integration path remain pending."
+  ]
+}

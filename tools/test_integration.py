@@ -1,8 +1,10 @@
 import copy
+import io
+import json
 import unittest
 from unittest.mock import patch
 
-from check_integration import approval_errors, ci_errors, local_errors, required_ci_errors, WORKFLOW, NATIVE_WORKFLOW
+from check_integration import approval_errors, ci_errors, github_errors, local_errors, required_ci_errors, repository_scope_errors, WORKFLOW, NATIVE_WORKFLOW
 from datetime import date
 
 
@@ -67,6 +69,73 @@ class IntegrationEvidenceTests(unittest.TestCase):
             self.assertTrue(approval_errors(policy, today))
         policy['status'] = 'pending-owner-approval'
         self.assertTrue(approval_errors(policy, date(2026, 12, 24)))
+
+    def test_live_repository_must_remain_in_approved_private_scope(self):
+        repository = {'full_name': 'ru5iru/worklog-studio', 'private': True,
+                      'visibility': 'private', 'default_branch': 'main'}
+        self.assertEqual(repository_scope_errors(repository), [])
+        for key, value in [('private', False), ('private', 'true'), ('visibility', 'public'),
+                           ('visibility', 'internal'), ('default_branch', 'other'),
+                           ('full_name', 'synthetic/other')]:
+            with self.subTest(key=key, value=value):
+                changed = {**repository, key: value}
+                self.assertTrue(repository_scope_errors(changed))
+        for invalid in (None, [], {}, {'private': True}):
+            with self.subTest(invalid=invalid):
+                self.assertTrue(repository_scope_errors(invalid))
+
+    def test_public_transition_proposal_does_not_approve_public_scope(self):
+        policy = {'status': 'owner-approved', 'approvedBy': 'ru5iru',
+                  'scope': 'single-owner-private-pre-release',
+                  'reviewOn': '2027-01-17', 'expiresOn': '2027-01-24',
+                  'publicTransition': {'status': 'preparation-only', 'publicationAuthorized': False}}
+        self.assertEqual(approval_errors(policy, date(2026, 12, 27)), [])
+        policy['scope'] = 'single-owner-public-pre-release'
+        self.assertTrue(approval_errors(policy, date(2026, 12, 27)))
+
+    def live_fixture(self, repository_private=True, variable_count=0):
+        native = self.payload()
+        native['workflow_runs'][0]['path'] = NATIVE_WORKFLOW
+        return {
+            '': {'full_name': 'ru5iru/worklog-studio', 'private': repository_private,
+                 'visibility': 'private' if repository_private else 'public', 'default_branch': 'main'},
+            '/branches/main': {'commit': {'sha': BASE}},
+            '/collaborators?per_page=100': [{'login': 'ru5iru'}],
+            '/actions/secrets': {'total_count': 0},
+            '/actions/variables': {'total_count': variable_count},
+            '/environments': {'total_count': 0},
+            '/actions/workflows/baseline-quality.yml/runs?head_sha=' + CANDIDATE + '&per_page=100': self.payload(),
+            '/actions/workflows/native-readiness.yml/runs?head_sha=' + CANDIDATE + '&per_page=100': native,
+        }
+
+    def run_live_fixture(self, payload):
+        queried = []
+
+        def respond(request, timeout):
+            path = request.full_url.removeprefix('https://api.github.com/repos/ru5iru/worklog-studio')
+            queried.append(path)
+            return io.BytesIO(json.dumps(payload[path]).encode())
+
+        with patch('check_integration.subprocess.run') as command, patch('check_integration.build_opener') as build:
+            command.return_value.returncode = 0
+            command.return_value.stdout = 'password=synthetic-non-secret-fixture\n'
+            build.return_value.open.side_effect = respond
+            result = github_errors(CANDIDATE, BASE)
+        return result, queried
+
+    def test_live_guard_stops_public_repository_before_other_evidence(self):
+        errors, queried = self.run_live_fixture(self.live_fixture(repository_private=False))
+        self.assertTrue(errors)
+        self.assertEqual(queried, [''])
+
+    def test_live_guard_accepts_private_fixture_and_rejects_added_variables(self):
+        errors, queried = self.run_live_fixture(self.live_fixture())
+        self.assertEqual(errors, [])
+        self.assertIn('/actions/variables', queried)
+        for count in (1, None):
+            errors, queried = self.run_live_fixture(self.live_fixture(variable_count=count))
+            self.assertTrue(errors)
+            self.assertFalse(any('/workflows/' in path for path in queried))
 
     def test_accept_clean_local_candidate_with_accepted_prerequisite(self):
         import json

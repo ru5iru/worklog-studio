@@ -124,6 +124,18 @@ def approval_errors(policy, today=None):
         return ['Integration alternative approval dates are invalid/missing.']
 
 
+def repository_scope_errors(repository):
+    """ADR-0009 approval cannot silently carry across a visibility change."""
+    if (not isinstance(repository, dict) or
+        repository.get('full_name') != REPOSITORY or
+        repository.get('private') is not True or
+        repository.get('visibility') != 'private' or
+        repository.get('default_branch') != 'main'):
+        return ['Live repository identity/visibility/default branch is outside the approved private scope. '
+                'Complete the public-transition review and protection decision before integration.']
+    return []
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -152,14 +164,19 @@ def github_errors(candidate, base):
             raise ValueError('GitHub evidence response exceeds bound.')
         return json.loads(raw)
 
+    scope_errors = repository_scope_errors(read(''))
+    if scope_errors:
+        return scope_errors
     branch = read('/branches/main')
     if branch.get('commit', {}).get('sha') != base:
         return ['Live remote main changed; fetch, inspect and review the new base.']
     collaborators = read('/collaborators?per_page=100')
     if not isinstance(collaborators, list) or len(collaborators) != 1 or collaborators[0].get('login') != 'ru5iru':
         return ['Collaborator/access scope changed; review the integration alternative.']
-    if read('/actions/secrets').get('total_count') != 0 or read('/environments').get('total_count') != 0:
-        return ['Secrets/environments scope changed; review signing/release isolation before integration.']
+    if (read('/actions/secrets').get('total_count') != 0 or
+        read('/actions/variables').get('total_count') != 0 or
+        read('/environments').get('total_count') != 0):
+        return ['Secrets/variables/environments scope changed; review data and release isolation before integration.']
     query = urlencode({'head_sha': candidate, 'per_page': 100})
     evidence = {workflow: read('/actions/workflows/' + workflow.rsplit('/', 1)[-1] + '/runs?' + query)
                 for workflow in REQUIRED_WORKFLOWS}

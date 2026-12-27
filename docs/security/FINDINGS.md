@@ -8,6 +8,7 @@ No real findings were opened, assessed or closed by JWD-124. JWD-120 subsequentl
 
 | Finding / safe record | Source / affected version | Severity / state / owner | Original triage / fix due UTC | Exception review / expiry UTC | Gate / remediation / advisory references |
 | --- | --- | --- | --- | --- | --- |
+| [WLS-SEC-2026-001](WLS-SEC-2026-001.md) | Private integration guard at 940e771; live visibility unchecked | Proposed Low / IN_REMEDIATION / ru5iru | 2027-01-10T05:15:10Z / 2027-03-27T05:15:10Z | None | Local guard fix/tests; [public review](../evidence/PUBLIC_VISIBILITY_REVIEW.md); owner review/integration pending; public transition HOLD |
 
 Allocate WLS-SEC-YYYY-NNN only on real intake. Before a gate, open each linked record and inspect current evidence; the index is not enough to establish a fix or valid exception. Preserve closed/duplicate references and decision history.
 

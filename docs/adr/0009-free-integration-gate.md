@@ -14,6 +14,8 @@ The owner explicitly answered yes to the approval question identifying this free
 
 ## Alternatives and consequences
 
+2026-12-27 follow-up: [ADR-0013](0013-public-repository-transition.md) prepares a possible public transition without changing this private approval or its dates. The live guard now verifies private visibility/identity/default branch and zero variables. Public integration requires a separately reviewed protected-main policy and actual hosted evidence; changing visibility invalidates this path.
+
 Paid protected private hosting would provide stronger server enforcement but adds unapproved cost. Making the repository public changes its visibility without authorization. Silently treating an unavailable check as PASS defeats the accepted security criteria. The proposed free controls reduce mistakes and make exact evidence repeatable, but an admin can bypass/alter them or directly push; independent review and server prevention are not claimed.
 
 Re-review on due date, collaborator/credential/environment/authority changes and before signing/public release. Missing, stale or out-of-scope approval blocks integration; no broader exception or paid action is inferred. JWD-124 will own continuing policy and finding handling.

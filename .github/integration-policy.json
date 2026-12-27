@@ -1,5 +1,5 @@
 {
-  "status": "owner-approved",
+  "status": "suspended-visibility-changed",
   "approvedBy": "ru5iru",
   "approvedOn": "2026-12-24",
   "scope": "single-owner-private-pre-release",
@@ -10,5 +10,49 @@
   "developmentArtifactTransfer": {
     "approvedOn": "2026-12-25",
     "decision": "ADR-0011: only the exact-commit private native executable and bounded metadata for local runtime verification; one-day retention; no trusted release/signing/cache consumer."
+  },
+  "publicTransition": {
+    "status": "public-integration-pending",
+    "requestedOn": "2026-12-27",
+    "targetVisibility": "public",
+    "publicationAuthorized": true,
+    "observedVisibility": "public",
+    "visibilityVerifiedOn": "2026-12-27",
+    "reviewRecord": "docs/evidence/PUBLIC_VISIBILITY_REVIEW.md",
+    "decisionRecord": "docs/adr/0013-public-repository-transition.md",
+    "activationRequirements": [
+      "Refresh exact-ref Git history, workflow-attempt log and artifact inventory evidence before integration; unavailable or inconsistent coverage is not a clean result.",
+      "Configure and read back hosted protection only within separately authorized settings scope; the completed visibility change does not establish branch protection.",
+      "Verify live main protection and exact named checks after the separately authorized settings change; replace ADR-0009 with a reviewed public integration path and guard before resuming integration.",
+      "Align development-artifact purpose, verifier, workflow policy and docs with public availability while preserving bounded exact-commit verification and the separate release/signing boundary.",
+      "Repeat read-only coverage/settings checks on the integration candidate; later commits, logs, artifacts or access changes invalidate the earlier snapshot."
+    ],
+    "proposedMainProtection": {
+      "status": "proposed-not-configured",
+      "requirePullRequest": true,
+      "requiredIndependentApprovals": 0,
+      "ownerReviewRequired": true,
+      "requireUpToDateBranch": true,
+      "requiredCheckContexts": [
+        "docs-and-frontend",
+        "windows-native-test",
+        "windows-native-clippy",
+        "windows-native-build"
+      ],
+      "requiredCheckAppId": 15368,
+      "requiredCheckAppSlug": "github-actions",
+      "requiredCheckSource": "Verify these current job contexts against the GitHub Actions app on the final candidate; do not trust an arbitrary same-named status.",
+      "enforceAdmins": true,
+      "allowForcePushes": false,
+      "allowDeletions": false,
+      "requireConversationResolution": true,
+      "limits": "A sole owner cannot independently approve their own PR. Admins can still edit repository settings; no independent review or immutable protection is claimed."
+    },
+    "proposedPublicArtifactPolicy": {
+      "status": "implementation-pending",
+      "retentionDays": 1,
+      "allowedFiles": ["worklog-studio.exe", "native-evidence.json"],
+      "rules": "Every retained artifact is now public. Keep bounded exact-commit verification, no credentials/private data/PDBs/workspaces, no signing or trusted release consumer. Align packaging purpose, verifier, workflow policy and docs before activating public integration."
+    }
   }
 }

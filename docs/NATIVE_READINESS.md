@@ -29,6 +29,10 @@ python tools/package_native.py
 
 ## Private development artifact
 
+Visibility boundary: the repository is now public; see [ADR-0013](adr/0013-public-repository-transition.md) and the [public transition runbook](PUBLIC_REPOSITORY_TRANSITION.md). Retained development downloads are public despite the historical `private-native-development` purpose string. Align purpose/verifier/workflow documentation before activating public integration; one-day retention does not provide confidentiality. Existing downloads remain unsigned development evidence, not releases.
+
+Current D-075 parallel jobs mean the build artifact can exist before test/Clippy completion; availability alone is not acceptance. `fetch_native.py` still requires the whole exact native workflow to complete successfully before accepting a runtime candidate. The privacy review inspects retained packages as data, including those from unsuccessful runs, without executing them.
+
 The reviewed official upload-artifact v7.0.2 action uses immutable commit cf430e030ddbb5b0abf93d22962f4752f3646cd9 (MIT; Node 24; metadata/license reviewed 2026-12-25). Its only allowed path is `target/readiness-artifact/*`, containing exactly the starter EXE and JSON source/run/input/executable metadata. Packaging refuses unexpected files, links, malformed identity or oversized/non-Windows-header input. Retention is one day; hidden files, overwrite, workspace upload, caches and release/signing consumers are forbidden. Action source pinning is not a complete dependency audit or publisher authenticity guarantee.
 
 After a successful exact native run, fetch it with:

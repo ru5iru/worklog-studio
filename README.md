@@ -71,3 +71,7 @@ The diagram and SSDLC planning revisions are integrated through c66c6c4, followe
 ## Dependency advisory gate
 
 JWD-120 adds [live locked dependency checks](docs/DEPENDENCY_SECURITY.md) with official pinned cargo-audit 0.23.0 and existing Bun 1.4.4. `bun run check:dependencies` runs within `bun run check`; native CI also runs `bun run check:dependency-probes` against isolated metadata-only safe/unsafe locks. Reports distinguish findings from unknown/stale/tool-error coverage and document RustSec/npm freshness, metadata disclosure and OS/runtime limits. Actual findings and seven-day maintenance evidence belong in [the index](docs/security/FINDINGS.md); no scheduled automation or product feature is added.
+
+## Public repository integration
+
+The repository is public as of 2026-12-27. The [public repository transition runbook](docs/PUBLIC_REPOSITORY_TRANSITION.md) and historical [privacy review](docs/evidence/PUBLIC_VISIBILITY_REVIEW.md) describe the inspected material and remaining work. The private integration approval is suspended; hosted protection and an executable public integration path still need to be configured and verified. Retained development artifacts are public downloads, not accepted releases.

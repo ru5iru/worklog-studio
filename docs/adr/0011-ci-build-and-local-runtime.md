@@ -18,6 +18,8 @@ The download command verifies the authenticated run/repository/workflow/commit, 
 
 ## Alternatives and limits
 
+2026-12-27 follow-up: [ADR-0013](0013-public-repository-transition.md) requires a separate owner decision before development artifacts become public downloads. The original private-transfer decision remains in effect; short retention and a private-purpose metadata string do not preserve confidentiality after a visibility change.
+
 Installing locally is unavailable without an administrator. Changing to a GNU target or accepting a browser preview would not establish the approved MSVC/Tauri native boundary. The CI model preserves that boundary while depending on hosted availability, account quotas and short-lived artifacts; it does not promise unlimited free minutes, identical runner images or reproducible binary bytes. Record observed versions and checks. No paid upgrade, repository visibility change, signing, publication, auto-updater or app feature is added.
 
 The artifact is executable development output, not independently signed publisher proof or a public release. Trust requires owner-reviewed source, the exact authenticated workflow/run and digest verification together. Final installer/authenticity/support gates remain with JWD-047/049/050/051/122/123/125. Existing ADR-0009 review/expiry dates remain unchanged; its scoped artifact-transfer addition records this decision without renewal.
