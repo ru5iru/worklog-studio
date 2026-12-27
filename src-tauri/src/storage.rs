@@ -16,6 +16,7 @@ use worklog_core::storage::{
     contains_forbidden_history_table, MigrationDef, StorageDiagnosticsSnapshot,
     CANONICAL_MIGRATIONS, CURRENT_SCHEMA_VERSION,
 };
+use worklog_core::timer::{ActiveTimerRecord, TimerPauseInterval, TimerSleepGap, TimerState};
 use worklog_core::workspace::{
     validate_bounded_label, validate_worklog_draft_input, ConnectionRecord, LocalProjectRecord,
     LocalTaskRecord, LocalWorklogRecord, WorkspaceProfileRecord,
@@ -34,6 +35,16 @@ fn next_local_id(prefix: &str) -> String {
 
 const DB_FILENAME: &str = "worklog-studio.sqlite3";
 const DB_DIR_ENV_VAR: &str = "WORKLOG_STUDIO_DB_DIR";
+
+/// Optional target for atomically starting the next timer immediately after local save (JWD-017).
+#[derive(Debug, Clone)]
+pub struct NextTimerTarget {
+    pub project_id: Option<String>,
+    pub task_id: Option<String>,
+    pub connection_id: Option<String>,
+    pub target_issue_key: Option<String>,
+    pub description: String,
+}
 
 /// Owns the path to the initialized per-profile SQLite database file.
 #[derive(Debug, Clone)]
@@ -1315,14 +1326,584 @@ impl AppStorage {
         }
         Ok(out)
     }
+
+    fn load_active_timer_tx(
+        tx: &rusqlite::Connection,
+        profile_id: &str,
+    ) -> Result<Option<ActiveTimerRecord>, String> {
+        let row_opt: Option<(
+            String,
+            i64,
+            String,
+            String,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            String,
+        )> = tx
+            .query_row(
+                "SELECT session_id, revision, state, started_at_utc,
+                        project_id, task_id, connection_id, target_issue_key, description
+                 FROM active_timer
+                 WHERE profile_id = ?1",
+                params![profile_id],
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                        r.get(6)?,
+                        r.get(7)?,
+                        r.get(8)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|err| format!("Failed to load active timer: {err}"))?;
+
+        let Some((
+            session_id,
+            revision,
+            state_str,
+            started_at_utc,
+            project_id,
+            task_id,
+            connection_id,
+            target_issue_key,
+            description,
+        )) = row_opt
+        else {
+            return Ok(None);
+        };
+
+        let mut p_stmt = tx
+            .prepare(
+                "SELECT paused_at_utc, resumed_at_utc
+                 FROM timer_pauses
+                 WHERE session_id = ?1
+                 ORDER BY paused_at_utc ASC",
+            )
+            .map_err(|err| format!("Failed to prepare timer_pauses query: {err}"))?;
+        let p_rows = p_stmt
+            .query_map(params![session_id], |r| {
+                let p_str: String = r.get(0)?;
+                let r_opt: Option<String> = r.get(1)?;
+                Ok(TimerPauseInterval {
+                    paused_at_epoch_secs: parse_epoch_utc(&p_str),
+                    resumed_at_epoch_secs: r_opt.as_deref().map(parse_epoch_utc),
+                })
+            })
+            .map_err(|err| format!("Failed to query timer_pauses: {err}"))?;
+        let mut pauses = Vec::new();
+        for p in p_rows {
+            pauses.push(p.map_err(|err| format!("Failed to decode pause interval: {err}"))?);
+        }
+
+        let mut g_stmt = tx
+            .prepare(
+                "SELECT gap_start_utc, gap_end_utc, included
+                 FROM timer_sleep_gaps
+                 WHERE session_id = ?1
+                 ORDER BY gap_start_utc ASC",
+            )
+            .map_err(|err| format!("Failed to prepare timer_sleep_gaps query: {err}"))?;
+        let g_rows = g_stmt
+            .query_map(params![session_id], |r| {
+                let gs: String = r.get(0)?;
+                let ge: String = r.get(1)?;
+                let inc: i64 = r.get(2)?;
+                Ok(TimerSleepGap {
+                    gap_start_epoch_secs: parse_epoch_utc(&gs),
+                    gap_end_epoch_secs: parse_epoch_utc(&ge),
+                    included: inc == 1,
+                })
+            })
+            .map_err(|err| format!("Failed to query timer_sleep_gaps: {err}"))?;
+        let mut sleep_gaps = Vec::new();
+        for g in g_rows {
+            sleep_gaps.push(g.map_err(|err| format!("Failed to decode sleep gap: {err}"))?);
+        }
+
+        Ok(Some(ActiveTimerRecord {
+            session_id,
+            profile_id: profile_id.to_owned(),
+            revision,
+            state: TimerState::parse(&state_str)?,
+            started_at_epoch_secs: parse_epoch_utc(&started_at_utc),
+            started_at_utc,
+            project_id,
+            task_id,
+            connection_id,
+            target_issue_key,
+            description,
+            pauses,
+            sleep_gaps,
+        }))
+    }
+
+    /// Reads the single persisted active timer for `profile_id` if any (JWD-016).
+    pub fn get_active_timer(&self, profile_id: &str) -> Result<Option<ActiveTimerRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        Self::load_active_timer_tx(&conn, profile_id)
+    }
+
+    /// Starts a new persisted timer for `profile_id`; enforces at most one active timer via UNIQUE(profile_id) (JWD-016).
+    #[allow(clippy::too_many_arguments)]
+    pub fn start_timer(
+        &self,
+        profile_id: &str,
+        project_id: Option<&str>,
+        task_id: Option<&str>,
+        connection_id: Option<&str>,
+        target_issue_key: Option<&str>,
+        description: &str,
+    ) -> Result<ActiveTimerRecord, String> {
+        let bound_dest = match (connection_id, target_issue_key) {
+            (None, None) => None,
+            (Some(cid), Some(raw_key)) => {
+                let key = validate_jira_issue_key(raw_key).map_err(|e| e.to_string())?;
+                Some((cid.trim().to_owned(), key))
+            }
+            _ => {
+                return Err(
+                    "Timer external target requires both a verified connectionId and issue key."
+                        .to_owned(),
+                );
+            }
+        };
+        let clean_desc = description.trim().to_owned();
+        if clean_desc.chars().count() > 4_000 {
+            return Err("Timer description exceeds 4,000 characters.".to_owned());
+        }
+
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start timer transaction: {err}"))?;
+        Self::validate_worklog_hierarchy(&tx, profile_id, project_id, task_id)?;
+        if let Some((ref cid, _)) = bound_dest {
+            let owns: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM connections WHERE connection_id = ?1 AND profile_id = ?2",
+                    params![cid, profile_id],
+                    |r| r.get(0),
+                )
+                .map_err(|err| format!("Failed to validate timer connection: {err}"))?;
+            if owns == 0 {
+                return Err(
+                    "FORBIDDEN: timer connection does not belong to this profile.".to_owned(),
+                );
+            }
+        }
+
+        let session_id = next_local_id("tmr");
+        let started_utc = now_utc_iso_secs();
+        tx.execute(
+            "INSERT INTO active_timer
+             (session_id, profile_id, revision, state, started_at_utc, project_id, task_id, connection_id, target_issue_key, description)
+             VALUES (?1, ?2, 1, 'running', ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                session_id,
+                profile_id,
+                started_utc,
+                project_id,
+                task_id,
+                bound_dest.as_ref().map(|(c, _)| c.as_str()),
+                bound_dest.as_ref().map(|(_, k)| k.as_str()),
+                clean_desc,
+            ],
+        )
+        .map_err(|_| {
+            "CONFLICT: an active timer is already running or in review for this profile; review or discard it first."
+                .to_owned()
+        })?;
+
+        let rec = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "Failed to read newly started timer.".to_owned())?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit started timer: {err}"))?;
+        Ok(rec)
+    }
+
+    /// Idempotently pauses the active timer; pausing an already-paused timer is a safe no-op (JWD-016).
+    pub fn pause_timer(&self, profile_id: &str) -> Result<ActiveTimerRecord, String> {
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start pause transaction: {err}"))?;
+        let current = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "No active timer to pause.".to_owned())?;
+        if current.state == TimerState::Paused {
+            tx.commit()
+                .map_err(|err| format!("Failed to commit idempotent pause: {err}"))?;
+            return Ok(current);
+        }
+        if current.state == TimerState::Review {
+            return Err("Timer is currently in review; cancel or save review first.".to_owned());
+        }
+
+        let paused_utc = format!(
+            "epoch-utc-{}",
+            now_epoch_secs_unique(&tx, &current.session_id)?
+        );
+        tx.execute(
+            "INSERT INTO timer_pauses (session_id, paused_at_utc, resumed_at_utc) VALUES (?1, ?2, NULL)",
+            params![current.session_id, paused_utc],
+        )
+        .map_err(|err| format!("Failed to record pause interval: {err}"))?;
+        tx.execute(
+            "UPDATE active_timer SET state = 'paused', revision = revision + 1 WHERE session_id = ?1",
+            params![current.session_id],
+        )
+        .map_err(|err| format!("Failed to update timer state to paused: {err}"))?;
+
+        let updated = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "Failed to reload paused timer.".to_owned())?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit pause timer: {err}"))?;
+        Ok(updated)
+    }
+
+    /// Idempotently resumes the active timer; resuming an already-running timer is a safe no-op (JWD-016).
+    pub fn resume_timer(&self, profile_id: &str) -> Result<ActiveTimerRecord, String> {
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start resume transaction: {err}"))?;
+        let current = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "No active timer to resume.".to_owned())?;
+        if current.state == TimerState::Running {
+            tx.commit()
+                .map_err(|err| format!("Failed to commit idempotent resume: {err}"))?;
+            return Ok(current);
+        }
+        if current.state == TimerState::Review {
+            return Err("Timer is currently in review; cancel or save review first.".to_owned());
+        }
+
+        let resumed_utc = now_utc_iso_secs();
+        tx.execute(
+            "UPDATE timer_pauses SET resumed_at_utc = ?1 WHERE session_id = ?2 AND resumed_at_utc IS NULL",
+            params![resumed_utc, current.session_id],
+        )
+        .map_err(|err| format!("Failed to close pause interval: {err}"))?;
+        tx.execute(
+            "UPDATE active_timer SET state = 'running', revision = revision + 1 WHERE session_id = ?1",
+            params![current.session_id],
+        )
+        .map_err(|err| format!("Failed to update timer state to running: {err}"))?;
+
+        let updated = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "Failed to reload resumed timer.".to_owned())?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit resume timer: {err}"))?;
+        Ok(updated)
+    }
+
+    /// Transitions the active timer to `review` without finalizing or deleting it (JWD-016, JWD-017).
+    pub fn open_timer_review(&self, profile_id: &str) -> Result<ActiveTimerRecord, String> {
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start review transaction: {err}"))?;
+        let current = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "No active timer to review.".to_owned())?;
+        if current.state == TimerState::Review {
+            tx.commit()
+                .map_err(|err| format!("Failed to commit idempotent review open: {err}"))?;
+            return Ok(current);
+        }
+        if current.state == TimerState::Running {
+            let paused_utc = format!(
+                "epoch-utc-{}",
+                now_epoch_secs_unique(&tx, &current.session_id)?
+            );
+            tx.execute(
+                "INSERT INTO timer_pauses (session_id, paused_at_utc, resumed_at_utc) VALUES (?1, ?2, NULL)",
+                params![current.session_id, paused_utc],
+            )
+            .map_err(|err| format!("Failed to freeze timer for review: {err}"))?;
+        }
+        tx.execute(
+            "UPDATE active_timer SET state = 'review', revision = revision + 1 WHERE session_id = ?1",
+            params![current.session_id],
+        )
+        .map_err(|err| format!("Failed to enter timer review state: {err}"))?;
+
+        let updated = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "Failed to reload reviewed timer.".to_owned())?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit open review: {err}"))?;
+        Ok(updated)
+    }
+
+    /// Cancels timer review, preserving the exact current session (JWD-017).
+    pub fn cancel_timer_review(
+        &self,
+        profile_id: &str,
+        resume_running: bool,
+    ) -> Result<ActiveTimerRecord, String> {
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start cancel-review transaction: {err}"))?;
+        let current = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "No active timer in review.".to_owned())?;
+        if current.state != TimerState::Review {
+            tx.commit()
+                .map_err(|err| format!("Failed to commit cancel-review no-op: {err}"))?;
+            return Ok(current);
+        }
+        let next_state = if resume_running {
+            let resumed_utc = now_utc_iso_secs();
+            tx.execute(
+                "UPDATE timer_pauses SET resumed_at_utc = ?1 WHERE session_id = ?2 AND resumed_at_utc IS NULL",
+                params![resumed_utc, current.session_id],
+            )
+            .map_err(|err| format!("Failed to resume pause on cancel review: {err}"))?;
+            "running"
+        } else {
+            "paused"
+        };
+        tx.execute(
+            "UPDATE active_timer SET state = ?1, revision = revision + 1 WHERE session_id = ?2",
+            params![next_state, current.session_id],
+        )
+        .map_err(|err| format!("Failed to restore timer state after review cancel: {err}"))?;
+
+        let updated = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "Failed to reload timer after cancel review.".to_owned())?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit cancel review: {err}"))?;
+        Ok(updated)
+    }
+
+    /// Atomically saves the reviewed timer as a LOCAL draft, resolves the active timer,
+    /// and optionally starts a selected next task in the same transaction (zero Jira writes; JWD-017).
+    #[allow(clippy::too_many_arguments)]
+    pub fn commit_timer_to_local_draft(
+        &self,
+        profile_id: &str,
+        expected_revision: i64,
+        project_id: Option<&str>,
+        task_id: Option<&str>,
+        connection_id: Option<&str>,
+        target_issue_key: Option<&str>,
+        duration_input: &str,
+        start_local_iso: &str,
+        iana_zone: &str,
+        description: &str,
+        switch_next: Option<NextTimerTarget>,
+    ) -> Result<(LocalWorklogRecord, Option<ActiveTimerRecord>), String> {
+        let validated =
+            validate_worklog_draft_input(duration_input, start_local_iso, iana_zone, description)?;
+        let bound_dest = match (connection_id, target_issue_key) {
+            (None, None) => None,
+            (Some(cid), Some(raw_key)) => {
+                let key = validate_jira_issue_key(raw_key).map_err(|e| e.to_string())?;
+                Some((cid.trim().to_owned(), key))
+            }
+            _ => {
+                return Err(
+                    "External destination requires both a verified connectionId and issue key."
+                        .to_owned(),
+                );
+            }
+        };
+
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start timer-save transaction: {err}"))?;
+
+        let current = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "No active timer session to resolve.".to_owned())?;
+        if current.revision != expected_revision {
+            return Err(
+                "STALE_REVISION: active timer changed; reload review before saving.".to_owned(),
+            );
+        }
+
+        Self::validate_worklog_hierarchy(&tx, profile_id, project_id, task_id)?;
+        if let Some((ref cid, _)) = bound_dest {
+            let owns: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM connections WHERE connection_id = ?1 AND profile_id = ?2",
+                    params![cid, profile_id],
+                    |r| r.get(0),
+                )
+                .map_err(|err| format!("Failed to validate connection ownership: {err}"))?;
+            if owns == 0 {
+                return Err(
+                    "FORBIDDEN: target connection does not belong to this profile.".to_owned(),
+                );
+            }
+        }
+
+        let worklog = LocalWorklogRecord {
+            local_id: next_local_id("wlg"),
+            profile_id: profile_id.to_owned(),
+            project_id: project_id.map(str::to_owned),
+            task_id: task_id.map(str::to_owned),
+            connection_id: bound_dest.as_ref().map(|(c, _)| c.clone()),
+            target_issue_key: bound_dest.as_ref().map(|(_, k)| k.clone()),
+            revision: 1,
+            duration_secs: validated.duration_secs,
+            start_utc: validated.start_utc,
+            iana_zone: validated.iana_zone,
+            description: validated.description,
+            draft_state: "local_only",
+        };
+
+        tx.execute(
+            "INSERT INTO local_worklogs
+             (local_id, profile_id, project_id, task_id, connection_id, target_issue_key, revision, duration_secs, start_utc, iana_zone, description)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?8, ?9, ?10)",
+            params![
+                worklog.local_id,
+                worklog.profile_id,
+                worklog.project_id,
+                worklog.task_id,
+                worklog.connection_id,
+                worklog.target_issue_key,
+                i64::from(worklog.duration_secs),
+                worklog.start_utc,
+                worklog.iana_zone,
+                worklog.description,
+            ],
+        )
+        .map_err(|err| format!("Failed to save local worklog from timer: {err}"))?;
+
+        if bound_dest.is_some() {
+            let change_id = next_local_id("chg");
+            tx.execute(
+                "INSERT INTO pending_changes (change_id, local_id, entry_revision, change_kind, split_group_id, approval_hash, base_payload_json)
+                 VALUES (?1, ?2, 1, 'create', NULL, NULL, NULL)",
+                params![change_id, worklog.local_id],
+            )
+            .map_err(|err| format!("Failed to stage pending change from timer: {err}"))?;
+        }
+
+        tx.execute(
+            "DELETE FROM active_timer WHERE session_id = ?1 AND revision = ?2",
+            params![current.session_id, expected_revision],
+        )
+        .map_err(|err| format!("Failed to clear resolved timer: {err}"))?;
+
+        let next_timer = if let Some(next) = switch_next {
+            let next_bound = match (
+                next.connection_id.as_deref(),
+                next.target_issue_key.as_deref(),
+            ) {
+                (None, None) => None,
+                (Some(cid), Some(raw_key)) => {
+                    let key = validate_jira_issue_key(raw_key).map_err(|e| e.to_string())?;
+                    Some((cid.trim().to_owned(), key))
+                }
+                _ => {
+                    return Err(
+                        "Next timer external target requires both connectionId and issue key."
+                            .to_owned(),
+                    );
+                }
+            };
+            Self::validate_worklog_hierarchy(
+                &tx,
+                profile_id,
+                next.project_id.as_deref(),
+                next.task_id.as_deref(),
+            )?;
+            let next_id = next_local_id("tmr");
+            tx.execute(
+                "INSERT INTO active_timer
+                 (session_id, profile_id, revision, state, started_at_utc, project_id, task_id, connection_id, target_issue_key, description)
+                 VALUES (?1, ?2, 1, 'running', ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    next_id,
+                    profile_id,
+                    now_utc_iso_secs(),
+                    next.project_id,
+                    next.task_id,
+                    next_bound.as_ref().map(|(c, _)| c.as_str()),
+                    next_bound.as_ref().map(|(_, k)| k.as_str()),
+                    next.description.trim(),
+                ],
+            )
+            .map_err(|err| format!("Failed to start switched next timer: {err}"))?;
+            Self::load_active_timer_tx(&tx, profile_id)?
+        } else {
+            None
+        };
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit timer-to-local-draft transaction: {err}"))?;
+        Ok((worklog, next_timer))
+    }
+
+    /// Discards the active timer with optimistic revision checking; creates zero local worklogs and zero Jira writes (JWD-017).
+    pub fn discard_timer(&self, profile_id: &str, expected_revision: i64) -> Result<(), String> {
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start discard-timer transaction: {err}"))?;
+        let changed = tx
+            .execute(
+                "DELETE FROM active_timer WHERE profile_id = ?1 AND revision = ?2",
+                params![profile_id, expected_revision],
+            )
+            .map_err(|err| format!("Failed to discard active timer: {err}"))?;
+        if changed == 0 {
+            return Err(
+                "STALE_REVISION: active timer changed or does not exist; reload before discarding."
+                    .to_owned(),
+            );
+        }
+        tx.commit()
+            .map_err(|err| format!("Failed to commit discard timer: {err}"))?;
+        Ok(())
+    }
+}
+
+fn now_epoch_secs() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+fn now_epoch_secs_unique(tx: &rusqlite::Connection, session_id: &str) -> Result<i64, String> {
+    let mut candidate = now_epoch_secs();
+    let max_existing: Option<String> = tx
+        .query_row(
+            "SELECT MAX(paused_at_utc) FROM timer_pauses WHERE session_id = ?1",
+            params![session_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(|err| format!("Failed to inspect timer_pauses keys: {err}"))?
+        .flatten();
+    if let Some(prev) = max_existing {
+        let prev_secs = parse_epoch_utc(&prev);
+        if candidate <= prev_secs {
+            candidate = prev_secs.saturating_add(1);
+        }
+    }
+    Ok(candidate)
+}
+
+fn parse_epoch_utc(raw: &str) -> i64 {
+    raw.trim()
+        .strip_prefix("epoch-utc-")
+        .and_then(|s| s.parse::<i64>().ok())
+        .unwrap_or(0)
 }
 
 fn now_utc_iso_secs() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    format!("epoch-utc-{secs}")
+    format!("epoch-utc-{}", now_epoch_secs())
 }
 
 fn open_configured_connection(db_path: &Path) -> Result<Connection, String> {
@@ -1578,9 +2159,10 @@ mod tests {
         let failing_migrations = [
             CANONICAL_MIGRATIONS[0],
             CANONICAL_MIGRATIONS[1],
+            CANONICAL_MIGRATIONS[2],
             MigrationDef {
-                version: 3,
-                checksum: "v3-injected-failure",
+                version: 4,
+                checksum: "v4-injected-failure",
                 sql: "CREATE TABLE partial_should_rollback (id TEXT PRIMARY KEY); INVALID SQL SYNTAX HERE;",
             },
         ];
@@ -1590,11 +2172,11 @@ mod tests {
         if let Err(msg) = err {
             assert!(msg.contains("rolled back"));
             assert!(msg.contains("Recovery:"));
-            assert!(msg.contains("pre-migration-v3.bak"));
+            assert!(msg.contains("pre-migration-v4.bak"));
         }
 
-        // Verify previous DB remained at v2 with profile intact and safety backup created.
-        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v3.bak");
+        // Verify previous DB remained at v3 with profile intact and safety backup created.
+        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v4.bak");
         assert!(backup.is_file());
         if let Ok(conn) = open_configured_connection(&db_path) {
             let ver: Result<i64, _> =
@@ -2144,6 +2726,107 @@ mod tests {
                                 );
                             }
                         }
+                    }
+                }
+            }
+        }
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn persistent_timer_idempotent_pause_review_commit_switch_and_discard() {
+        let db_path = unique_temp_db("timer-jwd016-017");
+        assert!(AppStorage::initialize(db_path.clone()).is_ok());
+        if let Ok((storage, _)) = AppStorage::initialize(db_path.clone()) {
+            if let Ok(profile) = storage.create_profile("Timer Owner") {
+                let started =
+                    storage.start_timer(&profile.profile_id, None, None, None, None, "Deep work");
+                assert!(started.is_ok());
+                // Second concurrent timer MUST fail (UNIQUE(profile_id))
+                assert!(storage
+                    .start_timer(&profile.profile_id, None, None, None, None, "Second")
+                    .is_err());
+
+                // Idempotent pause
+                let p1 = storage.pause_timer(&profile.profile_id);
+                let p2 = storage.pause_timer(&profile.profile_id);
+                assert!(
+                    matches!((&p1, &p2), (Ok(a), Ok(b)) if a.revision == b.revision && a.pauses.len() == 1)
+                );
+
+                // Idempotent resume
+                let r1 = storage.resume_timer(&profile.profile_id);
+                let r2 = storage.resume_timer(&profile.profile_id);
+                assert!(matches!((&r1, &r2), (Ok(a), Ok(b)) if a.revision == b.revision));
+
+                // Review does not finalize; cancel review preserves session
+                let rev = storage.open_timer_review(&profile.profile_id);
+                assert!(matches!(rev, Ok(ref t) if t.state == super::TimerState::Review));
+                let cancelled = storage.cancel_timer_review(&profile.profile_id, false);
+                assert!(matches!(cancelled, Ok(ref t) if t.state == super::TimerState::Paused));
+
+                // Failed local save (invalid duration) preserves active timer untouched
+                if let Ok(t) = storage.open_timer_review(&profile.profile_id) {
+                    assert!(storage
+                        .commit_timer_to_local_draft(
+                            &profile.profile_id,
+                            t.revision,
+                            None,
+                            None,
+                            None,
+                            None,
+                            "0m",
+                            "2026-12-26T09:00",
+                            "UTC",
+                            "Should fail",
+                            None,
+                        )
+                        .is_err());
+                    assert!(matches!(
+                        storage.get_active_timer(&profile.profile_id),
+                        Ok(Some(ref still)) if still.session_id == t.session_id
+                    ));
+
+                    // Successful local save + atomic switch to next timer
+                    let committed = storage.commit_timer_to_local_draft(
+                        &profile.profile_id,
+                        t.revision,
+                        None,
+                        None,
+                        None,
+                        None,
+                        "25m",
+                        "2026-12-26T09:00",
+                        "UTC",
+                        "Saved from timer",
+                        Some(super::NextTimerTarget {
+                            project_id: None,
+                            task_id: None,
+                            connection_id: None,
+                            target_issue_key: None,
+                            description: "Switched next task".to_owned(),
+                        }),
+                    );
+                    assert!(matches!(
+                        committed,
+                        Ok((ref wl, Some(ref next))) if wl.duration_secs == 1500 && next.description == "Switched next task"
+                    ));
+
+                    // Stale discard rejected; exact revision discard removes timer with zero extra worklog
+                    if let Ok((_, Some(next))) = committed {
+                        assert!(storage
+                            .discard_timer(&profile.profile_id, next.revision + 9)
+                            .is_err());
+                        assert!(storage
+                            .discard_timer(&profile.profile_id, next.revision)
+                            .is_ok());
+                        assert_eq!(storage.get_active_timer(&profile.profile_id), Ok(None));
+                        assert_eq!(
+                            storage.list_worklogs(&profile.profile_id).map(|v| v.len()),
+                            Ok(1)
+                        );
                     }
                 }
             }

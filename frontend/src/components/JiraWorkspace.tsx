@@ -76,6 +76,7 @@ export function JiraWorkspace({
   const [publishErr, setPublishErr] = useState("");
   const [receiptsData, setReceiptsData] = useState<ReceiptsAndPending | null>(null);
   const [reconcileResult, setReconcileResult] = useState<ReconciliationCheck | null>(null);
+  const [notAppliedEvidenceAck, setNotAppliedEvidenceAck] = useState(false);
 
   const refreshConnections = useCallback(async () => {
     const [res, rec] = await Promise.all([
@@ -249,6 +250,7 @@ export function JiraWorkspace({
   const onCheckReconcile = async (operationId: string) => {
     setPublishErr("");
     setPublishMsg("");
+    setNotAppliedEvidenceAck(false);
     try {
       const res = await reconcileCheckCandidates(profileId, operationId);
       setReconcileResult(res);
@@ -285,7 +287,14 @@ export function JiraWorkspace({
   };
 
   const connById = new Map(connections.map((c) => [c.connectionId, c]));
-  const boundDrafts = worklogs.filter((w) => w.connectionId && w.targetIssueKey);
+  const worklogById = new Map(worklogs.map((w) => [w.localId, w]));
+  const unknownOps = (receiptsData?.pendingOperations ?? []).filter((o) => o.state === "unknown");
+  const unknownLocalIds = new Set(unknownOps.map((o) => o.localId));
+  const unresolvedNeedsCheckingSecs = unknownOps.reduce(
+    (sum, op) => sum + (worklogById.get(op.localId)?.durationSecs ?? 0),
+    0,
+  );
+  const boundDrafts = worklogs.filter((w) => w.connectionId && w.targetIssueKey && !unknownLocalIds.has(w.localId));
   const unboundDrafts = worklogs.filter((w) => !w.connectionId || !w.targetIssueKey);
 
   return (
@@ -490,31 +499,32 @@ export function JiraWorkspace({
             </div>
           )}
 
-          {receiptsData && receiptsData.pendingOperations.filter((o) => o.state === "unknown").length > 0 && (
+          {unknownOps.length > 0 && (
             <div id="needs-checking-panel">
-              <h3>Needs checking — Reconcile without replay (JWD-091)</h3>
+              <h3>Guided Needs checking recovery — Reconcile without replay (JWD-091 / JWD-092)</h3>
+              <p id="unresolved-totals-banner" className="detail mono">
+                Unresolved — Needs checking (excluded from verified totals): {formatSecs(unresolvedNeedsCheckingSecs)} across {unknownOps.length} operation(s). Automatic resend is disabled.
+              </p>
               <ul id="needs-checking-list">
-                {receiptsData.pendingOperations
-                  .filter((o) => o.state === "unknown")
-                  .map((op) => (
+                {unknownOps.map((op) => {
+                  const localDraft = worklogById.get(op.localId);
+                  const targetConn = connById.get(op.connectionId);
+                  return (
                     <li key={op.operationId}>
-                      <span className="mono">{op.operationId}</span> ({op.targetIssueKey}, rev={op.boundRevision}){" "}
+                      <span className="mono">{op.operationId}</span> | Account: {targetConn?.safeName ?? op.connectionId} ({targetConn?.resourceId ?? ""}) | Target: <strong className="mono">{op.targetIssueKey}</strong> (rev={op.boundRevision})
+                      {localDraft && (
+                        <> — Local work: <strong>{formatSecs(localDraft.durationSecs)}</strong> ({localDraft.startUtc}) &ldquo;{localDraft.description || "(no description)"}&rdquo;</>
+                      )}{" "}
                       <button
                         type="button"
                         data-reconcile-check={op.operationId}
                         onClick={() => onCheckReconcile(op.operationId)}
                       >
-                        Check remote candidates
-                      </button>{" "}
-                      <button
-                        type="button"
-                        data-reconcile-not-applied={op.operationId}
-                        onClick={() => onMarkNotApplied(op.operationId)}
-                      >
-                        Mark not applied
+                        Inspect recent Jira entries
                       </button>
                     </li>
-                  ))}
+                  );
+                })}
               </ul>
             </div>
           )}
@@ -524,22 +534,62 @@ export function JiraWorkspace({
               <p className="detail mono">
                 Reconciliation for {reconcileResult.operation.operationId}: candidates={reconcileResult.candidateCount} | strongEvidence={reconcileResult.strongEvidenceRemoteId ?? "none"}
               </p>
-              {reconcileResult.strongEvidenceRemoteId ? (
-                <button
-                  id="reconcile-link-btn"
-                  type="button"
-                  onClick={() =>
-                    onLinkReconciled(
-                      reconcileResult.operation.operationId,
-                      reconcileResult.strongEvidenceRemoteId!,
-                    )
-                  }
-                >
-                  Confirm link to {reconcileResult.strongEvidenceRemoteId} (no replay)
-                </button>
-              ) : (
-                <p className="detail">Insufficient strong evidence; held in Needs checking (never auto-linked by similarity).</p>
+              {reconcileResult.evidenceReason && (
+                <p className="detail">{reconcileResult.evidenceReason}</p>
               )}
+              {reconcileResult.candidates.length > 0 && (
+                <ul id="reconcile-candidates-list">
+                  {reconcileResult.candidates.map((c) => (
+                    <li key={c.remoteWorklogId} className="mono">
+                      remote={c.remoteWorklogId} | {formatSecs(c.durationSecs)} | {c.startedUtc} | {c.description || "(no comment)"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="button-row">
+                {reconcileResult.strongEvidenceRemoteId ? (
+                  <button
+                    id="reconcile-link-btn"
+                    type="button"
+                    onClick={() =>
+                      onLinkReconciled(
+                        reconcileResult.operation.operationId,
+                        reconcileResult.strongEvidenceRemoteId!,
+                      )
+                    }
+                  >
+                    Confirm link to {reconcileResult.strongEvidenceRemoteId} (no replay)
+                  </button>
+                ) : (
+                  <p className="detail">Insufficient strong evidence; held in Needs checking (never auto-linked by similarity).</p>
+                )}
+                <button
+                  id="reconcile-keep-unresolved-btn"
+                  type="button"
+                  onClick={() => setReconcileResult(null)}
+                >
+                  Keep unresolved
+                </button>
+              </div>
+              <label className="detail">
+                <input
+                  id="reconcile-not-applied-confirm-chk"
+                  type="checkbox"
+                  checked={notAppliedEvidenceAck}
+                  onChange={(e) => setNotAppliedEvidenceAck(e.target.checked)}
+                />{" "}
+                I inspected recent Jira entries and confirmed this worklog was not applied.
+              </label>
+              <div>
+                <button
+                  id="reconcile-not-applied-btn"
+                  type="button"
+                  disabled={!notAppliedEvidenceAck}
+                  onClick={() => onMarkNotApplied(reconcileResult.operation.operationId)}
+                >
+                  Mark not applied (returns draft for fresh review)
+                </button>
+              </div>
             </div>
           )}
 

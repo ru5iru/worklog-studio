@@ -1,26 +1,41 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  cancelTimerReview,
+  closeFloatingTimerWindow,
+  confirmAppQuitAction,
   createLocalProject,
   createLocalTask,
   createLocalWorklog,
   createWorkspaceProfile,
   disableAppLock,
+  discardTimerSession,
   enableAppLock,
+  getActiveTimer,
   getWorkspaceProfile,
   hasNativeRuntime,
   listLocalProjects,
   listLocalTasks,
   listLocalWorklogs,
   lockAppNow,
+  openFloatingTimerWindow,
+  openTimerReview,
+  pauseTimerSession,
   readAppLockStatus,
   readLocalDailySummary,
   renameLocalProject,
+  requestAppQuit,
+  resumeTimerSession,
+  saveTimerLocalAndResolve,
   setLocalProjectArchived,
   setLocalTaskArchived,
+  startTimerSession,
+  subscribeQuitRequested,
+  subscribeTimerUpdates,
   unlockAppNow,
   updateLocalWorklog,
 } from "../bridge";
 import type {
+  ActiveTimer,
   AppLockStatus,
   LocalDailySummary,
   LocalProject,
@@ -29,6 +44,7 @@ import type {
   WorkspaceProfile,
 } from "../contracts";
 import { JiraWorkspace } from "./JiraWorkspace";
+import { OverlayDialog } from "./OverlayDialog";
 
 function formatDuration(secs: number): string {
   const hrs = Math.floor(secs / 3600);
@@ -73,9 +89,21 @@ export function PersonalWorkspace() {
   const [appLock, setAppLock] = useState<AppLockStatus | null>(null);
   const [appLockMsg, setAppLockMsg] = useState("");
 
+  const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
+  const [timerDescInput, setTimerDescInput] = useState("");
+  const [timerMsg, setTimerMsg] = useState("");
+  const [timerErr, setTimerErr] = useState("");
+  const [reviewDuration, setReviewDuration] = useState("15m");
+  const [reviewDesc, setReviewDesc] = useState("");
+  const [reviewSwitchNextDesc, setReviewSwitchNextDesc] = useState("");
+  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
+  const [quitDialogOpen, setQuitDialogOpen] = useState(false);
+  const [quitDuration, setQuitDuration] = useState("15m");
+  const [quitErr, setQuitErr] = useState("");
+
   const refreshWorkspaceData = useCallback(
     async (prof: WorkspaceProfile, dateOverride?: string, zoneOverride?: string) => {
-      const [projList, wlList, summary, lockStat] = await Promise.all([
+      const [projList, wlList, summary, lockStat, timerStat] = await Promise.all([
         listLocalProjects(prof.profileId, true),
         listLocalWorklogs(prof.profileId),
         readLocalDailySummary(
@@ -84,14 +112,36 @@ export function PersonalWorkspace() {
           zoneOverride ?? summaryZone,
         ),
         readAppLockStatus(),
+        getActiveTimer(prof.profileId),
       ]);
       setProjects(projList);
       setWorklogs(wlList);
       setDailySummary(summary);
       setAppLock(lockStat);
+      setActiveTimer(timerStat);
     },
     [summaryDate, summaryZone],
   );
+
+  useEffect(() => {
+    if (!native) return;
+    let active = true;
+    let unlistenTimer: (() => void) | undefined;
+    let unlistenQuit: (() => void) | undefined;
+    void (async () => {
+      unlistenTimer = await subscribeTimerUpdates((next) => {
+        if (active) setActiveTimer(next);
+      });
+      unlistenQuit = await subscribeQuitRequested(() => {
+        if (active) setQuitDialogOpen(true);
+      });
+    })();
+    return () => {
+      active = false;
+      unlistenTimer?.();
+      unlistenQuit?.();
+    };
+  }, [native]);
 
   useEffect(() => {
     if (!native) return;
@@ -361,6 +411,169 @@ export function PersonalWorkspace() {
     }
   };
 
+  const onStartTimer = async (e: FormEvent) => {
+    e.preventDefault();
+    setTimerErr("");
+    setTimerMsg("");
+    try {
+      const t = await startTimerSession({
+        profileId: profile.profileId,
+        projectId: entryProjectId || null,
+        taskId: entryTaskId || null,
+        connectionId: entryConnectionId,
+        targetIssueKey: entryIssueKey,
+        description: timerDescInput,
+      });
+      setActiveTimer(t);
+      setTimerDescInput("");
+      setTimerMsg(`Started timer ${t.sessionId} (rev ${t.revision}).`);
+    } catch (error: unknown) {
+      setTimerErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onPauseTimer = async () => {
+    setTimerErr("");
+    try {
+      const t = await pauseTimerSession(profile.profileId);
+      setActiveTimer(t);
+      setTimerMsg(`Paused timer (rev ${t.revision}, pauses=${t.pauseCount}).`);
+    } catch (error: unknown) {
+      setTimerErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onResumeTimer = async () => {
+    setTimerErr("");
+    try {
+      const t = await resumeTimerSession(profile.profileId);
+      setActiveTimer(t);
+      setTimerMsg(`Resumed timer (rev ${t.revision}).`);
+    } catch (error: unknown) {
+      setTimerErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onOpenReview = async () => {
+    setTimerErr("");
+    try {
+      const t = await openTimerReview(profile.profileId);
+      setActiveTimer(t);
+      setReviewDuration(t.suggestedDurationInput);
+      setReviewDesc(t.description);
+      setReviewSwitchNextDesc("");
+    } catch (error: unknown) {
+      setTimerErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onCancelReview = async (resumeRunning: boolean) => {
+    setTimerErr("");
+    try {
+      const t = await cancelTimerReview(profile.profileId, resumeRunning);
+      setActiveTimer(t);
+      setTimerMsg(`Review cancelled; session ${t.sessionId} preserved (${t.state}).`);
+    } catch (error: unknown) {
+      setTimerErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onCommitTimerDraft = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!activeTimer) return;
+    setTimerErr("");
+    try {
+      const res = await saveTimerLocalAndResolve({
+        profileId: profile.profileId,
+        expectedRevision: activeTimer.revision,
+        projectId: activeTimer.projectId,
+        taskId: activeTimer.taskId,
+        connectionId: activeTimer.connectionId,
+        targetIssueKey: activeTimer.targetIssueKey,
+        durationInput: reviewDuration,
+        startLocalIso,
+        ianaZone,
+        description: reviewDesc,
+        switchNext: reviewSwitchNextDesc.trim()
+          ? { description: reviewSwitchNextDesc.trim() }
+          : null,
+      });
+      setActiveTimer(res.nextTimer);
+      setTimerMsg(
+        res.nextTimer
+          ? `Saved local draft ${res.savedWorklog.localId} and started next timer ${res.nextTimer.sessionId}.`
+          : `Saved local draft ${res.savedWorklog.localId} (unpublished; zero Jira write).`,
+      );
+      await refreshWorkspaceData(profile);
+    } catch (error: unknown) {
+      setTimerErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onConfirmDiscard = async () => {
+    if (!activeTimer) return;
+    setTimerErr("");
+    try {
+      await discardTimerSession(profile.profileId, activeTimer.revision);
+      setActiveTimer(null);
+      setDiscardDialogOpen(false);
+      setTimerMsg("Discarded timer (zero local worklogs and zero Jira writes).");
+    } catch (error: unknown) {
+      setTimerErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onRequestQuit = async () => {
+    setQuitErr("");
+    try {
+      const res = await requestAppQuit();
+      if (res.outcome === "prompt_required") {
+        setActiveTimer(res.activeTimer);
+        setQuitDuration(res.activeTimer?.suggestedDurationInput ?? "15m");
+        setQuitDialogOpen(true);
+      }
+    } catch (error: unknown) {
+      setQuitErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onConfirmQuitSave = async () => {
+    if (!activeTimer) return;
+    setQuitErr("");
+    try {
+      await confirmAppQuitAction({
+        action: "save_local_and_quit",
+        savePayload: {
+          profileId: profile.profileId,
+          expectedRevision: activeTimer.revision,
+          projectId: activeTimer.projectId,
+          taskId: activeTimer.taskId,
+          connectionId: activeTimer.connectionId,
+          targetIssueKey: activeTimer.targetIssueKey,
+          durationInput: quitDuration,
+          startLocalIso,
+          ianaZone,
+          description: activeTimer.description || "Saved on quit",
+        },
+      });
+    } catch (error: unknown) {
+      // Failed local save prevents exit and preserves the session (JWD-074)
+      setQuitErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onConfirmQuitPause = async () => {
+    setQuitErr("");
+    try {
+      await confirmAppQuitAction({
+        action: "pause_and_quit",
+        profileId: profile.profileId,
+      });
+    } catch (error: unknown) {
+      setQuitErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   const projectNameById = new Map(projects.map((p) => [p.projectId, p.name]));
 
   return (
@@ -373,6 +586,66 @@ export function PersonalWorkspace() {
         <div className="plain-panel">
           <strong id="active-profile-name">{profile.displayName}</strong>
           <p id="active-profile-id" className="detail mono">{profile.profileId}</p>
+          <button id="app-explicit-quit-btn" type="button" onClick={onRequestQuit}>
+            Quit Worklog Studio
+          </button>
+        </div>
+      </section>
+
+      <section className="settings-row" aria-labelledby="timer-heading">
+        <div>
+          <h2 id="timer-heading">Persistent Timer &amp; Floating Window (JWD-016 / JWD-017 / JWD-018 / JWD-074)</h2>
+          <p>Clock-derived elapsed work time persisted in SQLite. Review saves locally only; closing main hides to tray.</p>
+        </div>
+        <div className="diagnostic-panel">
+          {!activeTimer ? (
+            <form onSubmit={onStartTimer} className="button-row">
+              <input
+                id="timer-desc-input"
+                type="text"
+                value={timerDescInput}
+                onChange={(e) => setTimerDescInput(e.target.value)}
+                placeholder="What are you timing?"
+              />
+              <button id="timer-start-btn" type="submit">Start timer</button>
+            </form>
+          ) : (
+            <div id="active-timer-panel">
+              <p id="timer-state-text" role="status" className="mono">
+                {activeTimer.sessionId} | state={activeTimer.state} | rev={activeTimer.revision} | elapsed={activeTimer.elapsedWorkSecs}s | pauses={activeTimer.pauseCount}
+              </p>
+              <div className="button-row">
+                <button id="timer-pause-btn" type="button" disabled={activeTimer.state !== "running"} onClick={onPauseTimer}>
+                  Pause
+                </button>
+                <button id="timer-resume-btn" type="button" disabled={activeTimer.state !== "paused"} onClick={onResumeTimer}>
+                  Resume
+                </button>
+                <button id="timer-review-btn" type="button" onClick={onOpenReview}>
+                  Stop &amp; Review
+                </button>
+                <button id="timer-discard-btn" type="button" onClick={() => setDiscardDialogOpen(true)}>
+                  Discard
+                </button>
+                <button
+                  id="timer-open-floating-btn"
+                  type="button"
+                  onClick={() => void openFloatingTimerWindow(profile.profileId)}
+                >
+                  Open floating timer
+                </button>
+                <button
+                  id="timer-close-floating-btn"
+                  type="button"
+                  onClick={() => void closeFloatingTimerWindow()}
+                >
+                  Close floating timer
+                </button>
+              </div>
+            </div>
+          )}
+          {timerMsg && <p id="timer-msg" role="status" className="detail">{timerMsg}</p>}
+          {timerErr && <p id="timer-err" role="alert" className="detail">{timerErr}</p>}
         </div>
       </section>
 
@@ -642,6 +915,97 @@ export function PersonalWorkspace() {
           setEntryError("");
         }}
       />
+
+      <OverlayDialog
+        id="timer-review-dialog"
+        title="Review timer & save locally (zero Jira write)"
+        open={activeTimer?.state === "review"}
+        onClose={() => void onCancelReview(false)}
+      >
+        {activeTimer && (
+          <form onSubmit={onCommitTimerDraft}>
+            <p className="detail mono">
+              Session {activeTimer.sessionId} | rev={activeTimer.revision} | derived={activeTimer.elapsedWorkSecs}s
+            </p>
+            <label htmlFor="timer-review-duration">Duration</label>
+            <input
+              id="timer-review-duration"
+              type="text"
+              value={reviewDuration}
+              onChange={(e) => setReviewDuration(e.target.value)}
+            />
+            <label htmlFor="timer-review-desc">Description</label>
+            <input
+              id="timer-review-desc"
+              type="text"
+              value={reviewDesc}
+              onChange={(e) => setReviewDesc(e.target.value)}
+            />
+            <label htmlFor="timer-review-switch-next">Optional: switch &amp; start next task immediately</label>
+            <input
+              id="timer-review-switch-next"
+              type="text"
+              value={reviewSwitchNextDesc}
+              onChange={(e) => setReviewSwitchNextDesc(e.target.value)}
+              placeholder="Leave blank to stay idle after saving"
+            />
+            {timerErr && <p id="timer-review-err" role="alert" className="detail">{timerErr}</p>}
+            <div className="button-row">
+              <button id="timer-review-cancel-btn" type="button" onClick={() => void onCancelReview(false)}>
+                Cancel review (keep paused)
+              </button>
+              <button id="timer-review-save-btn" type="submit">
+                Save locally
+              </button>
+            </div>
+          </form>
+        )}
+      </OverlayDialog>
+
+      <OverlayDialog
+        id="timer-discard-dialog"
+        title="Confirm discard active timer"
+        open={discardDialogOpen && activeTimer !== null}
+        onClose={() => setDiscardDialogOpen(false)}
+      >
+        <p>Discarding removes the active timer session and creates neither a local worklog nor a Jira write.</p>
+        <div className="button-row">
+          <button id="timer-discard-cancel-btn" type="button" onClick={() => setDiscardDialogOpen(false)}>
+            Cancel
+          </button>
+          <button id="timer-discard-confirm-btn" type="button" onClick={onConfirmDiscard}>
+            Confirm discard
+          </button>
+        </div>
+      </OverlayDialog>
+
+      <OverlayDialog
+        id="quit-confirm-dialog"
+        title="Active timer running — Explicit Quit (JWD-074)"
+        open={quitDialogOpen}
+        onClose={() => setQuitDialogOpen(false)}
+      >
+        <p>Choose how to handle your active timer before exiting. Saving commits locally only (zero Jira writes); a failed save prevents exit.</p>
+        <label htmlFor="quit-save-duration">Duration for local save</label>
+        <input
+          id="quit-save-duration"
+          type="text"
+          value={quitDuration}
+          onChange={(e) => setQuitDuration(e.target.value)}
+        />
+        {quitErr && <p id="quit-err" role="alert" className="detail">{quitErr}</p>}
+        <div className="button-row">
+          <button id="quit-save-btn" type="button" onClick={onConfirmQuitSave}>
+            Save locally and quit
+          </button>
+          <button id="quit-pause-btn" type="button" onClick={onConfirmQuitPause}>
+            Pause and quit
+          </button>
+          <button id="quit-cancel-btn" type="button" onClick={() => setQuitDialogOpen(false)}>
+            Cancel
+          </button>
+        </div>
+      </OverlayDialog>
     </>
   );
 }

@@ -106,4 +106,17 @@ describe("secondary-window sequence and capability boundary (JWD-004)", () => {
     expect(cap.permissions).not.toContain("allow-open-diagnostic-child-window");
     expect(cap.permissions).not.toContain("allow-bootstrap-info");
   });
+
+  test("floating-timer capability excludes credentials, Jira writes, discard, and window management (JWD-018)", () => {
+    const capPath = resolve(import.meta.dir, "../../src-tauri/capabilities/floating-timer.json");
+    const cap = JSON.parse(readFileSync(capPath, "utf8")) as { windows: string[]; permissions: string[] };
+    expect(cap.windows).toEqual(["floating-timer"]);
+    expect(cap.permissions).toContain("allow-timer-get-state");
+    expect(cap.permissions).toContain("allow-timer-pause");
+    expect(cap.permissions).toContain("allow-timer-resume");
+    expect(cap.permissions).not.toContain("allow-jira-publish-draft");
+    expect(cap.permissions).not.toContain("allow-jira-connect-account");
+    expect(cap.permissions).not.toContain("allow-timer-discard");
+    expect(cap.permissions).not.toContain("allow-dev-credential-roundtrip-probe");
+  });
 });

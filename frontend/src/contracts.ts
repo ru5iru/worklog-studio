@@ -240,6 +240,51 @@ export interface ReconciliationCheck {
   candidates: RemoteWorklog[];
 }
 
+export interface ActiveTimer {
+  schemaVersion: 1;
+  sessionId: string;
+  profileId: string;
+  revision: number;
+  state: "running" | "paused" | "review";
+  startedAtEpochSecs: number;
+  startedAtUtc: string;
+  elapsedWorkSecs: number;
+  suggestedDurationInput: string;
+  pauseCount: number;
+  projectId: string | null;
+  taskId: string | null;
+  connectionId: string | null;
+  targetIssueKey: string | null;
+  description: string;
+}
+
+export interface SaveTimerDraftResult {
+  schemaVersion: 1;
+  savedWorklog: LocalWorklog;
+  nextTimer: ActiveTimer | null;
+}
+
+export interface QuitCheckResult {
+  schemaVersion: 1;
+  outcome: "prompt_required" | "exiting";
+  activeTimer: ActiveTimer | null;
+}
+
+export function parseActiveTimer(value: unknown): ActiveTimer {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid active timer response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.sessionId !== "string"
+      || typeof item.profileId !== "string" || typeof item.revision !== "number"
+      || (item.state !== "running" && item.state !== "paused" && item.state !== "review")
+      || typeof item.elapsedWorkSecs !== "number"
+      || typeof item.suggestedDurationInput !== "string") {
+    throw new Error("Unsupported active timer contract.");
+  }
+  return item as unknown as ActiveTimer;
+}
+
 export function parseBootstrapInfo(value: unknown): BootstrapInfo {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Invalid native bootstrap response.");

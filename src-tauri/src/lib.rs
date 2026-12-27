@@ -9,8 +9,11 @@ use app_lock::WindowsUserConsentVerifier;
 use credentials::WindowsCredentialStore;
 use jira_service::{JiraServiceState, PublishDraftOutcome};
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use storage::AppStorage;
+use storage::{AppStorage, NextTimerTarget};
+use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use worklog_core::app_lock::{
     AppLockSnapshot, AppLockState, CommandAuthClass, OsVerifierPort, PROFILE_LOCKED_ERROR,
@@ -27,6 +30,11 @@ use worklog_core::publication::{
     compute_approval_hash, PendingOperationSummary, PublicationReceiptRecord, ReconciliationMatch,
 };
 use worklog_core::storage::StorageDiagnosticsSnapshot;
+use worklog_core::timer::{
+    compute_elapsed_work_secs, format_elapsed_for_draft_input, format_safe_tray_status,
+    validate_timer_window, ActiveTimerRecord, TimerState, FLOATING_TIMER_WINDOW,
+    QUIT_REQUESTED_EVENT, TIMER_UPDATED_EVENT,
+};
 use worklog_core::window_sync::{
     validate_sequence_window, DiagnosticSequenceState, SequenceSnapshot, CHILD_DIAGNOSTIC_WINDOW,
     DIAGNOSTIC_SEQUENCE_EVENT,
@@ -321,6 +329,170 @@ impl From<StorageDiagnosticsSnapshot> for StorageDiagnosticsDto {
             has_published_history_table: snap.has_published_history_table,
             recovery_guidance: snap.recovery_guidance,
         }
+    }
+}
+
+/// Controls whether closing the main window hides to tray or exits explicitly (JWD-074).
+struct QuitGuardState {
+    allow_exit: AtomicBool,
+}
+
+impl Default for QuitGuardState {
+    fn default() -> Self {
+        Self {
+            allow_exit: AtomicBool::new(false),
+        }
+    }
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ActiveTimerDto {
+    schema_version: u32,
+    session_id: String,
+    profile_id: String,
+    revision: i64,
+    state: &'static str,
+    started_at_epoch_secs: i64,
+    started_at_utc: String,
+    elapsed_work_secs: u64,
+    suggested_duration_input: String,
+    pause_count: usize,
+    project_id: Option<String>,
+    task_id: Option<String>,
+    connection_id: Option<String>,
+    target_issue_key: Option<String>,
+    description: String,
+}
+
+impl ActiveTimerDto {
+    fn from_record(r: ActiveTimerRecord) -> Self {
+        let now_secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let elapsed = compute_elapsed_work_secs(&r, now_secs);
+        Self {
+            schema_version: 1,
+            session_id: r.session_id,
+            profile_id: r.profile_id,
+            revision: r.revision,
+            state: r.state.as_str(),
+            started_at_epoch_secs: r.started_at_epoch_secs,
+            started_at_utc: r.started_at_utc,
+            elapsed_work_secs: elapsed,
+            suggested_duration_input: format_elapsed_for_draft_input(elapsed),
+            pause_count: r.pauses.len(),
+            project_id: r.project_id,
+            task_id: r.task_id,
+            connection_id: r.connection_id,
+            target_issue_key: r.target_issue_key,
+            description: r.description,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ProfileScopedTimerRequest {
+    profile_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct StartTimerRequest {
+    profile_id: String,
+    #[serde(default)]
+    project_id: Option<String>,
+    #[serde(default)]
+    task_id: Option<String>,
+    #[serde(default)]
+    connection_id: Option<String>,
+    #[serde(default)]
+    target_issue_key: Option<String>,
+    #[serde(default)]
+    description: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CancelTimerReviewRequest {
+    profile_id: String,
+    resume_running: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NextTimerTargetRequest {
+    #[serde(default)]
+    project_id: Option<String>,
+    #[serde(default)]
+    task_id: Option<String>,
+    #[serde(default)]
+    connection_id: Option<String>,
+    #[serde(default)]
+    target_issue_key: Option<String>,
+    #[serde(default)]
+    description: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SaveTimerDraftRequest {
+    profile_id: String,
+    expected_revision: i64,
+    project_id: Option<String>,
+    task_id: Option<String>,
+    #[serde(default)]
+    connection_id: Option<String>,
+    #[serde(default)]
+    target_issue_key: Option<String>,
+    duration_input: String,
+    start_local_iso: String,
+    iana_zone: String,
+    description: String,
+    #[serde(default)]
+    switch_next: Option<NextTimerTargetRequest>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct SaveTimerDraftResultDto {
+    schema_version: u32,
+    saved_worklog: LocalWorklogDto,
+    next_timer: Option<ActiveTimerDto>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct DiscardTimerRequest {
+    profile_id: String,
+    expected_revision: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ConfirmQuitActionRequest {
+    action: String,
+    #[serde(default)]
+    save_payload: Option<SaveTimerDraftRequest>,
+    #[serde(default)]
+    profile_id: Option<String>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct QuitCheckDto {
+    schema_version: u32,
+    outcome: &'static str,
+    active_timer: Option<ActiveTimerDto>,
+}
+
+fn emit_timer_update(app: &tauri::AppHandle, timer: Option<&ActiveTimerDto>, locked: bool) {
+    let _ = app.emit(TIMER_UPDATED_EVENT, timer.cloned());
+    if let Some(tray) = app.tray_by_id("worklog-tray") {
+        let state_enum = timer.and_then(|t| TimerState::parse(t.state).ok());
+        let _ = tray.set_tooltip(Some(format_safe_tray_status(state_enum, locked)));
     }
 }
 
@@ -1806,6 +1978,329 @@ fn jira_reconcile_mark_not_applied(
     })
 }
 
+/// Reads the persisted active timer state (main and restricted floating-timer windows; JWD-016, JWD-018).
+#[tauri::command]
+fn timer_get_state(
+    window: tauri::Window,
+    payload: ProfileScopedTimerRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<Option<ActiveTimerDto>, String> {
+    validate_timer_window(window.label()).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        storage
+            .get_active_timer(&payload.profile_id)
+            .map(|opt| opt.map(ActiveTimerDto::from_record))
+    })
+}
+
+/// Starts a single persisted timer for the active profile (main window only; JWD-016, JWD-017).
+#[tauri::command]
+fn timer_start(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: StartTimerRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<ActiveTimerDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let dto = with_ready_storage(&state, |storage| {
+        storage
+            .start_timer(
+                &payload.profile_id,
+                payload.project_id.as_deref(),
+                payload.task_id.as_deref(),
+                payload.connection_id.as_deref(),
+                payload.target_issue_key.as_deref(),
+                &payload.description,
+            )
+            .map(ActiveTimerDto::from_record)
+    })?;
+    emit_timer_update(&app, Some(&dto), false);
+    Ok(dto)
+}
+
+/// Idempotently pauses the active timer from either main or floating-timer window (JWD-016, JWD-018).
+#[tauri::command]
+fn timer_pause(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: ProfileScopedTimerRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<ActiveTimerDto, String> {
+    validate_timer_window(window.label()).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let dto = with_ready_storage(&state, |storage| {
+        storage
+            .pause_timer(&payload.profile_id)
+            .map(ActiveTimerDto::from_record)
+    })?;
+    emit_timer_update(&app, Some(&dto), false);
+    Ok(dto)
+}
+
+/// Idempotently resumes the active timer from either main or floating-timer window (JWD-016, JWD-018).
+#[tauri::command]
+fn timer_resume(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: ProfileScopedTimerRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<ActiveTimerDto, String> {
+    validate_timer_window(window.label()).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let dto = with_ready_storage(&state, |storage| {
+        storage
+            .resume_timer(&payload.profile_id)
+            .map(ActiveTimerDto::from_record)
+    })?;
+    emit_timer_update(&app, Some(&dto), false);
+    Ok(dto)
+}
+
+/// Opens timer review without finalizing or deleting the active timer (main window only; JWD-017).
+#[tauri::command]
+fn timer_open_review(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: ProfileScopedTimerRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<ActiveTimerDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let dto = with_ready_storage(&state, |storage| {
+        storage
+            .open_timer_review(&payload.profile_id)
+            .map(ActiveTimerDto::from_record)
+    })?;
+    emit_timer_update(&app, Some(&dto), false);
+    Ok(dto)
+}
+
+/// Cancels timer review, preserving the exact active session (main window only; JWD-017).
+#[tauri::command]
+fn timer_cancel_review(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: CancelTimerReviewRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<ActiveTimerDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let dto = with_ready_storage(&state, |storage| {
+        storage
+            .cancel_timer_review(&payload.profile_id, payload.resume_running)
+            .map(ActiveTimerDto::from_record)
+    })?;
+    emit_timer_update(&app, Some(&dto), false);
+    Ok(dto)
+}
+
+/// Atomically saves reviewed timer as a local draft, resolves timer, and optionally starts next task (zero Jira writes; JWD-017).
+#[tauri::command]
+fn timer_save_local_and_resolve(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: SaveTimerDraftRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<SaveTimerDraftResultDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let switch_next = payload.switch_next.map(|n| NextTimerTarget {
+        project_id: n.project_id,
+        task_id: n.task_id,
+        connection_id: n.connection_id,
+        target_issue_key: n.target_issue_key,
+        description: n.description,
+    });
+    let (wl, next_opt) = with_ready_storage(&state, |storage| {
+        storage.commit_timer_to_local_draft(
+            &payload.profile_id,
+            payload.expected_revision,
+            payload.project_id.as_deref(),
+            payload.task_id.as_deref(),
+            payload.connection_id.as_deref(),
+            payload.target_issue_key.as_deref(),
+            &payload.duration_input,
+            &payload.start_local_iso,
+            &payload.iana_zone,
+            &payload.description,
+            switch_next,
+        )
+    })?;
+    let next_dto = next_opt.map(ActiveTimerDto::from_record);
+    emit_timer_update(&app, next_dto.as_ref(), false);
+    Ok(SaveTimerDraftResultDto {
+        schema_version: 1,
+        saved_worklog: LocalWorklogDto::from(wl),
+        next_timer: next_dto,
+    })
+}
+
+/// Discards the active timer with optimistic revision checking; zero local worklogs and zero Jira writes (JWD-017).
+#[tauri::command]
+fn timer_discard(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: DiscardTimerRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<bool, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        storage.discard_timer(&payload.profile_id, payload.expected_revision)
+    })?;
+    emit_timer_update(&app, None, false);
+    Ok(true)
+}
+
+/// Opens or focuses the restricted floating timer window (main window only; JWD-018).
+#[tauri::command]
+async fn open_floating_timer_window(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: ProfileScopedTimerRequest,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<bool, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    if let Some(existing) = app.get_webview_window(FLOATING_TIMER_WINDOW) {
+        let _ = existing.unminimize();
+        let _ = existing.set_focus();
+        return Ok(true);
+    }
+    let url = format!(
+        "index.html?view=floating-timer&profileId={}",
+        payload.profile_id
+    );
+    WebviewWindowBuilder::new(&app, FLOATING_TIMER_WINDOW, WebviewUrl::App(url.into()))
+        .title("Worklog Studio - Floating Timer")
+        .inner_size(360.0, 220.0)
+        .min_inner_size(300.0, 180.0)
+        .always_on_top(true)
+        .build()
+        .map_err(|err| format!("Failed to open floating timer window: {err}"))?;
+    Ok(true)
+}
+
+/// Closes the restricted floating timer window if open (main window only; JWD-018).
+#[tauri::command]
+async fn close_floating_timer_window(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+) -> Result<bool, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    if let Some(existing) = app.get_webview_window(FLOATING_TIMER_WINDOW) {
+        existing
+            .close()
+            .map_err(|err| format!("Failed to close floating timer window: {err}"))?;
+        Ok(true)
+    } else {
+        Ok(false)
+    }
+}
+
+/// Checks whether explicit Quit requires an active-timer decision or can exit immediately (JWD-074).
+#[tauri::command]
+fn app_request_quit(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    quit_guard: tauri::State<'_, QuitGuardState>,
+) -> Result<QuitCheckDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    let active_timer = with_ready_storage(&state, |storage| {
+        if let Some(prof) = storage.get_active_profile()? {
+            storage
+                .get_active_timer(&prof.profile_id)
+                .map(|o| o.map(ActiveTimerDto::from_record))
+        } else {
+            Ok(None)
+        }
+    })?;
+    if active_timer.is_some() {
+        Ok(QuitCheckDto {
+            schema_version: 1,
+            outcome: "prompt_required",
+            active_timer,
+        })
+    } else {
+        quit_guard.allow_exit.store(true, Ordering::SeqCst);
+        app.exit(0);
+        Ok(QuitCheckDto {
+            schema_version: 1,
+            outcome: "exiting",
+            active_timer: None,
+        })
+    }
+}
+
+/// Executes explicit Quit action (`pause_and_quit` or `save_local_and_quit`); failed save blocks exit (JWD-074).
+#[tauri::command]
+fn app_confirm_quit_action(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: ConfirmQuitActionRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+    quit_guard: tauri::State<'_, QuitGuardState>,
+) -> Result<bool, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    match payload.action.as_str() {
+        "pause_and_quit" => {
+            if let Some(pid) = payload.profile_id.as_deref() {
+                let _ = with_ready_storage(&state, |storage| storage.pause_timer(pid));
+            }
+            quit_guard.allow_exit.store(true, Ordering::SeqCst);
+            app.exit(0);
+            Ok(true)
+        }
+        "save_local_and_quit" => {
+            ensure_business_unlocked(&lock_state, &inst_state)?;
+            let save = payload
+                .save_payload
+                .ok_or_else(|| "Save payload is required for save_local_and_quit.".to_owned())?;
+            with_ready_storage(&state, |storage| {
+                storage.commit_timer_to_local_draft(
+                    &save.profile_id,
+                    save.expected_revision,
+                    save.project_id.as_deref(),
+                    save.task_id.as_deref(),
+                    save.connection_id.as_deref(),
+                    save.target_issue_key.as_deref(),
+                    &save.duration_input,
+                    &save.start_local_iso,
+                    &save.iana_zone,
+                    &save.description,
+                    None,
+                )
+            })?;
+            quit_guard.allow_exit.store(true, Ordering::SeqCst);
+            app.exit(0);
+            Ok(true)
+        }
+        other => Err(format!("Unsupported quit action: {other}")),
+    }
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -1830,6 +2325,7 @@ pub fn run() -> tauri::Result<()> {
         .manage(Mutex::new(DiagnosticSequenceState::default()))
         .manage(Mutex::new(InstanceOwnershipState::new(ownership_scope)))
         .manage(Mutex::new(AppLockState::default()))
+        .manage(QuitGuardState::default())
         .manage(jira_service)
         .setup(move |app| {
             let app_handle = app.handle().clone();
@@ -1874,6 +2370,101 @@ pub fn run() -> tauri::Result<()> {
                 Err(guidance) => ManagedStorage::Failed(guidance),
             };
             app.manage(Mutex::new(managed));
+
+            // JWD-074: Hide main window to tray on CloseRequested unless explicit Quit was confirmed.
+            if let Some(main_win) = app.get_webview_window(ALLOWED_MAIN_WINDOW) {
+                let app_for_close = app.handle().clone();
+                main_win.on_window_event(move |event| {
+                    if let WindowEvent::CloseRequested { api, .. } = event {
+                        let qg = app_for_close.state::<QuitGuardState>();
+                        if !qg.allow_exit.load(Ordering::SeqCst) {
+                            api.prevent_close();
+                            if let Some(w) = app_for_close.get_webview_window(ALLOWED_MAIN_WINDOW) {
+                                let _ = w.hide();
+                            }
+                        }
+                    }
+                });
+            }
+
+            // JWD-074: Safe Windows system tray icon (zero work content in tooltip or menu).
+            let show_item =
+                MenuItemBuilder::with_id("tray_show", "Show Worklog Studio").build(app)?;
+            let toggle_item =
+                MenuItemBuilder::with_id("tray_toggle_timer", "Pause / Resume Timer").build(app)?;
+            let quit_item =
+                MenuItemBuilder::with_id("tray_quit", "Quit Worklog Studio").build(app)?;
+            let tray_menu = MenuBuilder::new(app)
+                .items(&[&show_item, &toggle_item, &quit_item])
+                .build()?;
+            let mut tray_builder = TrayIconBuilder::with_id("worklog-tray")
+                .menu(&tray_menu)
+                .tooltip(format_safe_tray_status(None, false))
+                .on_menu_event(|app_handle, event| match event.id().as_ref() {
+                    "tray_show" => {
+                        if let Some(w) = app_handle.get_webview_window(ALLOWED_MAIN_WINDOW) {
+                            let _ = w.show();
+                            let _ = w.unminimize();
+                            let _ = w.set_focus();
+                        }
+                    }
+                    "tray_toggle_timer" => {
+                        let lock_ref = app_handle.state::<Mutex<AppLockState>>();
+                        let inst_ref = app_handle.state::<Mutex<InstanceOwnershipState>>();
+                        if ensure_business_unlocked(&lock_ref, &inst_ref).is_err() {
+                            return;
+                        }
+                        let st_ref = app_handle.state::<Mutex<ManagedStorage>>();
+                        let updated_opt = with_ready_storage(&st_ref, |storage| {
+                            if let Some(prof) = storage.get_active_profile()? {
+                                if let Some(cur) = storage.get_active_timer(&prof.profile_id)? {
+                                    let next = match cur.state {
+                                        TimerState::Running => {
+                                            storage.pause_timer(&prof.profile_id)?
+                                        }
+                                        TimerState::Paused => {
+                                            storage.resume_timer(&prof.profile_id)?
+                                        }
+                                        TimerState::Review => cur,
+                                    };
+                                    return Ok(Some(ActiveTimerDto::from_record(next)));
+                                }
+                            }
+                            Ok(None)
+                        });
+                        if let Ok(Some(dto)) = updated_opt {
+                            emit_timer_update(app_handle, Some(&dto), false);
+                        }
+                    }
+                    "tray_quit" => {
+                        let st_ref = app_handle.state::<Mutex<ManagedStorage>>();
+                        let has_timer = with_ready_storage(&st_ref, |storage| {
+                            if let Some(prof) = storage.get_active_profile()? {
+                                Ok(storage.get_active_timer(&prof.profile_id)?.is_some())
+                            } else {
+                                Ok(false)
+                            }
+                        })
+                        .unwrap_or(false);
+                        if has_timer {
+                            if let Some(w) = app_handle.get_webview_window(ALLOWED_MAIN_WINDOW) {
+                                let _ = w.show();
+                                let _ = w.unminimize();
+                                let _ = w.set_focus();
+                            }
+                            let _ = app_handle.emit(QUIT_REQUESTED_EVENT, true);
+                        } else {
+                            let qg = app_handle.state::<QuitGuardState>();
+                            qg.allow_exit.store(true, Ordering::SeqCst);
+                            app_handle.exit(0);
+                        }
+                    }
+                    _ => {}
+                });
+            if let Some(icon) = app.default_window_icon().cloned() {
+                tray_builder = tray_builder.icon(icon);
+            }
+            let _ = tray_builder.build(app)?;
 
             Ok(())
         })
@@ -1922,7 +2513,19 @@ pub fn run() -> tauri::Result<()> {
             jira_list_receipts_and_pending,
             jira_reconcile_check_candidates,
             jira_reconcile_link_confirmed,
-            jira_reconcile_mark_not_applied
+            jira_reconcile_mark_not_applied,
+            timer_get_state,
+            timer_start,
+            timer_pause,
+            timer_resume,
+            timer_open_review,
+            timer_cancel_review,
+            timer_save_local_and_resolve,
+            timer_discard,
+            open_floating_timer_window,
+            close_floating_timer_window,
+            app_request_quit,
+            app_confirm_quit_action
         ])
         .run(tauri::generate_context!())
 }

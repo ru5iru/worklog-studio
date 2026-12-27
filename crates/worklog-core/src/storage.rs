@@ -4,7 +4,7 @@
 //! Zero published-history tables; remote worklog history stays in session RAM only.
 
 /// Current canonical SQLite schema version.
-pub const CURRENT_SCHEMA_VERSION: i64 = 2;
+pub const CURRENT_SCHEMA_VERSION: i64 = 3;
 
 /// Forbidden table names that must never exist in SQLite (published history stays in RAM).
 pub const FORBIDDEN_HISTORY_TABLES: &[&str] = &[
@@ -206,6 +206,15 @@ pub const SCHEMA_V2_SQL: &str = r#"
 ALTER TABLE local_worklogs ADD COLUMN target_issue_key TEXT;
 "#;
 
+/// Schema v3 migration: adds optional target & draft metadata columns to `active_timer` (JWD-016).
+pub const SCHEMA_V3_SQL: &str = r#"
+ALTER TABLE active_timer ADD COLUMN project_id TEXT REFERENCES local_projects(project_id) ON DELETE SET NULL;
+ALTER TABLE active_timer ADD COLUMN task_id TEXT REFERENCES local_tasks(task_id) ON DELETE SET NULL;
+ALTER TABLE active_timer ADD COLUMN connection_id TEXT REFERENCES connections(connection_id) ON DELETE SET NULL;
+ALTER TABLE active_timer ADD COLUMN target_issue_key TEXT;
+ALTER TABLE active_timer ADD COLUMN description TEXT NOT NULL DEFAULT '';
+"#;
+
 /// Ordered canonical migrations shipped with the application.
 pub const CANONICAL_MIGRATIONS: &[MigrationDef] = &[
     MigrationDef {
@@ -217,6 +226,11 @@ pub const CANONICAL_MIGRATIONS: &[MigrationDef] = &[
         version: 2,
         checksum: "v2-jwd064-draft-target-issue-key",
         sql: SCHEMA_V2_SQL,
+    },
+    MigrationDef {
+        version: 3,
+        checksum: "v3-jwd016-timer-target-metadata",
+        sql: SCHEMA_V3_SQL,
     },
 ];
 
@@ -252,7 +266,7 @@ mod tests {
 
     #[test]
     fn canonical_migrations_match_current_schema_version() {
-        assert_eq!(CANONICAL_MIGRATIONS.len(), 2);
+        assert_eq!(CANONICAL_MIGRATIONS.len(), 3);
         assert_eq!(
             CANONICAL_MIGRATIONS.last().map(|m| m.version),
             Some(CURRENT_SCHEMA_VERSION)

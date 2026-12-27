@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "floating-timer-window",
+  "description": "The floating timer child window may observe and pause/resume the shared Rust timer session only. Credentials, Jira mutations, worklog saves, timer discard, and window-management commands are explicitly excluded.",
+  "windows": [
+    "floating-timer"
+  ],
+  "permissions": [
+    "core:event:default",
+    "allow-timer-get-state",
+    "allow-timer-pause",
+    "allow-timer-resume"
+  ]
+}

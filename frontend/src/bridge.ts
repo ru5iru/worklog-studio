@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
+  parseActiveTimer,
   parseAppLockStatus,
   parseAssignedIssuesList,
   parseBootstrapInfo,
@@ -22,6 +23,7 @@ import {
   parseSequenceSnapshot,
   parseStorageDiagnostics,
   parseWorkspaceProfile,
+  type ActiveTimer,
   type AppLockStatus,
   type AssignedIssuesList,
   type BootstrapInfo,
@@ -38,8 +40,10 @@ import {
   type LocalWorklog,
   type PublicationReceipt,
   type PublishDraftResult,
+  type QuitCheckResult,
   type ReceiptsAndPending,
   type ReconciliationCheck,
+  type SaveTimerDraftResult,
   type SequenceSnapshot,
   type StorageDiagnostics,
   type TestJiraConnectionResult,
@@ -48,6 +52,8 @@ import {
 
 export const DIAGNOSTIC_SEQUENCE_EVENT = "diagnostic://sequence-updated";
 export const INSTANCE_FOCUS_EVENT = "worklog-instance-focused";
+export const TIMER_UPDATED_EVENT = "worklog://timer-updated";
+export const QUIT_REQUESTED_EVENT = "worklog://quit-requested";
 
 export function hasNativeRuntime(): boolean {
   return isTauri();
@@ -549,4 +555,134 @@ export async function reconcileMarkNotApplied(
       payload: { profileId, operationId },
     }),
   );
+}
+
+export async function getActiveTimer(profileId: string): Promise<ActiveTimer | null> {
+  if (!hasNativeRuntime()) return null;
+  const raw = await invoke<unknown>("timer_get_state", { payload: { profileId } });
+  return raw === null ? null : parseActiveTimer(raw);
+}
+
+export async function startTimerSession(input: {
+  profileId: string;
+  projectId?: string | null;
+  taskId?: string | null;
+  connectionId?: string | null;
+  targetIssueKey?: string | null;
+  description?: string;
+}): Promise<ActiveTimer> {
+  return parseActiveTimer(await invoke<unknown>("timer_start", { payload: input }));
+}
+
+export async function pauseTimerSession(profileId: string): Promise<ActiveTimer> {
+  return parseActiveTimer(await invoke<unknown>("timer_pause", { payload: { profileId } }));
+}
+
+export async function resumeTimerSession(profileId: string): Promise<ActiveTimer> {
+  return parseActiveTimer(await invoke<unknown>("timer_resume", { payload: { profileId } }));
+}
+
+export async function openTimerReview(profileId: string): Promise<ActiveTimer> {
+  return parseActiveTimer(await invoke<unknown>("timer_open_review", { payload: { profileId } }));
+}
+
+export async function cancelTimerReview(
+  profileId: string,
+  resumeRunning: boolean,
+): Promise<ActiveTimer> {
+  return parseActiveTimer(
+    await invoke<unknown>("timer_cancel_review", { payload: { profileId, resumeRunning } }),
+  );
+}
+
+export async function saveTimerLocalAndResolve(input: {
+  profileId: string;
+  expectedRevision: number;
+  projectId: string | null;
+  taskId: string | null;
+  connectionId?: string | null;
+  targetIssueKey?: string | null;
+  durationInput: string;
+  startLocalIso: string;
+  ianaZone: string;
+  description: string;
+  switchNext?: {
+    projectId?: string | null;
+    taskId?: string | null;
+    connectionId?: string | null;
+    targetIssueKey?: string | null;
+    description?: string;
+  } | null;
+}): Promise<SaveTimerDraftResult> {
+  const raw = await invoke<Record<string, unknown>>("timer_save_local_and_resolve", {
+    payload: input,
+  });
+  return {
+    schemaVersion: 1,
+    savedWorklog: parseLocalWorklog(raw.savedWorklog),
+    nextTimer: raw.nextTimer ? parseActiveTimer(raw.nextTimer) : null,
+  };
+}
+
+export async function discardTimerSession(
+  profileId: string,
+  expectedRevision: number,
+): Promise<boolean> {
+  return Boolean(
+    await invoke<unknown>("timer_discard", { payload: { profileId, expectedRevision } }),
+  );
+}
+
+export async function openFloatingTimerWindow(profileId: string): Promise<boolean> {
+  return Boolean(
+    await invoke<unknown>("open_floating_timer_window", { payload: { profileId } }),
+  );
+}
+
+export async function closeFloatingTimerWindow(): Promise<boolean> {
+  return Boolean(await invoke<unknown>("close_floating_timer_window"));
+}
+
+export async function requestAppQuit(): Promise<QuitCheckResult> {
+  const raw = await invoke<Record<string, unknown>>("app_request_quit");
+  return {
+    schemaVersion: 1,
+    outcome: raw.outcome === "prompt_required" ? "prompt_required" : "exiting",
+    activeTimer: raw.activeTimer ? parseActiveTimer(raw.activeTimer) : null,
+  };
+}
+
+export async function confirmAppQuitAction(input: {
+  action: "pause_and_quit" | "save_local_and_quit";
+  profileId?: string | null;
+  savePayload?: {
+    profileId: string;
+    expectedRevision: number;
+    projectId: string | null;
+    taskId: string | null;
+    connectionId?: string | null;
+    targetIssueKey?: string | null;
+    durationInput: string;
+    startLocalIso: string;
+    ianaZone: string;
+    description: string;
+  } | null;
+}): Promise<boolean> {
+  return Boolean(await invoke<unknown>("app_confirm_quit_action", { payload: input }));
+}
+
+export async function subscribeTimerUpdates(
+  onUpdate: (timer: ActiveTimer | null) => void,
+): Promise<UnlistenFn> {
+  if (!hasNativeRuntime()) return () => {};
+  return listen<unknown>(TIMER_UPDATED_EVENT, (event) => {
+    onUpdate(event.payload === null ? null : parseActiveTimer(event.payload));
+  });
+}
+
+export async function subscribeQuitRequested(onQuit: () => void): Promise<UnlistenFn> {
+  if (!hasNativeRuntime()) return () => {};
+  return listen<unknown>(QUIT_REQUESTED_EVENT, () => {
+    onQuit();
+  });
 }
