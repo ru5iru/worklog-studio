@@ -2,7 +2,7 @@
 
 Repository visibility changed to public on 2026-12-27 following the owner's direct request and was verified through GitHub's API. Final preflight found the same 46 branch refs and 164 workflow attempts; all 18 retained artifacts were already inspected, with reported/returned totals both 18. No branch-protection setting, source ref, workflow or artifact was changed by that operation.
 
-Public integration remains pending. [ADR-0013](adr/0013-public-repository-transition.md), [.github/integration-policy.json](../.github/integration-policy.json), and the historical [privacy review](evidence/PUBLIC_VISIBILITY_REVIEW.md) describe the controls and review. The private approval is now suspended as out of scope; its original dates are preserved. The transition requirements below describe the preparation and remaining integration work, not a second permission request for the completed visibility change.
+Public protected integration was activated on 2026-12-27 per explicit owner authorization: GitHub `main` branch protection is live and read back (`strict=true`, four `github-actions` app `15368` contexts, `enforce_admins=true`, `required_approving_review_count=0`, `allow_force_pushes=false`, `allow_deletions=false`, `required_conversation_resolution=true`), `tools/check_integration.py` enforces live public visibility and branch protection, and `tools/package_native.py` / `tools/fetch_native.py` align artifact metadata to `public-native-development`. [ADR-0013](adr/0013-public-repository-transition.md), [.github/integration-policy.json](../.github/integration-policy.json), and the historical [privacy review](evidence/PUBLIC_VISIBILITY_REVIEW.md) describe the controls and review.
 
 ## Exposure and approval
 

@@ -1,4 +1,4 @@
-"""Verify/download a private exact-commit CI development build; never execute it."""
+"""Verify/download a public exact-commit CI development build; never execute it."""
 import argparse
 import hashlib
 import io
@@ -57,7 +57,7 @@ def verified_payloads(raw, digest, candidate, run_id, expected_inputs):
     evidence = json.loads(payloads['native-evidence.json'])
     executable = evidence.get('executable') or {}
     data = payloads['worklog-studio.exe']
-    if (evidence.get('schemaVersion') != 1 or evidence.get('purpose') != 'private-native-development' or
+    if (evidence.get('schemaVersion') != 1 or evidence.get('purpose') != 'public-native-development' or
         evidence.get('sourceCommit') != candidate or evidence.get('workflowRunId') != str(run_id) or
         evidence.get('target') != 'x86_64-pc-windows-msvc' or executable.get('file') != 'worklog-studio.exe' or
         executable.get('bytes') != len(data) or executable.get('sha256') != hashlib.sha256(data).hexdigest() or
@@ -139,7 +139,7 @@ def main():
     try:
         folder, evidence = fetch(args.candidate, int(args.run_id))
         print(json.dumps(evidence, indent=2))
-        print('PASS: exact private candidate artifact verified at ' + str(folder) + '; not executed.')
+        print('PASS: exact public candidate artifact verified at ' + str(folder) + '; not executed.')
         return 0
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, zipfile.BadZipFile, subprocess.SubprocessError):
         print('ERROR: native artifact evidence/download invalid or unavailable; no execution performed.')

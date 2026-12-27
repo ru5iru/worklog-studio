@@ -15,6 +15,13 @@ REPOSITORY = 'ru5iru/worklog-studio'
 WORKFLOW = '.github/workflows/baseline-quality.yml'
 NATIVE_WORKFLOW = '.github/workflows/native-readiness.yml'
 REQUIRED_WORKFLOWS = (WORKFLOW, NATIVE_WORKFLOW)
+REQUIRED_CHECK_CONTEXTS = (
+    'docs-and-frontend',
+    'windows-native-test',
+    'windows-native-clippy',
+    'windows-native-build',
+)
+GITHUB_ACTIONS_APP_ID = 15368
 SHA = re.compile(r'[a-f0-9]{40}')
 TASK_ID = re.compile(r'JWD-\d{3,}')
 MAX_BATCH_TASKS = 10
@@ -111,28 +118,57 @@ def required_ci_errors(evidence, candidate):
 def approval_errors(policy, today=None):
     today = today or date.today()
     try:
-        if policy.get('status') != 'owner-approved' or policy.get('approvedBy') != 'ru5iru':
-            return ['Free integration alternative still needs explicit owner approval.']
+        if policy.get('status') != 'owner-approved-public-protected' or policy.get('approvedBy') != 'ru5iru':
+            return ['Public protected integration policy still needs explicit owner approval.']
         review = date.fromisoformat(policy['reviewOn'])
         expiry = date.fromisoformat(policy['expiresOn'])
         if today >= review or review >= expiry:
-            return ['Integration alternative review is due/expired; obtain a fresh owner decision.']
-        if policy.get('scope') != 'single-owner-private-pre-release':
-            return ['Integration alternative scope is not reviewed.']
+            return ['Integration policy review is due/expired; obtain a fresh owner decision.']
+        if policy.get('scope') != 'single-owner-public-protected-pre-release':
+            return ['Integration policy scope is not reviewed.']
+        transition = policy.get('publicTransition')
+        if not isinstance(transition, dict) or transition.get('status') != 'active':
+            return ['Public transition is not active in integration policy.']
         return []
     except (KeyError, TypeError, ValueError):
-        return ['Integration alternative approval dates are invalid/missing.']
+        return ['Integration policy approval dates are invalid/missing.']
 
 
 def repository_scope_errors(repository):
-    """ADR-0009 approval cannot silently carry across a visibility change."""
+    """Verify live public repository identity and default branch per ADR-0013."""
     if (not isinstance(repository, dict) or
         repository.get('full_name') != REPOSITORY or
-        repository.get('private') is not True or
-        repository.get('visibility') != 'private' or
+        repository.get('private') is not False or
+        repository.get('visibility') != 'public' or
         repository.get('default_branch') != 'main'):
-        return ['Live repository identity/visibility/default branch is outside the approved private scope. '
-                'Complete the public-transition review and protection decision before integration.']
+        return ['Live repository identity/visibility/default branch is outside the approved public scope.']
+    return []
+
+
+def branch_protection_errors(protection):
+    """Verify live server-enforced main branch protection matches ADR-0013."""
+    if not isinstance(protection, dict):
+        return ['Live main branch protection metadata is missing/invalid.']
+    checks_cfg = protection.get('required_status_checks')
+    if not isinstance(checks_cfg, dict) or checks_cfg.get('strict') is not True:
+        return ['Live main protection must require up-to-date branches (strict=true).']
+    raw_checks = checks_cfg.get('checks')
+    if not isinstance(raw_checks, list):
+        return ['Live main protection required status checks are missing.']
+    found = {(c.get('context'), c.get('app_id')) for c in raw_checks if isinstance(c, dict)}
+    for ctx in REQUIRED_CHECK_CONTEXTS:
+        if (ctx, GITHUB_ACTIONS_APP_ID) not in found:
+            return [f'Live main protection missing required GitHub Actions check: {ctx} (app_id={GITHUB_ACTIONS_APP_ID}).']
+    if not isinstance(protection.get('required_pull_request_reviews'), dict):
+        return ['Live main protection must require pull requests.']
+    if (protection.get('enforce_admins') or {}).get('enabled') is not True:
+        return ['Live main protection must enforce rules for administrators.']
+    if (protection.get('allow_force_pushes') or {}).get('enabled') is not False:
+        return ['Live main protection must disallow force pushes.']
+    if (protection.get('allow_deletions') or {}).get('enabled') is not False:
+        return ['Live main protection must disallow branch deletion.']
+    if (protection.get('required_conversation_resolution') or {}).get('enabled') is not True:
+        return ['Live main protection must require conversation resolution.']
     return []
 
 
@@ -167,6 +203,9 @@ def github_errors(candidate, base):
     scope_errors = repository_scope_errors(read(''))
     if scope_errors:
         return scope_errors
+    prot_errors = branch_protection_errors(read('/branches/main/protection'))
+    if prot_errors:
+        return prot_errors
     branch = read('/branches/main')
     if branch.get('commit', {}).get('sha') != base:
         return ['Live remote main changed; fetch, inspect and review the new base.']

@@ -27,7 +27,7 @@ def package(repo, commit, run_id):
     if any(p.name not in FILES or p.is_symlink() or not p.is_file() for p in folder.iterdir()):
         raise ValueError('Unexpected artifact directory contents; refusing upload preparation.')
     evidence = {
-        'schemaVersion': 1, 'purpose': 'private-native-development',
+        'schemaVersion': 1, 'purpose': 'public-native-development',
         'sourceCommit': commit, 'workflowRunId': run_id,
         'target': 'x86_64-pc-windows-msvc',
         'executable': {'file': 'worklog-studio.exe', 'bytes': len(data),
@@ -45,7 +45,7 @@ def main():
         commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True, timeout=20).strip()
         evidence = package(ROOT, commit, os.environ.get('GITHUB_RUN_ID', ''))
         print(json.dumps(evidence, indent=2))
-        print('PASS: bounded private development artifact; no signing or release claim.')
+        print('PASS: bounded public development artifact; no signing or release claim.')
         return 0
     except (ValueError, OSError, subprocess.SubprocessError):
         print('ERROR: native artifact packaging failed; no upload readiness claimed.')
