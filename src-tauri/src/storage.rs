@@ -1331,17 +1331,18 @@ impl AppStorage {
         tx: &rusqlite::Connection,
         profile_id: &str,
     ) -> Result<Option<ActiveTimerRecord>, String> {
-        let row_opt: Option<(
-            String,
-            i64,
-            String,
-            String,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            String,
-        )> = tx
+        struct RawActiveTimerRow {
+            session_id: String,
+            revision: i64,
+            state_str: String,
+            started_at_utc: String,
+            project_id: Option<String>,
+            task_id: Option<String>,
+            connection_id: Option<String>,
+            target_issue_key: Option<String>,
+            description: String,
+        }
+        let row_opt: Option<RawActiveTimerRow> = tx
             .query_row(
                 "SELECT session_id, revision, state, started_at_utc,
                         project_id, task_id, connection_id, target_issue_key, description
@@ -1349,23 +1350,23 @@ impl AppStorage {
                  WHERE profile_id = ?1",
                 params![profile_id],
                 |r| {
-                    Ok((
-                        r.get(0)?,
-                        r.get(1)?,
-                        r.get(2)?,
-                        r.get(3)?,
-                        r.get(4)?,
-                        r.get(5)?,
-                        r.get(6)?,
-                        r.get(7)?,
-                        r.get(8)?,
-                    ))
+                    Ok(RawActiveTimerRow {
+                        session_id: r.get(0)?,
+                        revision: r.get(1)?,
+                        state_str: r.get(2)?,
+                        started_at_utc: r.get(3)?,
+                        project_id: r.get(4)?,
+                        task_id: r.get(5)?,
+                        connection_id: r.get(6)?,
+                        target_issue_key: r.get(7)?,
+                        description: r.get(8)?,
+                    })
                 },
             )
             .optional()
             .map_err(|err| format!("Failed to load active timer: {err}"))?;
 
-        let Some((
+        let Some(RawActiveTimerRow {
             session_id,
             revision,
             state_str,
@@ -1375,7 +1376,7 @@ impl AppStorage {
             connection_id,
             target_issue_key,
             description,
-        )) = row_opt
+        }) = row_opt
         else {
             return Ok(None);
         };
