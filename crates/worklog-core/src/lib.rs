@@ -18,6 +18,7 @@ pub mod publication;
 pub mod reporting;
 pub mod storage;
 pub mod time_input;
+pub mod timer;
 pub mod window_sync;
 pub mod worklog_cache;
 pub mod workspace;

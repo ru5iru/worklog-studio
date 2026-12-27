@@ -1,24 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   closeDiagnosticChildWindow,
+  getActiveTimer,
   hasNativeRuntime,
   hideMainWindowForDiagnostic,
   incrementDiagnosticSequence,
   openDiagnosticChildWindow,
+  pauseTimerSession,
   readBootstrapInfo,
   readDiagnosticSequence,
   readInstanceOwnershipStatus,
   readStorageDiagnostics,
+  resumeTimerSession,
   runCredentialDiagnosticProbe,
   setDiagnosticLockState,
   subscribeDiagnosticSequence,
   subscribeInstanceFocus,
+  subscribeTimerUpdates,
   verifyChildCredentialDenied,
   verifyDeniedIpcBoundaries,
 } from "./bridge";
 import { OverlayDialog } from "./components/OverlayDialog";
 import { PersonalWorkspace } from "./components/PersonalWorkspace";
-import type { InstanceOwnershipStatus, SequenceSnapshot, StorageDiagnostics } from "./contracts";
+import type {
+  ActiveTimer,
+  InstanceOwnershipStatus,
+  SequenceSnapshot,
+  StorageDiagnostics,
+} from "./contracts";
 
 function formatSequence(snap: SequenceSnapshot, events: number): string {
   return `seq=${snap.sequence} (by ${snap.lastUpdatedBy}) | child open=${snap.childIsOpen} (opens=${snap.childOpenCount}, closes=${snap.childCloseCount}) | events=${events}`;
@@ -563,7 +572,107 @@ function MainDiagnosticView() {
   );
 }
 
+function FloatingTimerView() {
+  const native = hasNativeRuntime();
+  const profileId = new URLSearchParams(window.location.search).get("profileId") ?? "";
+  const [timer, setTimer] = useState<ActiveTimer | null>(null);
+  const [statusMsg, setStatusMsg] = useState(native ? "Syncing timer…" : "Browser preview");
+  const [aclMsg, setAclMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!native || !profileId) return;
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void (async () => {
+      try {
+        unlisten = await subscribeTimerUpdates((next) => {
+          if (!active) return;
+          setTimer(next);
+          setStatusMsg(next ? `State: ${next.state} (rev ${next.revision})` : "No active timer");
+        });
+        const initial = await getActiveTimer(profileId);
+        if (active) {
+          setTimer(initial);
+          setStatusMsg(initial ? `State: ${initial.state} (rev ${initial.revision})` : "No active timer");
+        }
+      } catch (err: unknown) {
+        if (active) setStatusMsg(err instanceof Error ? err.message : String(err));
+      }
+    })();
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [native, profileId]);
+
+  const onPause = async () => {
+    if (!profileId) return;
+    setBusy(true);
+    try {
+      const next = await pauseTimerSession(profileId);
+      setTimer(next);
+      setStatusMsg(`State: ${next.state} (rev ${next.revision})`);
+    } catch (err: unknown) {
+      setStatusMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onResume = async () => {
+    if (!profileId) return;
+    setBusy(true);
+    try {
+      const next = await resumeTimerSession(profileId);
+      setTimer(next);
+      setStatusMsg(`State: ${next.state} (rev ${next.revision})`);
+    } catch (err: unknown) {
+      setStatusMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onVerifyDenied = async () => {
+    try {
+      const denied = await verifyChildCredentialDenied();
+      setAclMsg(`Denied: ${denied}`);
+    } catch (err: unknown) {
+      setAclMsg(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return (
+    <>
+      <BrandHeader scopeLabel="Floating Timer (JWD-018)" />
+      <main className="child-main">
+        <p id="floating-timer-status" role="status" className="mono">{statusMsg}</p>
+        {timer && (
+          <p id="floating-timer-detail" className="detail mono">
+            {timer.sessionId} | elapsed={timer.elapsedWorkSecs}s | pauses={timer.pauseCount} | target={timer.targetIssueKey ?? "local"}
+          </p>
+        )}
+        <div className="button-row">
+          <button id="floating-pause-btn" type="button" disabled={busy || !timer || timer.state !== "running"} onClick={onPause}>
+            Pause
+          </button>
+          <button id="floating-resume-btn" type="button" disabled={busy || !timer || timer.state !== "paused"} onClick={onResume}>
+            Resume
+          </button>
+          <button id="floating-acl-btn" type="button" onClick={onVerifyDenied}>
+            Verify child ACL
+          </button>
+        </div>
+        {aclMsg && <p id="floating-acl-msg" className="detail">{aclMsg}</p>}
+      </main>
+    </>
+  );
+}
+
 export function App() {
-  const isChildView = new URLSearchParams(window.location.search).get("view") === "child";
-  return isChildView ? <ChildDiagnosticView /> : <MainDiagnosticView />;
+  const view = new URLSearchParams(window.location.search).get("view");
+  if (view === "child") return <ChildDiagnosticView />;
+  if (view === "floating-timer") return <FloatingTimerView />;
+  return <MainDiagnosticView />;
 }

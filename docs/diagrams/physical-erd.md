@@ -52,6 +52,7 @@ Reconciled `G06`/`G07` against `crates/worklog-core/src/storage.rs` (`SCHEMA_V1_
 - **Deferred to later feature migrations (`v2+`):** `external_work_items`, `assigned_queries`, `notes`, `templates`, `recents`, and `linked_note_files` will be added by their implementing Phase 1/2 tasks (`JWD-060`, `JWD-016`, etc.) rather than shipping unused tables early.
 - **Verified SQLite invariants:** `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, `PRAGMA busy_timeout = 5000`, `UNIQUE(provider_kind, resource_id, verified_user_id)` on `connections`, `UNIQUE(profile_id)` on `active_timer`, partial unique active-claim index `idx_pub_ops_active_claim` on `publication_operations(change_id, bound_revision) WHERE state IN ('prepared', 'sending')`, `CHECK(duration_secs > 0)` on `local_worklogs`, zero FK from `publication_receipts`/`external_associations` to `local_worklogs`, and zero published-history tables.
 
-## JWD-064 Schema Migration (`v2`)
+## JWD-064 Schema Migration (`v2`) & JWD-016 Timer Target Metadata (`v3`)
 
 - **Implemented in `v2` (`v2-jwd064-draft-target-issue-key`):** `ALTER TABLE local_worklogs ADD COLUMN target_issue_key TEXT;` binds a local draft to zero or one validated Jira issue key paired with `connection_id` without introducing any published-history table. Upgraded transactionally from `v1` with a pre-migration `.bak` safety copy.
+- **Implemented in `v3` (`v3-jwd016-timer-target-metadata`):** Adds optional `project_id`, `task_id`, `connection_id`, `target_issue_key`, and `description` columns to `active_timer` so persistent timers recover their exact local or external target and draft notes across restarts.

@@ -50,6 +50,18 @@
     "allow-jira-list-receipts-and-pending",
     "allow-jira-reconcile-check-candidates",
     "allow-jira-reconcile-link-confirmed",
-    "allow-jira-reconcile-mark-not-applied"
+    "allow-jira-reconcile-mark-not-applied",
+    "allow-timer-get-state",
+    "allow-timer-start",
+    "allow-timer-pause",
+    "allow-timer-resume",
+    "allow-timer-open-review",
+    "allow-timer-cancel-review",
+    "allow-timer-save-local-and-resolve",
+    "allow-timer-discard",
+    "allow-open-floating-timer-window",
+    "allow-close-floating-timer-window",
+    "allow-app-request-quit",
+    "allow-app-confirm-quit-action"
   ]
 }

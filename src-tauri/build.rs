@@ -46,6 +46,18 @@ fn main() {
             "jira_reconcile_check_candidates",
             "jira_reconcile_link_confirmed",
             "jira_reconcile_mark_not_applied",
+            "timer_get_state",
+            "timer_start",
+            "timer_pause",
+            "timer_resume",
+            "timer_open_review",
+            "timer_cancel_review",
+            "timer_save_local_and_resolve",
+            "timer_discard",
+            "open_floating_timer_window",
+            "close_floating_timer_window",
+            "app_request_quit",
+            "app_confirm_quit_action",
         ]),
     ))
     .unwrap_or_else(|error| {
