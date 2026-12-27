@@ -476,7 +476,8 @@ impl AppStorage {
         Ok(out)
     }
 
-    /// Creates a provider-independent (or optionally destination-bound) local worklog draft offline (JWD-063, JWD-014).
+    /// Creates a provider-independent local worklog draft offline (test helper; production uses `create_worklog_with_destination`).
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub fn create_worklog(
         &self,
