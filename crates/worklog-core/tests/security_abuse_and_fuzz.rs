@@ -255,3 +255,69 @@ fn abuse_jira_transport_and_external_navigation_reject_hostile_urls_and_keys() {
     assert!(validate_jira_api_path("/rest/api/3/../../etc/passwd").is_err());
     assert!(validate_jira_api_path("https://evil.example/rest/api/3/myself").is_err());
 }
+
+#[test]
+fn abuse_worklog_cache_generation_and_publication_reconciliation() {
+    use worklog_core::provider::RemoteWorklogItem;
+    use worklog_core::publication::{
+        compute_approval_hash, evaluate_reconciliation_candidates, format_operation_marker,
+        ReconciliationMatch,
+    };
+    use worklog_core::worklog_cache::SessionWorklogStore;
+
+    // 1. Stale generation late response cannot repopulate purged connection RAM
+    let mut cache = SessionWorklogStore::default();
+    let item = RemoteWorklogItem {
+        remote_worklog_id: "555".to_owned(),
+        item_key: "SEC-1".to_owned(),
+        author_id: "acct-owner".to_owned(),
+        started_utc: "2026-12-26T09:00:00Z".to_owned(),
+        duration_secs: 900,
+        description: "Sensitive worklog text".to_owned(),
+    };
+    assert!(cache.store_issue_worklogs("conn-1", 1, "SEC-1", vec![item.clone()], true));
+    cache.invalidate_and_purge_connection("conn-1", 2);
+    assert!(!cache.store_issue_worklogs("conn-1", 1, "SEC-1", vec![item.clone()], true));
+    assert!(cache
+        .verified_user_worklogs("conn-1", "acct-owner")
+        .is_empty());
+
+    // 2. Approval hash tampering across revision, issue key, or duration always mismatches
+    let valid = compute_approval_hash(
+        "w1",
+        1,
+        "conn-1",
+        "SEC-1",
+        "2026-12-26T09:00:00Z",
+        900,
+        "ok",
+    );
+    let tampered = compute_approval_hash(
+        "w1",
+        1,
+        "conn-1",
+        "SEC-2",
+        "2026-12-26T09:00:00Z",
+        900,
+        "ok",
+    );
+    assert_ne!(valid, tampered);
+
+    // 3. Reconciliation NEVER auto-links by description/time similarity alone
+    assert_eq!(
+        evaluate_reconciliation_candidates("op-99", None, &[item]),
+        ReconciliationMatch::InsufficientEvidence { candidate_count: 1 }
+    );
+    let marked = RemoteWorklogItem {
+        remote_worklog_id: "556".to_owned(),
+        item_key: "SEC-1".to_owned(),
+        author_id: "acct-owner".to_owned(),
+        started_utc: "2026-12-26T09:00:00Z".to_owned(),
+        duration_secs: 900,
+        description: format!("Verified {}", format_operation_marker("op-99")),
+    };
+    assert!(matches!(
+        evaluate_reconciliation_candidates("op-99", None, &[marked]),
+        ReconciliationMatch::StrongEvidence { ref remote_worklog_id, .. } if remote_worklog_id == "556"
+    ));
+}

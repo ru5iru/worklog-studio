@@ -8,6 +8,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
+use worklog_core::jira_policy::validate_jira_issue_key;
+use worklog_core::publication::{
+    compute_approval_hash, PendingOperationSummary, PublicationReceiptRecord,
+};
 use worklog_core::storage::{
     contains_forbidden_history_table, MigrationDef, StorageDiagnosticsSnapshot,
     CANONICAL_MIGRATIONS, CURRENT_SCHEMA_VERSION,
@@ -439,7 +443,7 @@ impl AppStorage {
         let conn = open_configured_connection(&self.db_path)?;
         let mut stmt = conn
             .prepare(
-                "SELECT local_id, profile_id, project_id, task_id, connection_id,
+                "SELECT local_id, profile_id, project_id, task_id, connection_id, target_issue_key,
                         revision, duration_secs, start_utc, iana_zone, description
                  FROM local_worklogs
                  WHERE profile_id = ?1
@@ -448,18 +452,19 @@ impl AppStorage {
             .map_err(|err| format!("Failed to prepare worklogs query: {err}"))?;
         let rows = stmt
             .query_map(params![profile_id], |row| {
-                let dur_i64: i64 = row.get(6)?;
+                let dur_i64: i64 = row.get(7)?;
                 Ok(LocalWorklogRecord {
                     local_id: row.get(0)?,
                     profile_id: row.get(1)?,
                     project_id: row.get(2)?,
                     task_id: row.get(3)?,
                     connection_id: row.get(4)?,
-                    revision: row.get(5)?,
+                    target_issue_key: row.get(5)?,
+                    revision: row.get(6)?,
                     duration_secs: u32::try_from(dur_i64).unwrap_or(0),
-                    start_utc: row.get(7)?,
-                    iana_zone: row.get(8)?,
-                    description: row.get(9)?,
+                    start_utc: row.get(8)?,
+                    iana_zone: row.get(9)?,
+                    description: row.get(10)?,
                     draft_state: "local_only",
                 })
             })
@@ -471,7 +476,7 @@ impl AppStorage {
         Ok(out)
     }
 
-    /// Creates a provider-independent local worklog draft offline using shared `JWD-012` validation (JWD-063).
+    /// Creates a provider-independent (or optionally destination-bound) local worklog draft offline (JWD-063, JWD-014).
     #[allow(clippy::too_many_arguments)]
     pub fn create_worklog(
         &self,
@@ -483,21 +488,79 @@ impl AppStorage {
         iana_zone: &str,
         description: &str,
     ) -> Result<LocalWorklogRecord, String> {
+        self.create_worklog_with_destination(
+            profile_id,
+            project_id,
+            task_id,
+            None,
+            None,
+            duration_input,
+            start_local_iso,
+            iana_zone,
+            description,
+        )
+    }
+
+    /// Creates a local worklog draft with optional verified external destination (JWD-064, JWD-014).
+    /// Zero provider network mutations occur here.
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_worklog_with_destination(
+        &self,
+        profile_id: &str,
+        project_id: Option<&str>,
+        task_id: Option<&str>,
+        connection_id: Option<&str>,
+        target_issue_key: Option<&str>,
+        duration_input: &str,
+        start_local_iso: &str,
+        iana_zone: &str,
+        description: &str,
+    ) -> Result<LocalWorklogRecord, String> {
         let validated =
             validate_worklog_draft_input(duration_input, start_local_iso, iana_zone, description)?;
+        let bound_dest = match (connection_id, target_issue_key) {
+            (None, None) => None,
+            (Some(cid), Some(raw_key)) => {
+                let key = validate_jira_issue_key(raw_key).map_err(|e| e.to_string())?;
+                Some((cid.trim().to_owned(), key))
+            }
+            _ => {
+                return Err(
+                    "External destination requires both a verified connectionId and issue key."
+                        .to_owned(),
+                );
+            }
+        };
+
         let mut conn = open_configured_connection(&self.db_path)?;
         let tx = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|err| format!("Failed to start worklog transaction: {err}"))?;
 
         Self::validate_worklog_hierarchy(&tx, profile_id, project_id, task_id)?;
+        if let Some((ref cid, _)) = bound_dest {
+            let owns_conn: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM connections WHERE connection_id = ?1 AND profile_id = ?2",
+                    params![cid, profile_id],
+                    |r| r.get(0),
+                )
+                .map_err(|err| format!("Failed to validate connection ownership: {err}"))?;
+            if owns_conn == 0 {
+                return Err(
+                    "FORBIDDEN: target connection does not belong to this local profile."
+                        .to_owned(),
+                );
+            }
+        }
 
         let record = LocalWorklogRecord {
             local_id: next_local_id("wlg"),
             profile_id: profile_id.to_owned(),
             project_id: project_id.map(str::to_owned),
             task_id: task_id.map(str::to_owned),
-            connection_id: None,
+            connection_id: bound_dest.as_ref().map(|(c, _)| c.clone()),
+            target_issue_key: bound_dest.as_ref().map(|(_, k)| k.clone()),
             revision: 1,
             duration_secs: validated.duration_secs,
             start_utc: validated.start_utc,
@@ -508,13 +571,15 @@ impl AppStorage {
 
         tx.execute(
             "INSERT INTO local_worklogs
-             (local_id, profile_id, project_id, task_id, connection_id, revision, duration_secs, start_utc, iana_zone, description)
-             VALUES (?1, ?2, ?3, ?4, NULL, 1, ?5, ?6, ?7, ?8)",
+             (local_id, profile_id, project_id, task_id, connection_id, target_issue_key, revision, duration_secs, start_utc, iana_zone, description)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?8, ?9, ?10)",
             params![
                 record.local_id,
                 record.profile_id,
                 record.project_id,
                 record.task_id,
+                record.connection_id,
+                record.target_issue_key,
                 i64::from(record.duration_secs),
                 record.start_utc,
                 record.iana_zone,
@@ -522,6 +587,16 @@ impl AppStorage {
             ],
         )
         .map_err(|err| format!("Failed to save local worklog draft: {err}"))?;
+
+        if bound_dest.is_some() {
+            let change_id = next_local_id("chg");
+            tx.execute(
+                "INSERT INTO pending_changes (change_id, local_id, entry_revision, change_kind, split_group_id, approval_hash, base_payload_json)
+                 VALUES (?1, ?2, 1, 'create', NULL, NULL, NULL)",
+                params![change_id, record.local_id],
+            )
+            .map_err(|err| format!("Failed to stage pending change: {err}"))?;
+        }
 
         tx.commit()
             .map_err(|err| format!("Failed to commit local worklog draft: {err}"))?;
@@ -583,6 +658,20 @@ impl AppStorage {
             );
         }
 
+        // Invalidate any prior pending approval when draft content changes
+        let _ = tx.execute(
+            "UPDATE pending_changes SET entry_revision = ?1, approval_hash = NULL WHERE local_id = ?2",
+            params![new_revision, local_id],
+        );
+
+        let (conn_id, target_key): (Option<String>, Option<String>) = tx
+            .query_row(
+                "SELECT connection_id, target_issue_key FROM local_worklogs WHERE local_id = ?1",
+                params![local_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(|err| format!("Failed to read updated worklog destination: {err}"))?;
+
         tx.commit()
             .map_err(|err| format!("Failed to commit local worklog update: {err}"))?;
 
@@ -591,7 +680,8 @@ impl AppStorage {
             profile_id: profile_id.to_owned(),
             project_id: project_id.map(str::to_owned),
             task_id: task_id.map(str::to_owned),
-            connection_id: None,
+            connection_id: conn_id,
+            target_issue_key: target_key,
             revision: new_revision,
             duration_secs: validated.duration_secs,
             start_utc: validated.start_utc,
@@ -757,6 +847,472 @@ impl AppStorage {
         tx.commit()
             .map_err(|err| format!("Failed to commit verified connection: {err}"))?;
         Ok((record, updated_existing))
+    }
+
+    /// Binds or unbinds a draft to zero or one verified external destination (JWD-064).
+    /// Rejects cross-account/forged targets and refuses retargeting while an active/unknown operation exists.
+    pub fn bind_draft_destination(
+        &self,
+        profile_id: &str,
+        local_id: &str,
+        expected_revision: i64,
+        connection_id: Option<&str>,
+        target_issue_key: Option<&str>,
+    ) -> Result<LocalWorklogRecord, String> {
+        let bound_dest = match (connection_id, target_issue_key) {
+            (None, None) => None,
+            (Some(cid), Some(raw_key)) => {
+                let key = validate_jira_issue_key(raw_key).map_err(|e| e.to_string())?;
+                Some((cid.trim().to_owned(), key))
+            }
+            _ => {
+                return Err(
+                    "External destination requires both a verified connectionId and issue key."
+                        .to_owned(),
+                );
+            }
+        };
+
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start destination binding transaction: {err}"))?;
+
+        let blocked_ops: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM publication_operations op
+                 INNER JOIN pending_changes pc ON pc.change_id = op.change_id
+                 WHERE pc.local_id = ?1 AND op.state IN ('prepared', 'sending', 'unknown')",
+                params![local_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| format!("Failed to check active publication operations: {err}"))?;
+        if blocked_ops > 0 {
+            return Err(
+                "CONFLICT: cannot change destination while a publication operation is in-flight or Needs checking."
+                    .to_owned(),
+            );
+        }
+
+        if let Some((ref cid, _)) = bound_dest {
+            let owns_conn: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM connections WHERE connection_id = ?1 AND profile_id = ?2",
+                    params![cid, profile_id],
+                    |r| r.get(0),
+                )
+                .map_err(|err| format!("Failed to validate connection ownership: {err}"))?;
+            if owns_conn == 0 {
+                return Err(
+                    "FORBIDDEN: target connection does not belong to this local profile."
+                        .to_owned(),
+                );
+            }
+        }
+
+        let new_rev = expected_revision
+            .checked_add(1)
+            .ok_or_else(|| "Worklog revision overflow.".to_owned())?;
+        let cid_ref = bound_dest.as_ref().map(|(c, _)| c.as_str());
+        let key_ref = bound_dest.as_ref().map(|(_, k)| k.as_str());
+
+        let changed = tx
+            .execute(
+                "UPDATE local_worklogs
+                 SET connection_id = ?1, target_issue_key = ?2, revision = ?3
+                 WHERE local_id = ?4 AND profile_id = ?5 AND revision = ?6",
+                params![
+                    cid_ref,
+                    key_ref,
+                    new_rev,
+                    local_id,
+                    profile_id,
+                    expected_revision
+                ],
+            )
+            .map_err(|err| format!("Failed to bind draft destination: {err}"))?;
+        if changed == 0 {
+            return Err(
+                "STALE_REVISION: draft was modified or not found; reload before binding target."
+                    .to_owned(),
+            );
+        }
+
+        if bound_dest.is_some() {
+            let existing_change: Option<String> = tx
+                .query_row(
+                    "SELECT change_id FROM pending_changes WHERE local_id = ?1",
+                    params![local_id],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(|err| format!("Failed to query pending_changes: {err}"))?;
+            if let Some(cid) = existing_change {
+                tx.execute(
+                    "UPDATE pending_changes SET entry_revision = ?1, approval_hash = NULL WHERE change_id = ?2",
+                    params![new_rev, cid],
+                )
+                .map_err(|err| format!("Failed to update pending_changes: {err}"))?;
+            } else {
+                let change_id = next_local_id("chg");
+                tx.execute(
+                    "INSERT INTO pending_changes (change_id, local_id, entry_revision, change_kind, split_group_id, approval_hash, base_payload_json)
+                     VALUES (?1, ?2, ?3, 'create', NULL, NULL, NULL)",
+                    params![change_id, local_id, new_rev],
+                )
+                .map_err(|err| format!("Failed to insert pending_changes: {err}"))?;
+            }
+        } else {
+            tx.execute(
+                "DELETE FROM pending_changes WHERE local_id = ?1",
+                params![local_id],
+            )
+            .map_err(|err| format!("Failed to clear pending_changes: {err}"))?;
+        }
+
+        let updated = tx
+            .query_row(
+                "SELECT local_id, profile_id, project_id, task_id, connection_id, target_issue_key,
+                        revision, duration_secs, start_utc, iana_zone, description
+                 FROM local_worklogs WHERE local_id = ?1",
+                params![local_id],
+                |row| {
+                    let dur_i64: i64 = row.get(7)?;
+                    Ok(LocalWorklogRecord {
+                        local_id: row.get(0)?,
+                        profile_id: row.get(1)?,
+                        project_id: row.get(2)?,
+                        task_id: row.get(3)?,
+                        connection_id: row.get(4)?,
+                        target_issue_key: row.get(5)?,
+                        revision: row.get(6)?,
+                        duration_secs: u32::try_from(dur_i64).unwrap_or(0),
+                        start_utc: row.get(8)?,
+                        iana_zone: row.get(9)?,
+                        description: row.get(10)?,
+                        draft_state: "local_only",
+                    })
+                },
+            )
+            .map_err(|err| format!("Failed to read bound draft: {err}"))?;
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit destination binding: {err}"))?;
+        Ok(updated)
+    }
+
+    /// Atomically claims an explicitly approved draft revision for a single publication attempt (JWD-013, JWD-065).
+    #[allow(clippy::too_many_arguments)]
+    pub fn claim_publication_operation(
+        &self,
+        profile_id: &str,
+        local_id: &str,
+        expected_revision: i64,
+        expected_connection_id: &str,
+        expected_issue_key: &str,
+        provided_approval_hash: &str,
+    ) -> Result<(String, String, LocalWorklogRecord), String> {
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start publication claim transaction: {err}"))?;
+
+        let draft = tx
+            .query_row(
+                "SELECT local_id, profile_id, project_id, task_id, connection_id, target_issue_key,
+                        revision, duration_secs, start_utc, iana_zone, description
+                 FROM local_worklogs WHERE local_id = ?1 AND profile_id = ?2",
+                params![local_id, profile_id],
+                |row| {
+                    let dur_i64: i64 = row.get(7)?;
+                    Ok(LocalWorklogRecord {
+                        local_id: row.get(0)?,
+                        profile_id: row.get(1)?,
+                        project_id: row.get(2)?,
+                        task_id: row.get(3)?,
+                        connection_id: row.get(4)?,
+                        target_issue_key: row.get(5)?,
+                        revision: row.get(6)?,
+                        duration_secs: u32::try_from(dur_i64).unwrap_or(0),
+                        start_utc: row.get(8)?,
+                        iana_zone: row.get(9)?,
+                        description: row.get(10)?,
+                        draft_state: "local_only",
+                    })
+                },
+            )
+            .optional()
+            .map_err(|err| format!("Failed to load draft for publication: {err}"))?
+            .ok_or_else(|| "Draft not found for this profile.".to_owned())?;
+
+        if draft.revision != expected_revision
+            || draft.connection_id.as_deref() != Some(expected_connection_id)
+            || draft.target_issue_key.as_deref() != Some(expected_issue_key)
+        {
+            return Err(
+                "STALE_REVISION: draft revision or destination changed; review and confirm again."
+                    .to_owned(),
+            );
+        }
+
+        let expected_hash = compute_approval_hash(
+            &draft.local_id,
+            draft.revision,
+            expected_connection_id,
+            expected_issue_key,
+            &draft.start_utc,
+            draft.duration_secs,
+            &draft.description,
+        );
+        if provided_approval_hash.trim() != expected_hash {
+            return Err(
+                "STALE_REVISION: per-entry confirmation does not match exact draft content; confirm again."
+                    .to_owned(),
+            );
+        }
+
+        let change_id: String = tx
+            .query_row(
+                "SELECT change_id FROM pending_changes WHERE local_id = ?1",
+                params![local_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|err| format!("Failed to query pending change: {err}"))?
+            .ok_or_else(|| "Draft is not bound to an external destination.".to_owned())?;
+
+        let unknown_count: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM publication_operations WHERE change_id = ?1 AND state = 'unknown'",
+                params![change_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| format!("Failed to check Needs checking state: {err}"))?;
+        if unknown_count > 0 {
+            return Err(
+                "OUTCOME_UNKNOWN: this draft has an unresolved Needs checking operation; reconcile before retrying."
+                    .to_owned(),
+            );
+        }
+
+        let op_id = next_local_id("op");
+        let attempt_id = next_local_id("att");
+
+        tx.execute(
+            "INSERT INTO publication_operations (operation_id, change_id, attempt_id, bound_revision, state, created_at_utc)
+             VALUES (?1, ?2, ?3, ?4, 'sending', ?5)",
+            params![op_id, change_id, attempt_id, expected_revision, now_utc_iso_secs()],
+        )
+        .map_err(|err| {
+            format!("CONFLICT: another publication attempt is already active for this draft revision ({err}).")
+        })?;
+
+        tx.execute(
+            "UPDATE pending_changes SET approval_hash = ?1 WHERE change_id = ?2",
+            params![expected_hash, change_id],
+        )
+        .map_err(|err| format!("Failed to record consumed approval hash: {err}"))?;
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit atomic publication claim: {err}"))?;
+        Ok((op_id, attempt_id, draft))
+    }
+
+    /// Atomically writes minimal receipt + external_associations and deletes completed `local_worklogs` (FR-037).
+    pub fn commit_confirmed_publication(
+        &self,
+        profile_id: &str,
+        operation_id: &str,
+        remote_worklog_id: &str,
+    ) -> Result<PublicationReceiptRecord, String> {
+        let valid_remote_id = validate_bounded_label(remote_worklog_id, "Remote worklog ID")?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start confirmation cleanup transaction: {err}"))?;
+
+        let (local_id, connection_id, project_id, task_id): (
+            String,
+            String,
+            Option<String>,
+            Option<String>,
+        ) = tx
+            .query_row(
+                "SELECT lw.local_id, lw.connection_id, lw.project_id, lw.task_id
+                 FROM publication_operations op
+                 INNER JOIN pending_changes pc ON pc.change_id = op.change_id
+                 INNER JOIN local_worklogs lw ON lw.local_id = pc.local_id
+                 WHERE op.operation_id = ?1 AND lw.profile_id = ?2",
+                params![operation_id, profile_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .optional()
+            .map_err(|err| format!("Failed to locate operation for cleanup: {err}"))?
+            .ok_or_else(|| "Publication operation not found for this profile.".to_owned())?;
+
+        let confirmed_at = now_utc_iso_secs();
+
+        tx.execute(
+            "INSERT INTO publication_receipts
+             (operation_id, original_local_id, connection_id, remote_worklog_id, outcome, confirmed_at_utc)
+             VALUES (?1, ?2, ?3, ?4, 'confirmed_create', ?5)",
+            params![operation_id, local_id, connection_id, valid_remote_id, confirmed_at],
+        )
+        .map_err(|err| format!("Failed to write minimal publication receipt: {err}"))?;
+
+        tx.execute(
+            "INSERT OR REPLACE INTO external_associations
+             (connection_id, remote_worklog_id, local_project_id, local_task_id)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![connection_id, valid_remote_id, project_id, task_id],
+        )
+        .map_err(|err| format!("Failed to write external association: {err}"))?;
+
+        tx.execute(
+            "DELETE FROM local_worklogs WHERE local_id = ?1 AND profile_id = ?2",
+            params![local_id, profile_id],
+        )
+        .map_err(|err| format!("Failed to remove completed local worklog payload: {err}"))?;
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit receipt and cleanup transaction: {err}"))?;
+
+        Ok(PublicationReceiptRecord {
+            operation_id: operation_id.to_owned(),
+            original_local_id: local_id,
+            connection_id,
+            remote_worklog_id: valid_remote_id,
+            outcome: "confirmed_create".to_owned(),
+            confirmed_at_utc: confirmed_at,
+        })
+    }
+
+    pub fn record_rejected_publication(&self, operation_id: &str) -> Result<(), String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        conn.execute(
+            "UPDATE publication_operations SET state = 'rejected' WHERE operation_id = ?1",
+            params![operation_id],
+        )
+        .map_err(|err| format!("Failed to record rejected publication state: {err}"))?;
+        Ok(())
+    }
+
+    pub fn record_unknown_publication(&self, operation_id: &str) -> Result<(), String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        conn.execute(
+            "UPDATE publication_operations SET state = 'unknown' WHERE operation_id = ?1",
+            params![operation_id],
+        )
+        .map_err(|err| format!("Failed to record Needs checking state: {err}"))?;
+        Ok(())
+    }
+
+    pub fn reconcile_in_flight_on_startup(&self) -> Result<usize, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        conn.execute(
+            "UPDATE publication_operations SET state = 'unknown' WHERE state = 'sending'",
+            [],
+        )
+        .map_err(|err| format!("Failed to reconcile in-flight operations on startup: {err}"))
+    }
+
+    pub fn reconcile_mark_not_applied(
+        &self,
+        profile_id: &str,
+        operation_id: &str,
+    ) -> Result<(), String> {
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start reconciliation transaction: {err}"))?;
+        let changed = tx
+            .execute(
+                "UPDATE publication_operations
+                 SET state = 'rejected'
+                 WHERE operation_id = ?1
+                   AND state = 'unknown'
+                   AND change_id IN (
+                       SELECT pc.change_id FROM pending_changes pc
+                       INNER JOIN local_worklogs lw ON lw.local_id = pc.local_id
+                       WHERE lw.profile_id = ?2
+                   )",
+                params![operation_id, profile_id],
+            )
+            .map_err(|err| format!("Failed to mark operation not applied: {err}"))?;
+        if changed == 0 {
+            return Err("No matching Needs checking operation found for this profile.".to_owned());
+        }
+        tx.commit()
+            .map_err(|err| format!("Failed to commit not-applied reconciliation: {err}"))?;
+        Ok(())
+    }
+
+    pub fn list_receipts(&self, profile_id: &str) -> Result<Vec<PublicationReceiptRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT r.operation_id, r.original_local_id, r.connection_id, r.remote_worklog_id,
+                        r.outcome, r.confirmed_at_utc
+                 FROM publication_receipts r
+                 INNER JOIN connections c ON c.connection_id = r.connection_id
+                 WHERE c.profile_id = ?1
+                 ORDER BY r.confirmed_at_utc DESC",
+            )
+            .map_err(|err| format!("Failed to prepare receipts query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id], |row| {
+                Ok(PublicationReceiptRecord {
+                    operation_id: row.get(0)?,
+                    original_local_id: row.get(1)?,
+                    connection_id: row.get(2)?,
+                    remote_worklog_id: row.get(3)?,
+                    outcome: row.get(4)?,
+                    confirmed_at_utc: row.get(5)?,
+                })
+            })
+            .map_err(|err| format!("Failed to query publication receipts: {err}"))?;
+        let mut out = Vec::new();
+        for item in rows {
+            out.push(item.map_err(|err| format!("Failed to decode receipt: {err}"))?);
+        }
+        Ok(out)
+    }
+
+    pub fn list_pending_operations(
+        &self,
+        profile_id: &str,
+    ) -> Result<Vec<PendingOperationSummary>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT op.operation_id, op.change_id, lw.local_id, lw.connection_id,
+                        COALESCE(lw.target_issue_key, ''), op.bound_revision, op.state, op.created_at_utc
+                 FROM publication_operations op
+                 INNER JOIN pending_changes pc ON pc.change_id = op.change_id
+                 INNER JOIN local_worklogs lw ON lw.local_id = pc.local_id
+                 WHERE lw.profile_id = ?1
+                 ORDER BY op.created_at_utc DESC",
+            )
+            .map_err(|err| format!("Failed to prepare pending operations query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id], |row| {
+                Ok(PendingOperationSummary {
+                    operation_id: row.get(0)?,
+                    change_id: row.get(1)?,
+                    local_id: row.get(2)?,
+                    connection_id: row.get(3)?,
+                    target_issue_key: row.get(4)?,
+                    bound_revision: row.get(5)?,
+                    state: row.get(6)?,
+                    created_at_utc: row.get(7)?,
+                })
+            })
+            .map_err(|err| format!("Failed to query pending operations: {err}"))?;
+        let mut out = Vec::new();
+        for item in rows {
+            out.push(item.map_err(|err| format!("Failed to decode pending operation: {err}"))?);
+        }
+        Ok(out)
     }
 }
 
@@ -981,7 +1537,7 @@ mod tests {
         if let Ok((_storage, diag)) = first {
             assert!(diag.initialized);
             assert_eq!(diag.schema_version, CURRENT_SCHEMA_VERSION);
-            assert_eq!(diag.migrations_applied, 1);
+            assert_eq!(diag.migrations_applied, CANONICAL_MIGRATIONS.len());
             assert!(diag.foreign_keys_enabled);
             assert_eq!(diag.journal_mode, "wal");
             assert_eq!(diag.table_count, EXPECTED_V1_TABLES.len());
@@ -989,13 +1545,13 @@ mod tests {
             assert!(diag.recovery_guidance.is_none());
         }
 
-        // Simulate restart: reopen existing DB; migration count stays 1 and data survives.
+        // Simulate restart: reopen existing DB; migration count stays unchanged and data survives.
         let second = AppStorage::initialize(db_path.clone());
         assert!(second.is_ok());
         if let Ok((_storage, diag)) = second {
             assert!(diag.initialized);
             assert_eq!(diag.schema_version, CURRENT_SCHEMA_VERSION);
-            assert_eq!(diag.migrations_applied, 1);
+            assert_eq!(diag.migrations_applied, CANONICAL_MIGRATIONS.len());
         }
 
         if let Some(dir) = db_path.parent() {
@@ -1020,9 +1576,10 @@ mod tests {
 
         let failing_migrations = [
             CANONICAL_MIGRATIONS[0],
+            CANONICAL_MIGRATIONS[1],
             MigrationDef {
-                version: 2,
-                checksum: "v2-injected-failure",
+                version: 3,
+                checksum: "v3-injected-failure",
                 sql: "CREATE TABLE partial_should_rollback (id TEXT PRIMARY KEY); INVALID SQL SYNTAX HERE;",
             },
         ];
@@ -1032,18 +1589,18 @@ mod tests {
         if let Err(msg) = err {
             assert!(msg.contains("rolled back"));
             assert!(msg.contains("Recovery:"));
-            assert!(msg.contains("pre-migration-v2.bak"));
+            assert!(msg.contains("pre-migration-v3.bak"));
         }
 
-        // Verify previous DB remained at v1 with profile intact and safety backup created.
-        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v2.bak");
+        // Verify previous DB remained at v2 with profile intact and safety backup created.
+        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v3.bak");
         assert!(backup.is_file());
         if let Ok(conn) = open_configured_connection(&db_path) {
             let ver: Result<i64, _> =
                 conn.query_row("SELECT MAX(version) FROM schema_migrations", [], |r| {
                     r.get(0)
                 });
-            assert_eq!(ver, Ok(1));
+            assert_eq!(ver, Ok(CURRENT_SCHEMA_VERSION));
             let name: Result<String, _> = conn.query_row(
                 "SELECT display_name FROM local_profile WHERE profile_id = 'prof-1'",
                 [],
@@ -1087,7 +1644,7 @@ mod tests {
             // duration_secs <= 0 must fail CHECK constraint.
             assert!(conn
                 .execute(
-                    "INSERT INTO local_worklogs VALUES ('w-bad', 'p1', NULL, NULL, 'c1', 1, 0, '2026-12-26T09:00:00Z', 'UTC', 'bad')",
+                    "INSERT INTO local_worklogs VALUES ('w-bad', 'p1', NULL, NULL, 'c1', 1, 0, '2026-12-26T09:00:00Z', 'UTC', 'bad', NULL)",
                     [],
                 )
                 .is_err());
@@ -1095,7 +1652,7 @@ mod tests {
             // Valid draft + pending_change + active publication claim.
             assert!(conn
                 .execute(
-                    "INSERT INTO local_worklogs VALUES ('w1', 'p1', NULL, NULL, 'c1', 1, 1800, '2026-12-26T09:00:00Z', 'UTC', 'draft')",
+                    "INSERT INTO local_worklogs VALUES ('w1', 'p1', NULL, NULL, 'c1', 1, 1800, '2026-12-26T09:00:00Z', 'UTC', 'draft', 'WLS-1')",
                     [],
                 )
                 .is_ok());
@@ -1451,6 +2008,142 @@ mod tests {
                 if let Ok((storage2, _)) = AppStorage::initialize(db_path.clone()) {
                     let listed = storage2.list_connections(&profile.profile_id);
                     assert_eq!(listed.map(|v| v.len()), Ok(2));
+                }
+            }
+        }
+        if let Some(dir) = db_path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn publication_claim_cleanup_needs_checking_and_reconciliation_enforced() {
+        let db_path = unique_temp_db("pub-jwd013-091");
+        let init = AppStorage::initialize(db_path.clone());
+        assert!(init.is_ok());
+        if let Ok((storage, _)) = init {
+            if let Ok(profile) = storage.create_profile("Pub Owner") {
+                if let Ok((conn, _)) = storage.upsert_verified_connection(
+                    &profile.profile_id,
+                    "jira_cloud",
+                    "https://acme.atlassian.net",
+                    "acct-1",
+                    "Acme",
+                    "cred-1",
+                ) {
+                    if let Ok(draft) = storage.create_worklog(
+                        &profile.profile_id,
+                        None,
+                        None,
+                        "1h",
+                        "2026-12-26T09:00",
+                        "UTC",
+                        "Ready to publish",
+                    ) {
+                        assert!(storage
+                            .bind_draft_destination(
+                                &profile.profile_id,
+                                &draft.local_id,
+                                1,
+                                Some("forged-conn"),
+                                Some("WLS-10")
+                            )
+                            .is_err());
+
+                        let bound = storage.bind_draft_destination(
+                            &profile.profile_id,
+                            &draft.local_id,
+                            1,
+                            Some(&conn.connection_id),
+                            Some("WLS-10"),
+                        );
+                        assert!(matches!(
+                            bound,
+                            Ok(ref b) if b.revision == 2 && b.target_issue_key.as_deref() == Some("WLS-10")
+                        ));
+
+                        if let Ok(b) = bound {
+                            let hash = super::compute_approval_hash(
+                                &b.local_id,
+                                b.revision,
+                                &conn.connection_id,
+                                "WLS-10",
+                                &b.start_utc,
+                                b.duration_secs,
+                                &b.description,
+                            );
+                            assert!(storage
+                                .claim_publication_operation(
+                                    &profile.profile_id,
+                                    &b.local_id,
+                                    b.revision,
+                                    &conn.connection_id,
+                                    "WLS-10",
+                                    "wrong-hash"
+                                )
+                                .is_err());
+
+                            let claim1 = storage.claim_publication_operation(
+                                &profile.profile_id,
+                                &b.local_id,
+                                b.revision,
+                                &conn.connection_id,
+                                "WLS-10",
+                                &hash,
+                            );
+                            assert!(claim1.is_ok());
+                            assert!(storage
+                                .claim_publication_operation(
+                                    &profile.profile_id,
+                                    &b.local_id,
+                                    b.revision,
+                                    &conn.connection_id,
+                                    "WLS-10",
+                                    &hash,
+                                )
+                                .is_err());
+
+                            if let Ok((op_id, _, _)) = claim1 {
+                                assert_eq!(storage.reconcile_in_flight_on_startup(), Ok(1));
+                                assert!(storage
+                                    .bind_draft_destination(
+                                        &profile.profile_id,
+                                        &b.local_id,
+                                        b.revision,
+                                        None,
+                                        None
+                                    )
+                                    .is_err());
+                                assert!(storage
+                                    .claim_publication_operation(
+                                        &profile.profile_id,
+                                        &b.local_id,
+                                        b.revision,
+                                        &conn.connection_id,
+                                        "WLS-10",
+                                        &hash,
+                                    )
+                                    .is_err());
+
+                                let rec = storage.commit_confirmed_publication(
+                                    &profile.profile_id,
+                                    &op_id,
+                                    "remote-wl-777",
+                                );
+                                assert!(
+                                    matches!(rec, Ok(ref r) if r.remote_worklog_id == "remote-wl-777")
+                                );
+                                assert_eq!(
+                                    storage.list_worklogs(&profile.profile_id).map(|v| v.len()),
+                                    Ok(0)
+                                );
+                                assert_eq!(
+                                    storage.list_receipts(&profile.profile_id).map(|v| v.len()),
+                                    Ok(1)
+                                );
+                            }
+                        }
+                    }
                 }
             }
         }
