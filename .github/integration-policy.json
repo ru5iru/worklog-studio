@@ -1,19 +1,20 @@
 {
-  "status": "suspended-visibility-changed",
+  "status": "owner-approved-public-protected",
   "approvedBy": "ru5iru",
-  "approvedOn": "2026-12-24",
-  "scope": "single-owner-private-pre-release",
+  "approvedOn": "2026-12-27",
+  "scope": "single-owner-public-protected-pre-release",
   "reviewOn": "2027-01-17",
   "expiresOn": "2027-01-24",
-  "reason": "GitHub protection/ruleset APIs require an upgraded plan for this private repository. Owner explicitly approved ADR-0009, including its dates and administrator-bypass limit, on 2026-12-24: explicit owner review, read-only workflow policy, exact-commit hosted checks and a non-writing integration guard before every authorized fast-forward.",
-  "limits": "This process cannot prevent an owner/admin from bypassing it or directly pushing main. Re-review before collaborator, credential, environment or release changes; no server enforcement is claimed.",
+  "reason": "Repository is public on GitHub Free with live server-enforced main branch protection (PR required, strict up-to-date checks for all four GitHub Actions app 15368 contexts, enforce_admins=true, no force push/deletion, conversation resolution required). Owner explicitly approved ADR-0013 public protected integration and public-native-development artifact transfer on 2026-12-27.",
+  "limits": "A sole owner cannot independently approve their own PR, and an administrator can still modify repository settings. Re-review before adding collaborators, secrets, variables, environments, or release/signing authority.",
   "developmentArtifactTransfer": {
-    "approvedOn": "2026-12-25",
-    "decision": "ADR-0011: only the exact-commit private native executable and bounded metadata for local runtime verification; one-day retention; no trusted release/signing/cache consumer."
+    "approvedOn": "2026-12-27",
+    "decision": "ADR-0013 / ADR-0011 update: public-native-development exact-commit unsigned Windows EXE and bounded metadata only for local runtime verification; one-day retention; no credentials, PDBs, workspaces, or trusted release/signing/cache consumer."
   },
   "publicTransition": {
-    "status": "public-integration-pending",
+    "status": "active",
     "requestedOn": "2026-12-27",
+    "activatedOn": "2026-12-27",
     "targetVisibility": "public",
     "publicationAuthorized": true,
     "observedVisibility": "public",
@@ -28,7 +29,7 @@
       "Repeat read-only coverage/settings checks on the integration candidate; later commits, logs, artifacts or access changes invalidate the earlier snapshot."
     ],
     "proposedMainProtection": {
-      "status": "proposed-not-configured",
+      "status": "configured-and-verified",
       "requirePullRequest": true,
       "requiredIndependentApprovals": 0,
       "ownerReviewRequired": true,
@@ -49,7 +50,7 @@
       "limits": "A sole owner cannot independently approve their own PR. Admins can still edit repository settings; no independent review or immutable protection is claimed."
     },
     "proposedPublicArtifactPolicy": {
-      "status": "implementation-pending",
+      "status": "active",
       "retentionDays": 1,
       "allowedFiles": ["worklog-studio.exe", "native-evidence.json"],
       "rules": "Every retained artifact is now public. Keep bounded exact-commit verification, no credentials/private data/PDBs/workspaces, no signing or trusted release consumer. Align packaging purpose, verifier, workflow policy and docs before activating public integration."

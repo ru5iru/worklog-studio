@@ -14,7 +14,7 @@ INPUTS = {name: 'b' * 64 for name in ('Cargo.lock', 'bun.lock', 'rust-toolchain.
 class NativeDownloadTests(unittest.TestCase):
     def fixture(self, extra=None, change=None):
         data = b'MZsynthetic-artifact-test'
-        evidence = {'schemaVersion': 1, 'purpose': 'private-native-development',
+        evidence = {'schemaVersion': 1, 'purpose': 'public-native-development',
             'sourceCommit': SHA, 'workflowRunId': '123', 'target': 'x86_64-pc-windows-msvc',
             'executable': {'file': 'worklog-studio.exe', 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()},
             'inputs': INPUTS}

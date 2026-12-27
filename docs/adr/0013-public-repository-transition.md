@@ -1,6 +1,6 @@
 # ADR-0013: Prepare a reviewed public repository transition
 
-Date: 2026-12-27. Status: visibility changed to public; protected public integration pending. Maintenance follow-up to JWD-117/JWD-118 and ADR-0009/ADR-0011.
+Date: 2026-12-27. Status: active — public visibility verified, live `main` branch protection configured and verified, and public integration guard + `public-native-development` artifact verifier activated on 2026-12-27 per explicit owner authorization. Maintenance follow-up to JWD-117/JWD-118 and ADR-0009/ADR-0011.
 
 Operational follow-up: GitHub confirmed public visibility after the owner's direct request. The final preflight found unchanged refs/workflow attempts and 18/18 retained artifacts, all previously inspected. The private integration approval is suspended; branch protection and the public guard/artifact implementation are pending. The preparation decision below retains its original scope and does not claim those controls were configured.
 
