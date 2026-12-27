@@ -4,7 +4,7 @@
 //! Zero published-history tables; remote worklog history stays in session RAM only.
 
 /// Current canonical SQLite schema version.
-pub const CURRENT_SCHEMA_VERSION: i64 = 1;
+pub const CURRENT_SCHEMA_VERSION: i64 = 2;
 
 /// Forbidden table names that must never exist in SQLite (published history stays in RAM).
 pub const FORBIDDEN_HISTORY_TABLES: &[&str] = &[
@@ -201,12 +201,24 @@ CREATE INDEX IF NOT EXISTS idx_pub_receipts_conn_remote
     ON publication_receipts(connection_id, remote_worklog_id);
 "#;
 
+/// Schema v2 migration: binds optional verified external issue key to unpublished drafts (JWD-064).
+pub const SCHEMA_V2_SQL: &str = r#"
+ALTER TABLE local_worklogs ADD COLUMN target_issue_key TEXT;
+"#;
+
 /// Ordered canonical migrations shipped with the application.
-pub const CANONICAL_MIGRATIONS: &[MigrationDef] = &[MigrationDef {
-    version: 1,
-    checksum: "v1-g07-reconciled-initial-schema",
-    sql: SCHEMA_V1_SQL,
-}];
+pub const CANONICAL_MIGRATIONS: &[MigrationDef] = &[
+    MigrationDef {
+        version: 1,
+        checksum: "v1-g07-reconciled-initial-schema",
+        sql: SCHEMA_V1_SQL,
+    },
+    MigrationDef {
+        version: 2,
+        checksum: "v2-jwd064-draft-target-issue-key",
+        sql: SCHEMA_V2_SQL,
+    },
+];
 
 /// Sanitized storage diagnostics snapshot safe to expose to the main window.
 /// Discloses schema/migration health only — zero business rows, worklogs, or secrets.
@@ -240,8 +252,11 @@ mod tests {
 
     #[test]
     fn canonical_migrations_match_current_schema_version() {
-        assert_eq!(CANONICAL_MIGRATIONS.len(), 1);
-        assert_eq!(CANONICAL_MIGRATIONS[0].version, CURRENT_SCHEMA_VERSION);
+        assert_eq!(CANONICAL_MIGRATIONS.len(), 2);
+        assert_eq!(
+            CANONICAL_MIGRATIONS.last().map(|m| m.version),
+            Some(CURRENT_SCHEMA_VERSION)
+        );
         for table in EXPECTED_V1_TABLES {
             assert!(
                 SCHEMA_V1_SQL.contains(table),

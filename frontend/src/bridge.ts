@@ -8,12 +8,17 @@ import {
   parseDiagnosticProbeResult,
   parseExternalIssue,
   parseInstanceOwnershipStatus,
+  parseIssueWorklogs,
   parseJiraConnection,
   parseJiraConnectionsList,
   parseLocalDailySummary,
   parseLocalProject,
   parseLocalTask,
   parseLocalWorklog,
+  parsePublicationReceipt,
+  parsePublishDraftResult,
+  parseReceiptsAndPending,
+  parseReconciliationCheck,
   parseSequenceSnapshot,
   parseStorageDiagnostics,
   parseWorkspaceProfile,
@@ -25,11 +30,16 @@ import {
   type DiagnosticProbeResult,
   type ExternalIssue,
   type InstanceOwnershipStatus,
+  type IssueWorklogs,
   type JiraConnectionsList,
   type LocalDailySummary,
   type LocalProject,
   type LocalTask,
   type LocalWorklog,
+  type PublicationReceipt,
+  type PublishDraftResult,
+  type ReceiptsAndPending,
+  type ReconciliationCheck,
   type SequenceSnapshot,
   type StorageDiagnostics,
   type TestJiraConnectionResult,
@@ -320,6 +330,8 @@ export async function createLocalWorklog(input: {
   profileId: string;
   projectId: string | null;
   taskId: string | null;
+  connectionId?: string | null;
+  targetIssueKey?: string | null;
   durationInput: string;
   startLocalIso: string;
   ianaZone: string;
@@ -327,6 +339,18 @@ export async function createLocalWorklog(input: {
 }): Promise<LocalWorklog> {
   return parseLocalWorklog(
     await invoke<unknown>("workspace_create_worklog", { payload: input }),
+  );
+}
+
+export async function bindDraftDestination(input: {
+  profileId: string;
+  localId: string;
+  expectedRevision: number;
+  connectionId: string | null;
+  targetIssueKey: string | null;
+}): Promise<LocalWorklog> {
+  return parseLocalWorklog(
+    await invoke<unknown>("workspace_bind_draft_destination", { payload: input }),
   );
 }
 
@@ -454,6 +478,75 @@ export async function validateExternalJiraIssueUrl(
   return String(
     await invoke<unknown>("jira_validate_external_issue_url", {
       payload: { profileId, connectionId, issueKey },
+    }),
+  );
+}
+
+export async function fetchJiraIssueWorklogs(
+  profileId: string,
+  connectionId: string,
+  issueKey: string,
+): Promise<IssueWorklogs> {
+  return parseIssueWorklogs(
+    await invoke<unknown>("jira_fetch_issue_worklogs", {
+      payload: { profileId, connectionId, issueKey },
+    }),
+  );
+}
+
+export async function publishJiraDraft(input: {
+  profileId: string;
+  localId: string;
+  expectedRevision: number;
+  connectionId: string;
+  targetIssueKey: string;
+  approvalHash: string;
+}): Promise<PublishDraftResult> {
+  return parsePublishDraftResult(
+    await invoke<unknown>("jira_publish_draft", { payload: input }),
+  );
+}
+
+export async function listJiraReceiptsAndPending(
+  profileId: string,
+): Promise<ReceiptsAndPending> {
+  return parseReceiptsAndPending(
+    await invoke<unknown>("jira_list_receipts_and_pending", {
+      payload: { profileId },
+    }),
+  );
+}
+
+export async function reconcileCheckCandidates(
+  profileId: string,
+  operationId: string,
+): Promise<ReconciliationCheck> {
+  return parseReconciliationCheck(
+    await invoke<unknown>("jira_reconcile_check_candidates", {
+      payload: { profileId, operationId },
+    }),
+  );
+}
+
+export async function reconcileLinkConfirmed(
+  profileId: string,
+  operationId: string,
+  remoteWorklogId: string,
+): Promise<PublicationReceipt> {
+  return parsePublicationReceipt(
+    await invoke<unknown>("jira_reconcile_link_confirmed", {
+      payload: { profileId, operationId, remoteWorklogId },
+    }),
+  );
+}
+
+export async function reconcileMarkNotApplied(
+  profileId: string,
+  operationId: string,
+): Promise<boolean> {
+  return Boolean(
+    await invoke<unknown>("jira_reconcile_mark_not_applied", {
+      payload: { profileId, operationId },
     }),
   );
 }

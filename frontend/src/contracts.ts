@@ -89,6 +89,8 @@ export interface LocalWorklog {
   projectId: string | null;
   taskId: string | null;
   connectionId: string | null;
+  targetIssueKey: string | null;
+  approvalHash: string | null;
   revision: number;
   durationSecs: number;
   startUtc: string;
@@ -172,6 +174,70 @@ export interface AssignedIssuesList {
   complete: boolean;
   assignedCount: number;
   items: ExternalIssue[];
+}
+
+export interface RemoteWorklog {
+  schemaVersion: 1;
+  remoteWorklogId: string;
+  itemKey: string;
+  authorId: string;
+  startedUtc: string;
+  durationSecs: number;
+  description: string;
+}
+
+export interface IssueWorklogs {
+  schemaVersion: 1;
+  connectionId: string;
+  issueKey: string;
+  complete: boolean;
+  verifiedUserId: string;
+  items: RemoteWorklog[];
+}
+
+export interface PublicationReceipt {
+  schemaVersion: 1;
+  operationId: string;
+  originalLocalId: string;
+  connectionId: string;
+  remoteWorklogId: string;
+  outcome: string;
+  confirmedAtUtc: string;
+}
+
+export interface PendingOperation {
+  schemaVersion: 1;
+  operationId: string;
+  changeId: string;
+  localId: string;
+  connectionId: string;
+  targetIssueKey: string;
+  boundRevision: number;
+  state: string;
+  createdAtUtc: string;
+}
+
+export interface ReceiptsAndPending {
+  schemaVersion: 1;
+  receipts: PublicationReceipt[];
+  pendingOperations: PendingOperation[];
+}
+
+export interface PublishDraftResult {
+  schemaVersion: 1;
+  outcome: "confirmed" | "rejected" | "needs_checking";
+  operationId: string;
+  message: string;
+  receipt: PublicationReceipt | null;
+}
+
+export interface ReconciliationCheck {
+  schemaVersion: 1;
+  operation: PendingOperation;
+  strongEvidenceRemoteId: string | null;
+  evidenceReason: string | null;
+  candidateCount: number;
+  candidates: RemoteWorklog[];
 }
 
 export function parseBootstrapInfo(value: unknown): BootstrapInfo {
@@ -339,12 +405,18 @@ export function parseLocalWorklog(value: unknown): LocalWorklog {
       || (item.projectId !== null && typeof item.projectId !== "string")
       || (item.taskId !== null && typeof item.taskId !== "string")
       || (item.connectionId !== null && typeof item.connectionId !== "string")
+      || (item.targetIssueKey !== undefined && item.targetIssueKey !== null && typeof item.targetIssueKey !== "string")
+      || (item.approvalHash !== undefined && item.approvalHash !== null && typeof item.approvalHash !== "string")
       || typeof item.revision !== "number" || typeof item.durationSecs !== "number"
       || typeof item.startUtc !== "string" || typeof item.ianaZone !== "string"
       || typeof item.description !== "string" || item.draftState !== "local_only") {
     throw new Error("Unsupported local worklog contract.");
   }
-  return item as unknown as LocalWorklog;
+  return {
+    ...(item as unknown as LocalWorklog),
+    targetIssueKey: typeof item.targetIssueKey === "string" ? item.targetIssueKey : null,
+    approvalHash: typeof item.approvalHash === "string" ? item.approvalHash : null,
+  };
 }
 
 export function parseLocalDailySummary(value: unknown): LocalDailySummary {
@@ -440,5 +512,122 @@ export function parseAssignedIssuesList(value: unknown): AssignedIssuesList {
     complete: item.complete,
     assignedCount: item.assignedCount,
     items: item.items.map(parseExternalIssue),
+  };
+}
+
+export function parseRemoteWorklog(value: unknown): RemoteWorklog {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid remote worklog response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.remoteWorklogId !== "string"
+      || typeof item.itemKey !== "string" || typeof item.authorId !== "string"
+      || typeof item.startedUtc !== "string" || typeof item.durationSecs !== "number"
+      || typeof item.description !== "string") {
+    throw new Error("Unsupported remote worklog contract.");
+  }
+  return item as unknown as RemoteWorklog;
+}
+
+export function parseIssueWorklogs(value: unknown): IssueWorklogs {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid issue worklogs response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.connectionId !== "string"
+      || typeof item.issueKey !== "string" || typeof item.complete !== "boolean"
+      || typeof item.verifiedUserId !== "string" || !Array.isArray(item.items)) {
+    throw new Error("Unsupported issue worklogs contract.");
+  }
+  return {
+    schemaVersion: 1,
+    connectionId: item.connectionId,
+    issueKey: item.issueKey,
+    complete: item.complete,
+    verifiedUserId: item.verifiedUserId,
+    items: item.items.map(parseRemoteWorklog),
+  };
+}
+
+export function parsePublicationReceipt(value: unknown): PublicationReceipt {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid publication receipt response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.operationId !== "string"
+      || typeof item.originalLocalId !== "string" || typeof item.connectionId !== "string"
+      || typeof item.remoteWorklogId !== "string" || typeof item.outcome !== "string"
+      || typeof item.confirmedAtUtc !== "string") {
+    throw new Error("Unsupported publication receipt contract.");
+  }
+  return item as unknown as PublicationReceipt;
+}
+
+export function parsePendingOperation(value: unknown): PendingOperation {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid pending operation response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.operationId !== "string"
+      || typeof item.changeId !== "string" || typeof item.localId !== "string"
+      || typeof item.connectionId !== "string" || typeof item.targetIssueKey !== "string"
+      || typeof item.boundRevision !== "number" || typeof item.state !== "string"
+      || typeof item.createdAtUtc !== "string") {
+    throw new Error("Unsupported pending operation contract.");
+  }
+  return item as unknown as PendingOperation;
+}
+
+export function parseReceiptsAndPending(value: unknown): ReceiptsAndPending {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid receipts/pending response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || !Array.isArray(item.receipts)
+      || !Array.isArray(item.pendingOperations)) {
+    throw new Error("Unsupported receipts/pending contract.");
+  }
+  return {
+    schemaVersion: 1,
+    receipts: item.receipts.map(parsePublicationReceipt),
+    pendingOperations: item.pendingOperations.map(parsePendingOperation),
+  };
+}
+
+export function parsePublishDraftResult(value: unknown): PublishDraftResult {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid publish draft result.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1
+      || (item.outcome !== "confirmed" && item.outcome !== "rejected" && item.outcome !== "needs_checking")
+      || typeof item.operationId !== "string" || typeof item.message !== "string") {
+    throw new Error("Unsupported publish draft result contract.");
+  }
+  return {
+    schemaVersion: 1,
+    outcome: item.outcome,
+    operationId: item.operationId,
+    message: item.message,
+    receipt: item.receipt ? parsePublicationReceipt(item.receipt) : null,
+  };
+}
+
+export function parseReconciliationCheck(value: unknown): ReconciliationCheck {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid reconciliation check response.");
+  }
+  const item = value as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.candidateCount !== "number"
+      || !Array.isArray(item.candidates)) {
+    throw new Error("Unsupported reconciliation check contract.");
+  }
+  return {
+    schemaVersion: 1,
+    operation: parsePendingOperation(item.operation),
+    strongEvidenceRemoteId: typeof item.strongEvidenceRemoteId === "string" ? item.strongEvidenceRemoteId : null,
+    evidenceReason: typeof item.evidenceReason === "string" ? item.evidenceReason : null,
+    candidateCount: item.candidateCount,
+    candidates: item.candidates.map(parseRemoteWorklog),
   };
 }

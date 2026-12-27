@@ -1,10 +1,11 @@
 //! Native Jira account verification, OS credential handling, assigned-issue pagination,
-//! and direct issue lookup orchestration (JWD-009, JWD-010, JWD-011).
+//! direct issue lookup, bounded session worklog caching, explicit per-entry publication,
+//! and Needs-checking reconciliation (JWD-009, JWD-010, JWD-011, JWD-066, JWD-013, JWD-065, JWD-091).
 
 use crate::credentials::WindowsCredentialStore;
 use crate::jira_transport::{JiraTransport, JiraTransportConfig};
 use crate::storage::AppStorage;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Mutex;
 use worklog_core::credentials::CredentialStore;
@@ -14,16 +15,42 @@ use worklog_core::issues::{
 use worklog_core::jira_policy::{
     validate_jira_base_url, validate_jira_issue_browse_url, validate_jira_issue_key,
 };
-use worklog_core::provider::{AssignedIssuesPage, ExternalWorkItem};
+use worklog_core::provider::{
+    AssignedIssuesPage, ExternalWorkItem, ProviderMutationOutcome, RemoteWorklogItem,
+    WriteAuthorizationToken,
+};
+use worklog_core::publication::{
+    evaluate_reconciliation_candidates, format_operation_marker, PendingOperationSummary,
+    PublicationReceiptRecord, ReconciliationMatch,
+};
+use worklog_core::worklog_cache::SessionWorklogStore;
 use worklog_core::workspace::{ConnectionRecord, JIRA_API_TOKEN_DISCLOSURE};
 
 const JIRA_CRED_SERVICE: &str = "worklog-studio.jira.connection";
 const SYNTHETIC_CRED_ENV: &str = "WORKLOG_STUDIO_SYNTHETIC_CREDSTORE";
+const MAX_WORKLOG_PAGES: u32 = 50;
 
-/// Holds Jira transport, session-only issues store, and optional isolated test credential store.
+/// Explicit outcome returned by `publish_approved_draft` (JWD-013, JWD-065).
+#[derive(Debug, Clone)]
+pub enum PublishDraftOutcome {
+    Confirmed {
+        receipt: PublicationReceiptRecord,
+    },
+    Rejected {
+        operation_id: String,
+        message: String,
+    },
+    NeedsChecking {
+        operation_id: String,
+        reason: String,
+    },
+}
+
+/// Holds Jira transport, session-only issues & worklogs stores, and optional isolated test credential store.
 pub struct JiraServiceState {
     transport: JiraTransport,
     pub issues: Mutex<SessionIssuesStore>,
+    pub worklogs: Mutex<SessionWorklogStore>,
     /// Used ONLY when `WORKLOG_STUDIO_SYNTHETIC_CREDSTORE=1` for isolated automated tests
     /// so tests never leave leftover credentials in the user's Windows Credential Manager.
     synthetic_creds: Option<Mutex<HashMap<String, String>>>,
@@ -36,12 +63,23 @@ impl JiraServiceState {
         Ok(Self {
             transport,
             issues: Mutex::new(SessionIssuesStore::default()),
+            worklogs: Mutex::new(SessionWorklogStore::default()),
             synthetic_creds: if use_synthetic {
                 Some(Mutex::new(HashMap::new()))
             } else {
                 None
             },
         })
+    }
+
+    /// Purges all transient remote issues and worklog history from RAM (app lock / exit; JWD-066).
+    pub fn purge_session_caches(&self) {
+        if let Ok(mut guard) = self.issues.lock() {
+            *guard = SessionIssuesStore::default();
+        }
+        if let Ok(mut guard) = self.worklogs.lock() {
+            guard.purge_all();
+        }
     }
 
     fn save_secret(&self, cred_ref: &str, email: &str, api_token: &str) -> Result<(), String> {
@@ -281,6 +319,534 @@ impl JiraServiceState {
             .ok_or_else(|| "Connection not found for this profile.".to_owned())?;
         validate_jira_issue_browse_url(&conn.resource_id, raw_key).map_err(|e| e.to_string())
     }
+
+    /// Fetches paginated remote worklogs for one issue into bounded session RAM only (JWD-066).
+    /// Never persists remote worklog payloads to SQLite and rejects stale-generation responses.
+    pub fn fetch_issue_worklogs(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        connection_id: &str,
+        raw_issue_key: &str,
+    ) -> Result<(Vec<RemoteWorklogItem>, bool, String), String> {
+        let valid_key = validate_jira_issue_key(raw_issue_key).map_err(|e| e.to_string())?;
+        let conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Connection not found for this profile.".to_owned())?;
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+
+        let mut all_items = Vec::new();
+        let mut start_at: u32 = 0;
+        let mut complete = false;
+
+        for _ in 0..MAX_WORKLOG_PAGES {
+            let path =
+                format!("/rest/api/3/issue/{valid_key}/worklog?startAt={start_at}&maxResults=100");
+            let (_status, json, _retries) = self
+                .transport
+                .get_json(&conn.resource_id, &path, &email, &token)
+                .map_err(|e| e.to_string())?;
+
+            let page_items = json
+                .get("worklogs")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| parse_jira_worklog(&valid_key, v))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let page_len = u32::try_from(page_items.len()).unwrap_or(0);
+            all_items.extend(page_items);
+
+            let total = json
+                .get("total")
+                .and_then(Value::as_u64)
+                .and_then(|t| u32::try_from(t).ok())
+                .unwrap_or_else(|| u32::try_from(all_items.len()).unwrap_or(0));
+
+            start_at = start_at.saturating_add(page_len);
+            if page_len == 0 || start_at >= total {
+                complete = true;
+                break;
+            }
+        }
+
+        // Re-check current connection generation before storing in session RAM
+        let fresh_conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Connection was disconnected while fetching worklogs.".to_owned())?;
+        if fresh_conn.generation != conn.generation {
+            return Err(
+                "Connection generation changed during fetch; stale worklogs discarded.".to_owned(),
+            );
+        }
+
+        let mut guard = self
+            .worklogs
+            .lock()
+            .map_err(|_| "Session worklogs store lock poisoned.".to_owned())?;
+        let stored = guard.store_issue_worklogs(
+            connection_id,
+            fresh_conn.generation,
+            &valid_key,
+            all_items,
+            complete,
+        );
+        if !stored {
+            return Err(
+                "Stale connection generation rejected by session worklog cache.".to_owned(),
+            );
+        }
+        let (cached_items, cached_complete) =
+            guard.issue_worklogs_all_authors(connection_id, &valid_key);
+        Ok((cached_items, cached_complete, fresh_conn.verified_user_id))
+    }
+
+    /// Executes one explicitly approved draft publication intent with zero automatic retry (JWD-013, JWD-065).
+    #[allow(clippy::too_many_arguments)]
+    pub fn publish_approved_draft(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        local_id: &str,
+        expected_revision: i64,
+        connection_id: &str,
+        raw_issue_key: &str,
+        approval_hash: &str,
+    ) -> Result<PublishDraftOutcome, String> {
+        let valid_key = validate_jira_issue_key(raw_issue_key).map_err(|e| e.to_string())?;
+        let conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Target connection not found for this profile.".to_owned())?;
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+
+        let (op_id, attempt_id, draft) = storage.claim_publication_operation(
+            profile_id,
+            local_id,
+            expected_revision,
+            connection_id,
+            &valid_key,
+            approval_hash,
+        )?;
+
+        let auth = WriteAuthorizationToken {
+            local_id: draft.local_id.clone(),
+            expected_revision: draft.revision,
+            approval_hash: approval_hash.trim().to_owned(),
+            attempt_id,
+        };
+
+        let marker = format_operation_marker(&op_id);
+        let comment_text = if draft.description.trim().is_empty() {
+            marker
+        } else {
+            format!("{}\n{}", draft.description.trim(), marker)
+        };
+        let started_jira = format_jira_started_utc(&draft.start_utc);
+        let body = json!({
+            "timeSpentSeconds": draft.duration_secs,
+            "started": started_jira,
+            "comment": {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": comment_text
+                            }
+                        ]
+                    }
+                ]
+            }
+        });
+
+        let api_path = format!("/rest/api/3/issue/{valid_key}/worklog");
+        let outcome = self
+            .transport
+            .send_authorized_mutation(
+                connection_id,
+                &valid_key,
+                reqwest::Method::POST,
+                &conn.resource_id,
+                &api_path,
+                &email,
+                &token,
+                Some(&body),
+                &auth,
+            )
+            .map_err(|e| e.to_string())?;
+
+        match outcome {
+            ProviderMutationOutcome::Confirmed { remote_worklog_id } => {
+                if remote_worklog_id.trim().is_empty() {
+                    storage.record_unknown_publication(&op_id)?;
+                    return Ok(PublishDraftOutcome::NeedsChecking {
+                        operation_id: op_id,
+                        reason: "Provider returned 2xx without a remote worklog ID; reconcile before retrying."
+                            .to_owned(),
+                    });
+                }
+                let receipt =
+                    storage.commit_confirmed_publication(profile_id, &op_id, &remote_worklog_id)?;
+                Ok(PublishDraftOutcome::Confirmed { receipt })
+            }
+            ProviderMutationOutcome::Rejected { error } => {
+                storage.record_rejected_publication(&op_id)?;
+                Ok(PublishDraftOutcome::Rejected {
+                    operation_id: op_id,
+                    message: error.to_string(),
+                })
+            }
+            ProviderMutationOutcome::NeedsChecking { reason } => {
+                storage.record_unknown_publication(&op_id)?;
+                Ok(PublishDraftOutcome::NeedsChecking {
+                    operation_id: op_id,
+                    reason,
+                })
+            }
+        }
+    }
+
+    /// Inspects bounded remote worklogs in session RAM to look for strong evidence of a
+    /// `Needs checking` operation without performing any write or automatic replay (JWD-091).
+    pub fn check_reconciliation_candidates(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        operation_id: &str,
+    ) -> Result<
+        (
+            PendingOperationSummary,
+            ReconciliationMatch,
+            Vec<RemoteWorklogItem>,
+        ),
+        String,
+    > {
+        let ops = storage.list_pending_operations(profile_id)?;
+        let op = ops
+            .into_iter()
+            .find(|o| o.operation_id == operation_id && o.state == "unknown")
+            .ok_or_else(|| {
+                "No matching Needs checking operation found for this profile.".to_owned()
+            })?;
+
+        let (items, _complete, _verified_uid) = self.fetch_issue_worklogs(
+            storage,
+            profile_id,
+            &op.connection_id,
+            &op.target_issue_key,
+        )?;
+        let match_result = evaluate_reconciliation_candidates(&op.operation_id, None, &items);
+        Ok((op, match_result, items))
+    }
+
+    /// Confirms an existing remote worklog identity for a `Needs checking` operation,
+    /// writing the minimal receipt and removing the completed draft with ZERO provider write (JWD-091).
+    pub fn reconcile_link_confirmed(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        operation_id: &str,
+        remote_worklog_id: &str,
+    ) -> Result<PublicationReceiptRecord, String> {
+        storage.commit_confirmed_publication(profile_id, operation_id, remote_worklog_id)
+    }
+
+    /// Fetches paginated remote worklogs for one issue into bounded session RAM only (JWD-066).
+    /// Never persists remote worklog payloads to SQLite and rejects stale-generation responses.
+    pub fn fetch_issue_worklogs(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        connection_id: &str,
+        raw_issue_key: &str,
+    ) -> Result<(Vec<RemoteWorklogItem>, bool, String), String> {
+        let valid_key = validate_jira_issue_key(raw_issue_key).map_err(|e| e.to_string())?;
+        let conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Connection not found for this profile.".to_owned())?;
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+
+        let mut all_items = Vec::new();
+        let mut start_at: u32 = 0;
+        let mut complete = false;
+
+        for _ in 0..MAX_WORKLOG_PAGES {
+            let path = format!(
+                "/rest/api/3/issue/{valid_key}/worklog?startAt={start_at}&maxResults=100"
+            );
+            let (_status, json, _retries) = self
+                .transport
+                .get_json(&conn.resource_id, &path, &email, &token)
+                .map_err(|e| e.to_string())?;
+
+            let page_items = json
+                .get("worklogs")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| parse_jira_worklog(&valid_key, v))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let page_len = u32::try_from(page_items.len()).unwrap_or(0);
+            all_items.extend(page_items);
+
+            let total = json
+                .get("total")
+                .and_then(Value::as_u64)
+                .and_then(|t| u32::try_from(t).ok())
+                .unwrap_or_else(|| u32::try_from(all_items.len()).unwrap_or(0));
+
+            start_at = start_at.saturating_add(page_len);
+            if page_len == 0 || start_at >= total {
+                complete = true;
+                break;
+            }
+        }
+
+        // Re-check current connection generation before storing in session RAM
+        let fresh_conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Connection was disconnected while fetching worklogs.".to_owned())?;
+        if fresh_conn.generation != conn.generation {
+            return Err("Connection generation changed during fetch; stale worklogs discarded.".to_owned());
+        }
+
+        let mut guard = self
+            .worklogs
+            .lock()
+            .map_err(|_| "Session worklogs store lock poisoned.".to_owned())?;
+        let stored = guard.store_issue_worklogs(
+            connection_id,
+            fresh_conn.generation,
+            &valid_key,
+            all_items,
+            complete,
+        );
+        if !stored {
+            return Err("Stale connection generation rejected by session worklog cache.".to_owned());
+        }
+        let (cached_items, cached_complete) =
+            guard.issue_worklogs_all_authors(connection_id, &valid_key);
+        Ok((cached_items, cached_complete, fresh_conn.verified_user_id))
+    }
+
+    /// Executes one explicitly approved draft publication intent with zero automatic retry (JWD-013, JWD-065).
+    #[allow(clippy::too_many_arguments)]
+    pub fn publish_approved_draft(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        local_id: &str,
+        expected_revision: i64,
+        connection_id: &str,
+        raw_issue_key: &str,
+        approval_hash: &str,
+    ) -> Result<PublishDraftOutcome, String> {
+        let valid_key = validate_jira_issue_key(raw_issue_key).map_err(|e| e.to_string())?;
+        let conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Target connection not found for this profile.".to_owned())?;
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+
+        let (op_id, attempt_id, draft) = storage.claim_publication_operation(
+            profile_id,
+            local_id,
+            expected_revision,
+            connection_id,
+            &valid_key,
+            approval_hash,
+        )?;
+
+        let auth = WriteAuthorizationToken {
+            local_id: draft.local_id.clone(),
+            expected_revision: draft.revision,
+            approval_hash: approval_hash.trim().to_owned(),
+            attempt_id,
+        };
+
+        let marker = format_operation_marker(&op_id);
+        let comment_text = if draft.description.trim().is_empty() {
+            marker
+        } else {
+            format!("{}\n{}", draft.description.trim(), marker)
+        };
+        let started_jira = format_jira_started_utc(&draft.start_utc);
+        let body = json!({
+            "timeSpentSeconds": draft.duration_secs,
+            "started": started_jira,
+            "comment": {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": comment_text
+                            }
+                        ]
+                    }
+                ]
+            }
+        });
+
+        let api_path = format!("/rest/api/3/issue/{valid_key}/worklog");
+        let outcome = self
+            .transport
+            .send_authorized_mutation(
+                connection_id,
+                &valid_key,
+                reqwest::Method::POST,
+                &conn.resource_id,
+                &api_path,
+                &email,
+                &token,
+                Some(&body),
+                &auth,
+            )
+            .map_err(|e| e.to_string())?;
+
+        match outcome {
+            ProviderMutationOutcome::Confirmed { remote_worklog_id } => {
+                if remote_worklog_id.trim().is_empty() {
+                    storage.record_unknown_publication(&op_id)?;
+                    return Ok(PublishDraftOutcome::NeedsChecking {
+                        operation_id: op_id,
+                        reason: "Provider returned 2xx without a remote worklog ID; reconcile before retrying."
+                            .to_owned(),
+                    });
+                }
+                let receipt =
+                    storage.commit_confirmed_publication(profile_id, &op_id, &remote_worklog_id)?;
+                Ok(PublishDraftOutcome::Confirmed { receipt })
+            }
+            ProviderMutationOutcome::Rejected { error } => {
+                storage.record_rejected_publication(&op_id)?;
+                Ok(PublishDraftOutcome::Rejected {
+                    operation_id: op_id,
+                    message: error.to_string(),
+                })
+            }
+            ProviderMutationOutcome::NeedsChecking { reason } => {
+                storage.record_unknown_publication(&op_id)?;
+                Ok(PublishDraftOutcome::NeedsChecking {
+                    operation_id: op_id,
+                    reason,
+                })
+            }
+        }
+    }
+
+    /// Inspects bounded remote worklogs in session RAM to look for strong evidence of a
+    /// `Needs checking` operation without performing any write or automatic replay (JWD-091).
+    pub fn check_reconciliation_candidates(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        operation_id: &str,
+    ) -> Result<(PendingOperationSummary, ReconciliationMatch, Vec<RemoteWorklogItem>), String> {
+        let ops = storage.list_pending_operations(profile_id)?;
+        let op = ops
+            .into_iter()
+            .find(|o| o.operation_id == operation_id && o.state == "unknown")
+            .ok_or_else(|| "No matching Needs checking operation found for this profile.".to_owned())?;
+
+        let (items, _complete, _verified_uid) = self.fetch_issue_worklogs(
+            storage,
+            profile_id,
+            &op.connection_id,
+            &op.target_issue_key,
+        )?;
+        let match_result = evaluate_reconciliation_candidates(&op.operation_id, None, &items);
+        Ok((op, match_result, items))
+    }
+
+    /// Confirms an existing remote worklog identity for a `Needs checking` operation,
+    /// writing the minimal receipt and removing the completed draft with ZERO provider write (JWD-091).
+    pub fn reconcile_link_confirmed(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        operation_id: &str,
+        remote_worklog_id: &str,
+    ) -> Result<PublicationReceiptRecord, String> {
+        storage.commit_confirmed_publication(profile_id, operation_id, remote_worklog_id)
+    }
+}
+
+fn format_jira_started_utc(start_utc: &str) -> String {
+    let trimmed = start_utc.trim();
+    if let Some(base) = trimmed.strip_suffix('Z') {
+        if base.contains('.') {
+            format!("{base}+0000")
+        } else {
+            format!("{base}.000+0000")
+        }
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn extract_adf_plain_text(node: &Value) -> String {
+    if let Some(s) = node.as_str() {
+        return s.to_owned();
+    }
+    let mut parts = Vec::new();
+    if let Some(text) = node.get("text").and_then(Value::as_str) {
+        parts.push(text.to_owned());
+    }
+    if let Some(children) = node.get("content").and_then(Value::as_array) {
+        for child in children {
+            let sub = extract_adf_plain_text(child);
+            if !sub.is_empty() {
+                parts.push(sub);
+            }
+        }
+    }
+    parts.join(" ")
+}
+
+fn parse_jira_worklog(issue_key: &str, v: &Value) -> Option<RemoteWorklogItem> {
+    let id = v.get("id").and_then(Value::as_str)?.trim().to_owned();
+    if id.is_empty() {
+        return None;
+    }
+    let author_id = v
+        .get("author")
+        .and_then(|a| a.get("accountId"))
+        .and_then(Value::as_str)
+        .unwrap_or("unknown")
+        .to_owned();
+    let started_utc = v
+        .get("started")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let duration_secs = v
+        .get("timeSpentSeconds")
+        .and_then(Value::as_u64)
+        .and_then(|n| u32::try_from(n).ok())
+        .unwrap_or(0);
+    let description = v
+        .get("comment")
+        .map(extract_adf_plain_text)
+        .unwrap_or_default();
+
+    Some(RemoteWorklogItem {
+        remote_worklog_id: id,
+        item_key: issue_key.to_owned(),
+        author_id,
+        started_utc,
+        duration_secs,
+        description,
+    })
 }
 
 fn percent_encode_query(raw: &str) -> String {

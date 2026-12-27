@@ -25,6 +25,7 @@ fn main() {
             "workspace_set_task_archived",
             "workspace_list_worklogs",
             "workspace_create_worklog",
+            "workspace_bind_draft_destination",
             "workspace_update_worklog",
             "workspace_daily_summary",
             "app_lock_status",
@@ -39,6 +40,12 @@ fn main() {
             "jira_browse_assigned_issues",
             "jira_find_issue_by_key",
             "jira_validate_external_issue_url",
+            "jira_fetch_issue_worklogs",
+            "jira_publish_draft",
+            "jira_list_receipts_and_pending",
+            "jira_reconcile_check_candidates",
+            "jira_reconcile_link_confirmed",
+            "jira_reconcile_mark_not_applied",
         ]),
     ))
     .unwrap_or_else(|error| {

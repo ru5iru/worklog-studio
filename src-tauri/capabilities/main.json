@@ -30,6 +30,7 @@
     "allow-workspace-set-task-archived",
     "allow-workspace-list-worklogs",
     "allow-workspace-create-worklog",
+    "allow-workspace-bind-draft-destination",
     "allow-workspace-update-worklog",
     "allow-workspace-daily-summary",
     "allow-app-lock-status",
@@ -43,6 +44,12 @@
     "allow-jira-load-assigned-issues",
     "allow-jira-browse-assigned-issues",
     "allow-jira-find-issue-by-key",
-    "allow-jira-validate-external-issue-url"
+    "allow-jira-validate-external-issue-url",
+    "allow-jira-fetch-issue-worklogs",
+    "allow-jira-publish-draft",
+    "allow-jira-list-receipts-and-pending",
+    "allow-jira-reconcile-check-candidates",
+    "allow-jira-reconcile-link-confirmed",
+    "allow-jira-reconcile-mark-not-applied"
   ]
 }

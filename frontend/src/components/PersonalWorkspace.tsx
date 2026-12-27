@@ -56,6 +56,8 @@ export function PersonalWorkspace() {
   const [entryProjectId, setEntryProjectId] = useState<string>("");
   const [entryTasks, setEntryTasks] = useState<LocalTask[]>([]);
   const [entryTaskId, setEntryTaskId] = useState<string>("");
+  const [entryConnectionId, setEntryConnectionId] = useState<string | null>(null);
+  const [entryIssueKey, setEntryIssueKey] = useState<string | null>(null);
   const [durationInput, setDurationInput] = useState("1h 30m");
   const [startLocalIso, setStartLocalIso] = useState("2026-12-26T09:00");
   const [ianaZone, setIanaZone] = useState("UTC");
@@ -276,14 +278,22 @@ export function PersonalWorkspace() {
           profileId: profile.profileId,
           projectId: entryProjectId || null,
           taskId: entryTaskId || null,
+          connectionId: entryConnectionId,
+          targetIssueKey: entryIssueKey,
           durationInput,
           startLocalIso,
           ianaZone,
           description,
         });
-        setEntryStatus(`Saved draft ${created.localId} (rev ${created.revision}, ${formatDuration(created.durationSecs)}).`);
+        setEntryStatus(
+          created.targetIssueKey
+            ? `Saved local draft ${created.localId} for ${created.targetIssueKey} (rev ${created.revision}, unpublished).`
+            : `Saved draft ${created.localId} (rev ${created.revision}, ${formatDuration(created.durationSecs)}).`,
+        );
       }
       setDescription("");
+      setEntryConnectionId(null);
+      setEntryIssueKey(null);
       await refreshWorkspaceData(profile);
     } catch (error: unknown) {
       // Retain all form values on error (JWD-063 acceptance)
@@ -501,6 +511,22 @@ export function PersonalWorkspace() {
             placeholder="What did you work on?"
           />
 
+          {entryConnectionId && entryIssueKey && (
+            <p id="entry-bound-target" className="detail mono">
+              Pre-filled Jira target: {entryIssueKey} (saved locally only until reviewed &amp; confirmed){" "}
+              <button
+                type="button"
+                id="entry-clear-target-btn"
+                onClick={() => {
+                  setEntryConnectionId(null);
+                  setEntryIssueKey(null);
+                }}
+              >
+                Clear target
+              </button>
+            </p>
+          )}
+
           <div className="button-row">
             <button id="entry-save-btn" type="submit">
               {editingEntry ? "Update draft" : "Save locally"}
@@ -604,7 +630,18 @@ export function PersonalWorkspace() {
         </div>
       </section>
 
-      <JiraWorkspace profileId={profile.profileId} />
+      <JiraWorkspace
+        profileId={profile.profileId}
+        worklogs={worklogs}
+        onRefreshWorkspace={() => void refreshWorkspaceData(profile)}
+        onPrefillFromIssue={(connectionId, issueKey) => {
+          setEditingEntry(null);
+          setEntryConnectionId(connectionId);
+          setEntryIssueKey(issueKey);
+          setEntryStatus(`Pre-filled Quick Entry for ${issueKey}. Save commits locally only (zero Jira write).`);
+          setEntryError("");
+        }}
+      />
     </>
   );
 }

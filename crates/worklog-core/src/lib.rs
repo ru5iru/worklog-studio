@@ -14,10 +14,12 @@ pub mod issues;
 pub mod jira_policy;
 pub mod ports;
 pub mod provider;
+pub mod publication;
 pub mod reporting;
 pub mod storage;
 pub mod time_input;
 pub mod window_sync;
+pub mod worklog_cache;
 pub mod workspace;
 
 /// Where the future authoritative application rules execute.

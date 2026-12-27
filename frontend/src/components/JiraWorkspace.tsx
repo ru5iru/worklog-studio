@@ -1,16 +1,52 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  bindDraftDestination,
   browseAssignedJiraIssues,
   connectJiraAccount,
+  fetchJiraIssueWorklogs,
   findJiraIssueByKey,
   listJiraConnections,
+  listJiraReceiptsAndPending,
   loadAssignedJiraIssues,
+  publishJiraDraft,
+  reconcileCheckCandidates,
+  reconcileLinkConfirmed,
+  reconcileMarkNotApplied,
   testJiraConnection,
   validateExternalJiraIssueUrl,
 } from "../bridge";
-import type { AssignedIssuesList, ExternalIssue, JiraConnection } from "../contracts";
+import type {
+  AssignedIssuesList,
+  ExternalIssue,
+  IssueWorklogs,
+  JiraConnection,
+  LocalWorklog,
+  ReceiptsAndPending,
+  ReconciliationCheck,
+} from "../contracts";
+import { OverlayDialog } from "./OverlayDialog";
 
-export function JiraWorkspace({ profileId }: { profileId: string }) {
+function formatSecs(secs: number): string {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h`;
+  return `${m}m`;
+}
+
+interface JiraWorkspaceProps {
+  profileId: string;
+  worklogs: LocalWorklog[];
+  onRefreshWorkspace: () => void;
+  onPrefillFromIssue: (connectionId: string, issueKey: string) => void;
+}
+
+export function JiraWorkspace({
+  profileId,
+  worklogs,
+  onRefreshWorkspace,
+  onPrefillFromIssue,
+}: JiraWorkspaceProps) {
   const [disclosure, setDisclosure] = useState("");
   const [connections, setConnections] = useState<JiraConnection[]>([]);
   const [selectedConnId, setSelectedConnId] = useState("");
@@ -31,11 +67,24 @@ export function JiraWorkspace({ profileId }: { profileId: string }) {
   const [inspected, setInspected] = useState<ExternalIssue | null>(null);
   const [inspectErr, setInspectErr] = useState("");
   const [navStatus, setNavStatus] = useState("");
+  const [sessionWorklogs, setSessionWorklogs] = useState<IssueWorklogs | null>(null);
+
+  const [bindKeyInput, setBindKeyInput] = useState("");
+  const [reviewDraft, setReviewDraft] = useState<LocalWorklog | null>(null);
+  const [publishBusy, setPublishBusy] = useState(false);
+  const [publishMsg, setPublishMsg] = useState("");
+  const [publishErr, setPublishErr] = useState("");
+  const [receiptsData, setReceiptsData] = useState<ReceiptsAndPending | null>(null);
+  const [reconcileResult, setReconcileResult] = useState<ReconciliationCheck | null>(null);
 
   const refreshConnections = useCallback(async () => {
-    const res = await listJiraConnections(profileId);
+    const [res, rec] = await Promise.all([
+      listJiraConnections(profileId),
+      listJiraReceiptsAndPending(profileId),
+    ]);
     setDisclosure(res.authModeDisclosure);
     setConnections(res.connections);
+    setReceiptsData(rec);
     if (!selectedConnId && res.connections.length > 0) {
       setSelectedConnId(res.connections[0].connectionId);
     }
@@ -128,6 +177,116 @@ export function JiraWorkspace({ profileId }: { profileId: string }) {
       setNavStatus(error instanceof Error ? error.message : String(error));
     }
   };
+
+  const onLoadIssueWorklogs = async (connectionId: string, issueKey: string) => {
+    setInspectErr("");
+    try {
+      const res = await fetchJiraIssueWorklogs(profileId, connectionId, issueKey);
+      setSessionWorklogs(res);
+    } catch (error: unknown) {
+      setInspectErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onBindDraft = async (wl: LocalWorklog) => {
+    if (!selectedConnId || !bindKeyInput.trim()) return;
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const updated = await bindDraftDestination({
+        profileId,
+        localId: wl.localId,
+        expectedRevision: wl.revision,
+        connectionId: selectedConnId,
+        targetIssueKey: bindKeyInput.trim(),
+      });
+      setPublishMsg(`Bound draft ${updated.localId} to ${updated.targetIssueKey ?? "none"} (rev ${updated.revision}).`);
+      onRefreshWorkspace();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onConfirmPublish = async () => {
+    if (!reviewDraft || !reviewDraft.connectionId || !reviewDraft.targetIssueKey || !reviewDraft.approvalHash) {
+      return;
+    }
+    setPublishBusy(true);
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const res = await publishJiraDraft({
+        profileId,
+        localId: reviewDraft.localId,
+        expectedRevision: reviewDraft.revision,
+        connectionId: reviewDraft.connectionId,
+        targetIssueKey: reviewDraft.targetIssueKey,
+        approvalHash: reviewDraft.approvalHash,
+      });
+      const publishedConn = reviewDraft.connectionId;
+      const publishedKey = reviewDraft.targetIssueKey;
+      setReviewDraft(null);
+      if (res.outcome === "confirmed") {
+        setPublishMsg(res.message);
+        try {
+          const refreshedWl = await fetchJiraIssueWorklogs(profileId, publishedConn, publishedKey);
+          setSessionWorklogs(refreshedWl);
+        } catch {
+          // Best-effort refresh of session worklogs after confirmed publish
+        }
+      } else {
+        setPublishErr(`[${res.outcome}] ${res.message} (op=${res.operationId})`);
+      }
+      onRefreshWorkspace();
+      await refreshConnections();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    } finally {
+      setPublishBusy(false);
+    }
+  };
+
+  const onCheckReconcile = async (operationId: string) => {
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const res = await reconcileCheckCandidates(profileId, operationId);
+      setReconcileResult(res);
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onLinkReconciled = async (operationId: string, remoteWorklogId: string) => {
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const receipt = await reconcileLinkConfirmed(profileId, operationId, remoteWorklogId);
+      setReconcileResult(null);
+      setPublishMsg(`Reconciled without replay: linked remote worklog ${receipt.remoteWorklogId} and cleaned draft.`);
+      onRefreshWorkspace();
+      await refreshConnections();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onMarkNotApplied = async (operationId: string) => {
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      await reconcileMarkNotApplied(profileId, operationId);
+      setReconcileResult(null);
+      setPublishMsg(`Marked ${operationId} as not applied; draft remains available for fresh review.`);
+      await refreshConnections();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const connById = new Map(connections.map((c) => [c.connectionId, c]));
+  const boundDrafts = worklogs.filter((w) => w.connectionId && w.targetIssueKey);
+  const unboundDrafts = worklogs.filter((w) => !w.connectionId || !w.targetIssueKey);
 
   return (
     <>
@@ -234,14 +393,219 @@ export function JiraWorkspace({ profileId }: { profileId: string }) {
               <p className="detail">
                 Assignee: {inspected.assigneeName ?? "Unassigned"} | Priority: {inspected.priorityName ?? "None"}
               </p>
-              <button id="inspect-open-url-btn" type="button" onClick={() => onCheckExternalUrl(inspected.itemKey)}>
-                Validate external HTTPS URL
-              </button>
+              <div className="button-row">
+                <button
+                  id="inspect-log-locally-btn"
+                  type="button"
+                  onClick={() => onPrefillFromIssue(inspected.connectionId, inspected.itemKey)}
+                >
+                  Log work locally
+                </button>
+                <button
+                  id="inspect-load-worklogs-btn"
+                  type="button"
+                  onClick={() => onLoadIssueWorklogs(inspected.connectionId, inspected.itemKey)}
+                >
+                  Load session worklogs (RAM)
+                </button>
+                <button id="inspect-open-url-btn" type="button" onClick={() => onCheckExternalUrl(inspected.itemKey)}>
+                  Validate external HTTPS URL
+                </button>
+              </div>
               {navStatus && <p id="inspect-nav-status" className="detail">{navStatus}</p>}
+              {sessionWorklogs && sessionWorklogs.issueKey === inspected.itemKey && (
+                <div id="session-worklogs-panel">
+                  <p id="session-worklogs-meta" className="detail mono">
+                    RAM-only worklogs for {sessionWorklogs.issueKey}: count={sessionWorklogs.items.length} | complete={String(sessionWorklogs.complete)}
+                  </p>
+                  <ul id="session-worklogs-list">
+                    {sessionWorklogs.items.map((w) => (
+                      <li key={w.remoteWorklogId}>
+                        <strong className="mono">{w.remoteWorklogId}</strong> ({formatSecs(w.durationSecs)}) — {w.description || "(no description)"} |{" "}
+                        <span className="mono">
+                          {w.authorId === sessionWorklogs.verifiedUserId ? "verified-user" : `other-author:${w.authorId}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>
       </section>
+
+      <section className="settings-row" aria-labelledby="pending-publish-heading">
+        <div>
+          <h2 id="pending-publish-heading">Pending Changes — Review &amp; Publish (JWD-064 / JWD-065 / JWD-091)</h2>
+          <p>Each bound draft requires explicit per-entry confirmation. Confirmed writes store minimal receipts only and remove completed draft payloads.</p>
+        </div>
+        <div className="diagnostic-panel">
+          {publishMsg && <p id="publish-msg" role="status" className="detail">{publishMsg}</p>}
+          {publishErr && <p id="publish-err" role="alert" className="detail">{publishErr}</p>}
+
+          {boundDrafts.length === 0 ? (
+            <p id="bound-drafts-empty" className="detail">No bound drafts awaiting review.</p>
+          ) : (
+            <ul id="bound-drafts-list">
+              {boundDrafts.map((wl) => {
+                const targetConn = wl.connectionId ? connById.get(wl.connectionId) : undefined;
+                return (
+                  <li key={wl.localId}>
+                    <strong className="mono">{wl.targetIssueKey}</strong> ({targetConn?.safeName ?? wl.connectionId}) —{" "}
+                    {formatSecs(wl.durationSecs)} | {wl.description || "(no description)"} |{" "}
+                    <span className="mono">rev={wl.revision}</span>{" "}
+                    <button
+                      type="button"
+                      data-review-publish={wl.localId}
+                      onClick={() => setReviewDraft(wl)}
+                    >
+                      Review &amp; Publish
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {unboundDrafts.length > 0 && selectedConnId && (
+            <div className="button-row">
+              <input
+                id="bind-issue-key-input"
+                type="text"
+                value={bindKeyInput}
+                onChange={(e) => setBindKeyInput(e.target.value)}
+                placeholder="Target issue key (e.g. PROJ-10)"
+              />
+              {unboundDrafts.slice(0, 3).map((wl) => (
+                <button
+                  key={wl.localId}
+                  type="button"
+                  data-bind-draft={wl.localId}
+                  onClick={() => onBindDraft(wl)}
+                >
+                  Bind {wl.localId}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {receiptsData && receiptsData.pendingOperations.filter((o) => o.state === "unknown").length > 0 && (
+            <div id="needs-checking-panel">
+              <h3>Needs checking — Reconcile without replay (JWD-091)</h3>
+              <ul id="needs-checking-list">
+                {receiptsData.pendingOperations
+                  .filter((o) => o.state === "unknown")
+                  .map((op) => (
+                    <li key={op.operationId}>
+                      <span className="mono">{op.operationId}</span> ({op.targetIssueKey}, rev={op.boundRevision}){" "}
+                      <button
+                        type="button"
+                        data-reconcile-check={op.operationId}
+                        onClick={() => onCheckReconcile(op.operationId)}
+                      >
+                        Check remote candidates
+                      </button>{" "}
+                      <button
+                        type="button"
+                        data-reconcile-not-applied={op.operationId}
+                        onClick={() => onMarkNotApplied(op.operationId)}
+                      >
+                        Mark not applied
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+
+          {reconcileResult && (
+            <div id="reconcile-result-panel" className="plain-panel">
+              <p className="detail mono">
+                Reconciliation for {reconcileResult.operation.operationId}: candidates={reconcileResult.candidateCount} | strongEvidence={reconcileResult.strongEvidenceRemoteId ?? "none"}
+              </p>
+              {reconcileResult.strongEvidenceRemoteId ? (
+                <button
+                  id="reconcile-link-btn"
+                  type="button"
+                  onClick={() =>
+                    onLinkReconciled(
+                      reconcileResult.operation.operationId,
+                      reconcileResult.strongEvidenceRemoteId!,
+                    )
+                  }
+                >
+                  Confirm link to {reconcileResult.strongEvidenceRemoteId} (no replay)
+                </button>
+              ) : (
+                <p className="detail">Insufficient strong evidence; held in Needs checking (never auto-linked by similarity).</p>
+              )}
+            </div>
+          )}
+
+          {receiptsData && receiptsData.receipts.length > 0 && (
+            <div id="receipts-panel">
+              <h3>Minimal publication receipts ({receiptsData.receipts.length})</h3>
+              <ul id="receipts-list">
+                {receiptsData.receipts.map((r) => (
+                  <li key={r.operationId} className="mono">
+                    {r.operationId} | remote={r.remoteWorklogId} | {r.outcome} | {r.confirmedAtUtc}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <OverlayDialog
+        id="publish-confirm-dialog"
+        title="Confirm single-entry Jira publication"
+        open={reviewDraft !== null}
+        onClose={() => setReviewDraft(null)}
+      >
+        {reviewDraft && (
+          <div id="publish-confirm-body">
+            <p>
+              <strong>Account:</strong>{" "}
+              {reviewDraft.connectionId
+                ? `${connById.get(reviewDraft.connectionId)?.safeName ?? reviewDraft.connectionId} (${connById.get(reviewDraft.connectionId)?.resourceId ?? ""})`
+                : "Unknown"}
+            </p>
+            <p>
+              <strong>Target issue:</strong> <span className="mono">{reviewDraft.targetIssueKey}</span>
+            </p>
+            <p>
+              <strong>Duration:</strong> {formatSecs(reviewDraft.durationSecs)} | <strong>Start (UTC):</strong>{" "}
+              <span className="mono">{reviewDraft.startUtc}</span>
+            </p>
+            <p>
+              <strong>Description:</strong> {reviewDraft.description || "(no description)"}
+            </p>
+            <p className="detail mono">
+              Entry {reviewDraft.localId} | rev={reviewDraft.revision} | approval={reviewDraft.approvalHash}
+            </p>
+            <div className="button-row">
+              <button
+                id="publish-cancel-btn"
+                type="button"
+                disabled={publishBusy}
+                onClick={() => setReviewDraft(null)}
+              >
+                Cancel
+              </button>
+              <button
+                id="publish-confirm-btn"
+                type="button"
+                disabled={publishBusy}
+                onClick={onConfirmPublish}
+              >
+                {publishBusy ? "Publishing…" : "Confirm & Publish"}
+              </button>
+            </div>
+          </div>
+        )}
+      </OverlayDialog>
     </>
   );
 }
