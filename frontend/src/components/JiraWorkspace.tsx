@@ -622,6 +622,7 @@ export function JiraWorkspace({
     if (w.changeKind === "split" && w.splitGroupId && !unknownLocalIds.has(w.localId)) {
       const arr = splitGroupsMap.get(w.splitGroupId) ?? [];
       arr.push(w);
+      arr.sort((a, b) => a.localId.localeCompare(b.localId));
       splitGroupsMap.set(w.splitGroupId, arr);
     }
   }
