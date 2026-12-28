@@ -1,3 +1,21 @@
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  CheckCircle2,
+  Copy,
+  Edit3,
+  ExternalLink,
+  Link2,
+  PanelRightOpen,
+  Plus,
+  RefreshCw,
+  Scissors,
+  Search,
+  Send,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   bindDraftDestination,
@@ -41,6 +59,16 @@ import type {
   RemoteWorklog,
 } from "../contracts";
 import { OverlayDialog } from "./OverlayDialog";
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Field,
+  KeyBadge,
+  Panel,
+  SegmentedControl,
+  StatusBadge,
+} from "./ui/Controls";
 
 function formatSecs(secs: number): string {
   const h = Math.floor(secs / 3600);
@@ -61,12 +89,14 @@ interface JiraWorkspaceProps {
 export function JiraWorkspace({
   profileId,
   worklogs,
+  mode = "issues",
   onRefreshWorkspace,
   onPrefillFromIssue,
 }: JiraWorkspaceProps) {
   const [disclosure, setDisclosure] = useState("");
   const [connections, setConnections] = useState<JiraConnection[]>([]);
   const [selectedConnId, setSelectedConnId] = useState("");
+  const [showConnectionsPanel, setShowConnectionsPanel] = useState(false);
 
   const [siteUrl, setSiteUrl] = useState("");
   const [email, setEmail] = useState("");
@@ -78,10 +108,12 @@ export function JiraWorkspace({
   const [assigned, setAssigned] = useState<AssignedIssuesList | null>(null);
   const [sortBy, setSortBy] = useState("updated");
   const [filterText, setFilterText] = useState("");
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [issuesErr, setIssuesErr] = useState("");
 
   const [findKeyInput, setFindKeyInput] = useState("");
   const [inspected, setInspected] = useState<ExternalIssue | null>(null);
+  const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
   const [inspectErr, setInspectErr] = useState("");
   const [navStatus, setNavStatus] = useState("");
   const [sessionWorklogs, setSessionWorklogs] = useState<IssueWorklogs | null>(null);
@@ -167,7 +199,7 @@ export function JiraWorkspace({
       setSelectedConnId(res.connection.connectionId);
       setConnMsg(
         res.updatedExisting
-          ? `Updated existing connection "${res.connection.safeName}" (gen ${res.connection.generation}).`
+          ? `Updated existing connection "${res.connection.safeName}".`
           : `Connected "${res.connection.safeName}" as ${res.verifiedDisplayName}.`,
       );
       await refreshConnections();
@@ -181,7 +213,7 @@ export function JiraWorkspace({
     setConnMsg("");
     try {
       const res = await testJiraConnection(profileId, connectionId);
-      setConnMsg(`Verified ${res.verifiedDisplayName} (${res.verifiedAccountId}) at ${res.siteUrl}.`);
+      setConnMsg(`Verified ${res.verifiedDisplayName} at ${res.siteUrl}.`);
     } catch (error: unknown) {
       setConnErr(error instanceof Error ? error.message : String(error));
     }
@@ -217,6 +249,7 @@ export function JiraWorkspace({
     try {
       const item = await findJiraIssueByKey(profileId, selectedConnId, findKeyInput);
       setInspected(item);
+      setTransitions([]);
     } catch (error: unknown) {
       setInspectErr(error instanceof Error ? error.message : String(error));
     }
@@ -255,7 +288,7 @@ export function JiraWorkspace({
         connectionId: selectedConnId,
         targetIssueKey: bindKeyInput.trim(),
       });
-      setPublishMsg(`Bound draft ${updated.localId} to ${updated.targetIssueKey ?? "none"} (rev ${updated.revision}).`);
+      setPublishMsg(`Bound local draft to ${updated.targetIssueKey ?? "none"}.`);
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -263,7 +296,12 @@ export function JiraWorkspace({
   };
 
   const onConfirmPublish = async () => {
-    if (!reviewDraft || !reviewDraft.connectionId || !reviewDraft.targetIssueKey || !reviewDraft.approvalHash) {
+    if (
+      !reviewDraft ||
+      !reviewDraft.connectionId ||
+      !reviewDraft.targetIssueKey ||
+      !reviewDraft.approvalHash
+    ) {
       return;
     }
     setPublishBusy(true);
@@ -305,9 +343,9 @@ export function JiraWorkspace({
         });
         setConflictReviseDur(formatSecs(res.conflict.localDesired.durationSecs));
         setConflictReviseDesc(res.conflict.localDesired.description);
-        setPublishErr(`[conflict] ${res.message} (op=${res.operationId})`);
+        setPublishErr(`[conflict] ${res.message}`);
       } else {
-        setPublishErr(`[${res.outcome}] ${res.message} (op=${res.operationId})`);
+        setPublishErr(`[${res.outcome}] ${res.message}`);
       }
       onRefreshWorkspace();
       await refreshConnections();
@@ -336,7 +374,9 @@ export function JiraWorkspace({
     try {
       const receipt = await reconcileLinkConfirmed(profileId, operationId, remoteWorklogId);
       setReconcileResult(null);
-      setPublishMsg(`Reconciled without replay: linked remote worklog ${receipt.remoteWorklogId} and cleaned draft.`);
+      setPublishMsg(
+        `Reconciled without replay: linked remote worklog ${receipt.remoteWorklogId}.`,
+      );
       onRefreshWorkspace();
       await refreshConnections();
     } catch (error: unknown) {
@@ -350,7 +390,7 @@ export function JiraWorkspace({
     try {
       await reconcileMarkNotApplied(profileId, operationId);
       setReconcileResult(null);
-      setPublishMsg(`Marked ${operationId} as not applied; draft remains available for fresh review.`);
+      setPublishMsg("Marked as not applied; draft returned for fresh review.");
       await refreshConnections();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -373,14 +413,16 @@ export function JiraWorkspace({
           connectionId: selectedConnId,
           targetIssueKey: key,
           durationInput: dur || "15m",
-          startLocalIso: "2026-12-26T09:00",
+          startLocalIso: "2026-12-28T09:00",
           ianaZone: "UTC",
           description: descParts.join(" | "),
         };
       });
       const created = await createBulkLocalWorklogs({ profileId, items });
       setBulkInput("");
-      setBulkMsg(`Created ${created.length} local draft(s) offline (0 Jira POSTs). Confirm each individually to publish.`);
+      setBulkMsg(
+        `Saved ${created.length} local draft(s) offline (zero remote requests). Confirm each individually to publish.`,
+      );
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -391,7 +433,11 @@ export function JiraWorkspace({
     if (!inspected) return;
     setTransitionMsg("");
     try {
-      const list = await listJiraIssueTransitions(profileId, inspected.connectionId, inspected.itemKey);
+      const list = await listJiraIssueTransitions(
+        profileId,
+        inspected.connectionId,
+        inspected.itemKey,
+      );
       setTransitions(list);
       if (list.length > 0) setSelectedTransitionId(list[0].transitionId);
     } catch (error: unknown) {
@@ -423,7 +469,7 @@ export function JiraWorkspace({
     setPublishErr("");
     setPublishMsg("");
     try {
-      const staged = await stageRemoteWorklogEdit({
+      await stageRemoteWorklogEdit({
         profileId,
         connectionId: sessionWorklogs.connectionId,
         issueKey: stagingEditWl.itemKey,
@@ -432,12 +478,14 @@ export function JiraWorkspace({
         baseDurationSecs: stagingEditWl.durationSecs,
         baseDescription: stagingEditWl.description,
         durationInput: stageEditDur,
-        startLocalIso: "2026-12-26T09:00",
+        startLocalIso: "2026-12-28T09:00",
         ianaZone: "UTC",
         description: stageEditDesc,
       });
       setStagingEditWl(null);
-      setPublishMsg(`Staged pending-update ${staged.localId} for remote worklog ${stagingEditWl.remoteWorklogId} (0 provider calls).`);
+      setPublishMsg(
+        `Staged local edit for ${stagingEditWl.remoteWorklogId} (zero remote calls). Review in Pending to publish.`,
+      );
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -449,7 +497,7 @@ export function JiraWorkspace({
     setPublishErr("");
     setPublishMsg("");
     try {
-      const staged = await stageRemoteWorklogDelete({
+      await stageRemoteWorklogDelete({
         profileId,
         connectionId: sessionWorklogs.connectionId,
         issueKey: w.itemKey,
@@ -458,7 +506,9 @@ export function JiraWorkspace({
         baseDurationSecs: w.durationSecs,
         baseDescription: w.description,
       });
-      setPublishMsg(`Staged pending-delete ${staged.localId} for remote worklog ${w.remoteWorklogId} (0 provider calls).`);
+      setPublishMsg(
+        `Staged local delete for ${w.remoteWorklogId} (zero remote calls). Review in Pending to publish.`,
+      );
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -471,7 +521,7 @@ export function JiraWorkspace({
     try {
       await undoStagedPendingChange(profileId, localId, revision);
       setLastConflict(null);
-      setPublishMsg(`Undid staged pending change ${localId} locally (0 provider calls).`);
+      setPublishMsg("Undid staged change locally (zero remote calls).");
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -482,9 +532,9 @@ export function JiraWorkspace({
     setPublishErr("");
     setPublishMsg("");
     try {
-      const recreated = await recreateFromDeletedUndoBuffer(profileId);
+      await recreateFromDeletedUndoBuffer(profileId);
       setDeletedUndo(null);
-      setPublishMsg(`Recreated local draft ${recreated.localId} from session Undo buffer (requires explicit Publish).`);
+      setPublishMsg("Recreated local draft from session Undo buffer (requires explicit Publish).");
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -497,19 +547,19 @@ export function JiraWorkspace({
     setPublishErr("");
     setPublishMsg("");
     try {
-      const created = await createLocalWorklog({
+      await createLocalWorklog({
         profileId,
         projectId: null,
         taskId: null,
         connectionId: dupClearDest ? null : sessionWorklogs.connectionId,
         targetIssueKey: dupClearDest ? null : duplicatingWl.itemKey,
         durationInput: dupDur,
-        startLocalIso: "2026-12-26T09:00",
+        startLocalIso: "2026-12-28T09:00",
         ianaZone: "UTC",
         description: dupDesc,
       });
       setDuplicatingWl(null);
-      setPublishMsg(`Duplicated into new local draft ${created.localId} (original untouched; 0 provider calls).`);
+      setPublishMsg("Saved local duplicate (original untouched; zero remote calls).");
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -522,7 +572,7 @@ export function JiraWorkspace({
     setPublishErr("");
     setPublishMsg("");
     try {
-      const res = await stageRemoteWorklogSplit({
+      await stageRemoteWorklogSplit({
         profileId,
         connectionId: sessionWorklogs.connectionId,
         issueKey: splittingWl.itemKey,
@@ -534,11 +584,11 @@ export function JiraWorkspace({
         part1Description: splitP1Desc,
         part2DurationInput: splitP2Dur,
         part2Description: splitP2Desc,
-        startLocalIso: "2026-12-26T09:00",
+        startLocalIso: "2026-12-28T09:00",
         ianaZone: "UTC",
       });
       setSplittingWl(null);
-      setPublishMsg(`Staged split group ${res.splitGroupId} (0 provider calls). Confirm both parts to execute.`);
+      setPublishMsg("Staged split locally (zero remote calls). Confirm both parts in Pending.");
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -548,7 +598,12 @@ export function JiraWorkspace({
   const onConfirmExecuteSplit = async () => {
     if (!reviewSplitGroup || !splitApprove1 || !splitApprove2) return;
     const { part1, part2 } = reviewSplitGroup;
-    if (!part1.connectionId || !part1.targetIssueKey || !part1.approvalHash || !part2.approvalHash) {
+    if (
+      !part1.connectionId ||
+      !part1.targetIssueKey ||
+      !part1.approvalHash ||
+      !part2.approvalHash
+    ) {
       return;
     }
     setPublishBusy(true);
@@ -570,7 +625,9 @@ export function JiraWorkspace({
       if (res.outcome === "confirmed") {
         setPublishMsg(`${res.message} (orig=${res.originalRemoteId}, new=${res.knownNewPartId})`);
       } else {
-        setPublishErr(`[${res.outcome}] ${res.message} (op=${res.operationId}, newPart=${res.knownNewPartId ?? "unknown"})`);
+        setPublishErr(
+          `[${res.outcome}] ${res.message} (newPart=${res.knownNewPartId ?? "unknown"})`,
+        );
       }
       onRefreshWorkspace();
       await refreshConnections();
@@ -588,7 +645,7 @@ export function JiraWorkspace({
     setPublishMsg("");
     try {
       const remote = lastConflict.conflict.latestRemote;
-      const updated = await resolveConflictReviseLocal({
+      await resolveConflictReviseLocal({
         profileId,
         localId: lastConflict.localId,
         expectedRevision: lastConflict.revision,
@@ -598,12 +655,12 @@ export function JiraWorkspace({
         latestRemoteDurationSecs: remote.durationSecs,
         latestRemoteDescription: remote.description,
         durationInput: conflictReviseDur,
-        startLocalIso: "2026-12-26T09:00",
+        startLocalIso: "2026-12-28T09:00",
         ianaZone: "UTC",
         description: conflictReviseDesc,
       });
       setLastConflict(null);
-      setPublishMsg(`Conflict resolved: refreshed baseline & updated ${updated.localId} (rev ${updated.revision}). Confirm to publish.`);
+      setPublishMsg("Conflict resolved and baseline refreshed. Review and confirm to publish.");
       onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
@@ -628,259 +685,593 @@ export function JiraWorkspace({
     }
   }
   const boundDrafts = worklogs.filter(
-    (w) => w.connectionId && w.targetIssueKey && !unknownLocalIds.has(w.localId) && w.changeKind !== "split",
+    (w) =>
+      w.connectionId &&
+      w.targetIssueKey &&
+      !unknownLocalIds.has(w.localId) &&
+      w.changeKind !== "split",
   );
   const unboundDrafts = worklogs.filter((w) => !w.connectionId || !w.targetIssueKey);
 
-  return (
-    <>
-      <section className="settings-row" aria-labelledby="jira-conns-heading">
-        <div>
-          <h2 id="jira-conns-heading">Connections — Jira accounts (JWD-009)</h2>
-          <p id="jira-auth-disclosure">
-            {disclosure || "Jira Cloud connections use personal email + API token held in Windows Credential Manager."}
-          </p>
-        </div>
-        <div className="diagnostic-panel">
-          <form onSubmit={onConnect}>
-            <label htmlFor="jira-site-url">Site URL</label>
-            <input id="jira-site-url" type="text" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://your-site.atlassian.net" />
-            <label htmlFor="jira-email">Account email</label>
-            <input id="jira-email" type="text" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-            <label htmlFor="jira-token">API token</label>
-            <input id="jira-token" type="password" value={apiToken} onChange={(e) => setApiToken(e.target.value)} placeholder="OS-stored API token" />
-            <label htmlFor="jira-safe-name">Display label (optional)</label>
-            <input id="jira-safe-name" type="text" value={safeName} onChange={(e) => setSafeName(e.target.value)} placeholder="e.g. Acme Work" />
-            <button id="jira-connect-btn" type="submit">Verify &amp; add Jira account</button>
-          </form>
-          {connMsg && <p id="jira-conn-msg" role="status" className="detail">{connMsg}</p>}
-          {connErr && <p id="jira-conn-err" role="alert" className="detail">{connErr}</p>}
-          {connections.length > 0 && (
-            <ul id="jira-connections-list">
-              {connections.map((c) => (
-                <li key={c.connectionId}>
-                  <button type="button" data-conn-select={c.connectionId} onClick={() => setSelectedConnId(c.connectionId)}>
-                    {c.safeName} ({c.resourceId}, gen {c.generation})
-                  </button>{" "}
-                  <button type="button" data-conn-test={c.connectionId} onClick={() => onTestConn(c.connectionId)}>
-                    Test connection
-                  </button>
-                </li>
-              ))}
-            </ul>
+  const renderInspectorBody = () => {
+    if (!inspected) {
+      return (
+        <EmptyState
+          title="Select an issue to inspect"
+          description="Choose a row from your assigned list or use Find by key to inspect details, status transitions, and session worklogs."
+        />
+      );
+    }
+    const conn = connById.get(inspected.connectionId);
+    return (
+      <div id="issue-inspector">
+        <div className="inspector-section">
+          <div className="btn-row">
+            <KeyBadge>{inspected.itemKey}</KeyBadge>
+            <StatusBadge tone="accent">{inspected.statusName}</StatusBadge>
+          </div>
+          <h2>{inspected.summary}</h2>
+          <dl className="kv-grid">
+            <dt>Account</dt>
+            <dd>{conn?.safeName ?? inspected.connectionId}</dd>
+            <dt>Assignee</dt>
+            <dd>{inspected.assigneeName ?? "Unassigned"}</dd>
+            <dt>Priority</dt>
+            <dd>{inspected.priorityName ?? "None"}</dd>
+            {inspected.dueDate && (
+              <>
+                <dt>Due date</dt>
+                <dd className="mono">{inspected.dueDate}</dd>
+              </>
+            )}
+          </dl>
+          <div className="btn-row">
+            <Button
+              id="inspect-log-locally-btn"
+              variant="primary"
+              size="sm"
+              onClick={() => onPrefillFromIssue(inspected.connectionId, inspected.itemKey)}
+            >
+              <Plus aria-hidden="true" />
+              <span>Log work locally</span>
+            </Button>
+            <Button
+              id="inspect-load-worklogs-btn"
+              size="sm"
+              onClick={() => onLoadIssueWorklogs(inspected.connectionId, inspected.itemKey)}
+            >
+              <RefreshCw aria-hidden="true" />
+              <span>Load worklogs</span>
+            </Button>
+            <Button
+              id="inspect-open-url-btn"
+              size="sm"
+              variant="ghost"
+              onClick={() => onCheckExternalUrl(inspected.itemKey)}
+            >
+              <ExternalLink aria-hidden="true" />
+              <span>Validate URL</span>
+            </Button>
+          </div>
+          {navStatus && (
+            <p id="inspect-nav-status" className="detail-text mono">
+              {navStatus}
+            </p>
           )}
         </div>
-      </section>
 
-      <section className="settings-row" aria-labelledby="jira-issues-heading">
-        <div>
-          <h2 id="jira-issues-heading">Issues — Assigned query &amp; Find by key (JWD-010 / JWD-011)</h2>
-          <p>Complete cursor-paginated assigned issues in session memory; direct lookup never redefines the assigned list.</p>
+        <div className="inspector-section">
+          <h3>Status transition</h3>
+          <div className="btn-row">
+            <Button id="inspect-load-transitions-btn" size="sm" onClick={onLoadTransitions}>
+              <ArrowRightLeft aria-hidden="true" />
+              <span>Load transitions</span>
+            </Button>
+          </div>
+          {transitions.length > 0 && (
+            <div className="btn-row" id="transitions-panel">
+              <select
+                id="inspect-transition-select"
+                value={selectedTransitionId}
+                onChange={(e) => setSelectedTransitionId(e.target.value)}
+                aria-label="Select status transition"
+              >
+                {transitions.map((t) => (
+                  <option key={t.transitionId} value={t.transitionId}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                id="inspect-transition-btn"
+                size="sm"
+                variant="primary"
+                onClick={() => setTransitionConfirmOpen(true)}
+              >
+                Transition…
+              </Button>
+            </div>
+          )}
+          {transitionMsg && (
+            <Banner id="inspect-transition-msg" tone="info">
+              {transitionMsg}
+            </Banner>
+          )}
         </div>
-        <div className="diagnostic-panel">
-          <div className="button-row">
-            <select id="issues-conn-select" value={selectedConnId} onChange={(e) => setSelectedConnId(e.target.value)}>
-              <option value="">Select connection</option>
+
+        {sessionWorklogs && sessionWorklogs.issueKey === inspected.itemKey && (
+          <div className="inspector-section" id="session-worklogs-panel">
+            <h3>
+              Session worklogs (in memory · {sessionWorklogs.items.length})
+            </h3>
+            <p id="session-worklogs-meta" className="detail-text mono">
+              Coverage: {sessionWorklogs.complete ? "complete" : "incomplete"} · account verified
+            </p>
+            <ul id="session-worklogs-list" className="list-rows">
+              {sessionWorklogs.items.map((w) => {
+                const isOwn = w.authorId === sessionWorklogs.verifiedUserId;
+                return (
+                  <li key={w.remoteWorklogId} className="list-row">
+                    <div className="list-row-main">
+                      <span className="list-row-title">
+                        <strong className="mono">{formatSecs(w.durationSecs)}</strong> —{" "}
+                        {w.description || "(no description)"}
+                      </span>
+                      <div className="list-row-meta">
+                        <KeyBadge>{w.remoteWorklogId}</KeyBadge>
+                        <StatusBadge tone={isOwn ? "ok" : "neutral"}>
+                          {isOwn ? "Your worklog" : "Other author"}
+                        </StatusBadge>
+                      </div>
+                      {isOwn && (
+                        <div className="btn-row">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            data-stage-edit={w.remoteWorklogId}
+                            onClick={() => {
+                              setStagingEditWl(w);
+                              setStageEditDur(formatSecs(w.durationSecs));
+                              setStageEditDesc(w.description);
+                            }}
+                          >
+                            <Edit3 aria-hidden="true" />
+                            <span>Edit</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            data-stage-delete={w.remoteWorklogId}
+                            onClick={() => void onStageDelete(w)}
+                          >
+                            <Trash2 aria-hidden="true" />
+                            <span>Delete</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            data-duplicate-wl={w.remoteWorklogId}
+                            onClick={() => {
+                              setDuplicatingWl(w);
+                              setDupDur(formatSecs(w.durationSecs));
+                              setDupDesc(w.description);
+                              setDupClearDest(false);
+                            }}
+                          >
+                            <Copy aria-hidden="true" />
+                            <span>Duplicate</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            data-split-wl={w.remoteWorklogId}
+                            onClick={() => {
+                              setSplittingWl(w);
+                              const half = Math.max(60, Math.floor(w.durationSecs / 2));
+                              const rem = Math.max(60, w.durationSecs - half);
+                              setSplitP1Dur(formatSecs(half));
+                              setSplitP1Desc(`${w.description} (part 1)`);
+                              setSplitP2Dur(formatSecs(rem));
+                              setSplitP2Desc(`${w.description} (part 2)`);
+                            }}
+                          >
+                            <Scissors aria-hidden="true" />
+                            <span>Split</span>
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {mode === "issues" && (
+        <>
+          {/* Issues Toolbar */}
+          <div className="toolbar" role="toolbar" aria-label="Issues controls">
+            <select
+              id="issues-conn-select"
+              value={selectedConnId}
+              onChange={(e) => setSelectedConnId(e.target.value)}
+              aria-label="Jira account"
+            >
+              <option value="">Select Jira account</option>
               {connections.map((c) => (
-                <option key={c.connectionId} value={c.connectionId}>{c.safeName}</option>
+                <option key={c.connectionId} value={c.connectionId}>
+                  {c.safeName} ({c.resourceId})
+                </option>
               ))}
             </select>
-            <button id="issues-load-btn" type="button" disabled={!selectedConnId} onClick={onLoadAssigned}>
-              Load assigned issues
-            </button>
-            <select id="issues-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-              <option value="updated">Sort: Updated</option>
-              <option value="key">Sort: Key</option>
-              <option value="dueDate">Sort: Due date</option>
-              <option value="priority">Sort: Priority</option>
-            </select>
+
+            <Button
+              id="issues-load-btn"
+              variant="primary"
+              size="sm"
+              disabled={!selectedConnId}
+              onClick={onLoadAssigned}
+            >
+              <RefreshCw aria-hidden="true" />
+              <span>Load assigned</span>
+            </Button>
+
             <input
               id="issues-filter"
               type="text"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Filter assigned issues…"
+              aria-label="Filter assigned issues"
             />
-          </div>
-          {issuesErr && <p id="issues-err" role="alert" className="detail">{issuesErr}</p>}
-          {assigned && (
-            <>
-              <p id="issues-meta" className="detail mono">
-                assigned={assigned.assignedCount} | complete={String(assigned.complete)} | showing={assigned.items.length}
-              </p>
-              <ul id="assigned-issues-list">
-                {assigned.items.map((it) => (
-                  <li key={it.itemKey}>
-                    <strong className="mono">{it.itemKey}</strong> — {it.summary} [{it.statusName}]
-                    {it.priorityName ? ` (${it.priorityName})` : ""}
-                    {it.dueDate ? ` due ${it.dueDate}` : ""}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
 
-          <form onSubmit={onFindByKey} className="button-row">
-            <input
-              id="find-issue-key"
-              type="text"
-              value={findKeyInput}
-              onChange={(e) => setFindKeyInput(e.target.value)}
-              placeholder="Find by key (e.g. PROJ-99)"
+            <select
+              id="issues-sort"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort issues"
+            >
+              <option value="updated">Sort: Updated</option>
+              <option value="key">Sort: Key</option>
+              <option value="dueDate">Sort: Due date</option>
+              <option value="priority">Sort: Priority</option>
+            </select>
+
+            <SegmentedControl
+              ariaLabel="List density"
+              value={density}
+              options={[
+                { value: "comfortable", label: "Comfortable" },
+                { value: "compact", label: "Compact" },
+              ]}
+              onChange={setDensity}
             />
-            <button id="find-issue-btn" type="submit" disabled={!selectedConnId}>Find by key</button>
-          </form>
-          {inspectErr && <p id="inspect-err" role="alert" className="detail">{inspectErr}</p>}
-          {inspected && (
-            <div id="issue-inspector" className="plain-panel">
-              <strong className="mono">{inspected.itemKey}</strong>: {inspected.summary} [{inspected.statusName}]
-              <p className="detail">
-                Assignee: {inspected.assigneeName ?? "Unassigned"} | Priority: {inspected.priorityName ?? "None"}
-              </p>
-              <div className="button-row">
-                <button
-                  id="inspect-log-locally-btn"
-                  type="button"
-                  onClick={() => onPrefillFromIssue(inspected.connectionId, inspected.itemKey)}
-                >
-                  Log work locally
-                </button>
-                <button
-                  id="inspect-load-worklogs-btn"
-                  type="button"
-                  onClick={() => onLoadIssueWorklogs(inspected.connectionId, inspected.itemKey)}
-                >
-                  Load session worklogs (RAM)
-                </button>
-                <button id="inspect-open-url-btn" type="button" onClick={() => onCheckExternalUrl(inspected.itemKey)}>
-                  Validate external HTTPS URL
-                </button>
-                <button id="inspect-load-transitions-btn" type="button" onClick={onLoadTransitions}>
-                  Load transitions (JWD-027)
-                </button>
-              </div>
-              {transitions.length > 0 && (
-                <div className="button-row" id="transitions-panel">
-                  <select
-                    id="inspect-transition-select"
-                    value={selectedTransitionId}
-                    onChange={(e) => setSelectedTransitionId(e.target.value)}
-                  >
-                    {transitions.map((t) => (
-                      <option key={t.transitionId} value={t.transitionId}>{t.name}</option>
-                    ))}
-                  </select>
-                  <button
-                    id="inspect-transition-btn"
-                    type="button"
-                    onClick={() => setTransitionConfirmOpen(true)}
-                  >
-                    Transition status…
-                  </button>
-                </div>
-              )}
-              {transitionMsg && <p id="inspect-transition-msg" role="status" className="detail">{transitionMsg}</p>}
-              {navStatus && <p id="inspect-nav-status" className="detail">{navStatus}</p>}
-              {sessionWorklogs && sessionWorklogs.issueKey === inspected.itemKey && (
-                <div id="session-worklogs-panel">
-                  <p id="session-worklogs-meta" className="detail mono">
-                    RAM-only worklogs for {sessionWorklogs.issueKey}: count={sessionWorklogs.items.length} | complete={String(sessionWorklogs.complete)}
-                  </p>
-                  <ul id="session-worklogs-list">
-                    {sessionWorklogs.items.map((w) => (
-                      <li key={w.remoteWorklogId}>
-                        <strong className="mono">{w.remoteWorklogId}</strong> ({formatSecs(w.durationSecs)}) — {w.description || "(no description)"} |{" "}
-                        <span className="mono">
-                          {w.authorId === sessionWorklogs.verifiedUserId ? "verified-user" : `other-author:${w.authorId}`}
-                        </span>{" "}
-                        {w.authorId === sessionWorklogs.verifiedUserId && (
-                          <>
-                            <button
-                              type="button"
-                              data-stage-edit={w.remoteWorklogId}
-                              onClick={() => {
-                                setStagingEditWl(w);
-                                setStageEditDur(formatSecs(w.durationSecs));
-                                setStageEditDesc(w.description);
-                              }}
-                            >
-                              Stage edit
-                            </button>{" "}
-                            <button
-                              type="button"
-                              data-stage-delete={w.remoteWorklogId}
-                              onClick={() => void onStageDelete(w)}
-                            >
-                              Stage delete
-                            </button>{" "}
-                            <button
-                              type="button"
-                              data-duplicate-wl={w.remoteWorklogId}
-                              onClick={() => {
-                                setDuplicatingWl(w);
-                                setDupDur(formatSecs(w.durationSecs));
-                                setDupDesc(w.description);
-                                setDupClearDest(false);
-                              }}
-                            >
-                              Duplicate…
-                            </button>{" "}
-                            <button
-                              type="button"
-                              data-split-wl={w.remoteWorklogId}
-                              onClick={() => {
-                                setSplittingWl(w);
-                                const half = Math.max(60, Math.floor(w.durationSecs / 2));
-                                const rem = Math.max(60, w.durationSecs - half);
-                                setSplitP1Dur(formatSecs(half));
-                                setSplitP1Desc(`${w.description} (part 1)`);
-                                setSplitP2Dur(formatSecs(rem));
-                                setSplitP2Desc(`${w.description} (part 2)`);
-                              }}
-                            >
-                              Split…
-                            </button>
-                          </>
-                        )}
+
+            <form onSubmit={onFindByKey} className="btn-row">
+              <input
+                id="find-issue-key"
+                type="text"
+                className="mono"
+                value={findKeyInput}
+                onChange={(e) => setFindKeyInput(e.target.value)}
+                placeholder="Find key (PROJ-99)"
+                aria-label="Find issue by key"
+              />
+              <Button id="find-issue-btn" type="submit" size="sm" disabled={!selectedConnId}>
+                <Search aria-hidden="true" />
+                <span>Find</span>
+              </Button>
+            </form>
+
+            <Button
+              id="toggle-connections-btn"
+              size="sm"
+              variant={showConnectionsPanel || connections.length === 0 ? "primary" : "default"}
+              onClick={() => setShowConnectionsPanel((v) => !v)}
+            >
+              <Link2 aria-hidden="true" />
+              <span>Connections ({connections.length})</span>
+            </Button>
+
+            {inspected && (
+              <Button
+                id="open-inspector-drawer-btn"
+                size="sm"
+                variant="ghost"
+                onClick={() => setInspectorDrawerOpen(true)}
+                title="Open issue inspector drawer"
+              >
+                <PanelRightOpen aria-hidden="true" />
+                <span>Inspector</span>
+              </Button>
+            )}
+          </div>
+
+          {(showConnectionsPanel || connections.length === 0) && (
+            <div className="page-pad">
+              <Panel
+                title="Jira Connections"
+                subtitle={
+                  disclosure ||
+                  "Jira Cloud connections use personal email and an API token stored in Windows Credential Manager."
+                }
+              >
+                <form onSubmit={onConnect} className="form-grid-2">
+                  <Field label="Site URL" htmlFor="jira-site-url">
+                    <input
+                      id="jira-site-url"
+                      type="text"
+                      value={siteUrl}
+                      onChange={(e) => setSiteUrl(e.target.value)}
+                      placeholder="https://your-site.atlassian.net"
+                    />
+                  </Field>
+                  <Field label="Account email" htmlFor="jira-email">
+                    <input
+                      id="jira-email"
+                      type="text"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                    />
+                  </Field>
+                  <Field label="API token" htmlFor="jira-token">
+                    <input
+                      id="jira-token"
+                      type="password"
+                      value={apiToken}
+                      onChange={(e) => setApiToken(e.target.value)}
+                      placeholder="OS-stored API token"
+                    />
+                  </Field>
+                  <Field label="Display label (optional)" htmlFor="jira-safe-name">
+                    <input
+                      id="jira-safe-name"
+                      type="text"
+                      value={safeName}
+                      onChange={(e) => setSafeName(e.target.value)}
+                      placeholder="e.g. Acme Work"
+                    />
+                  </Field>
+                  <div className="btn-row">
+                    <Button id="jira-connect-btn" type="submit" variant="primary">
+                      Verify &amp; add Jira account
+                    </Button>
+                  </div>
+                </form>
+                {connMsg && (
+                  <Banner id="jira-conn-msg" tone="ok">
+                    {connMsg}
+                  </Banner>
+                )}
+                {connErr && (
+                  <Banner id="jira-conn-err" tone="err">
+                    {connErr}
+                  </Banner>
+                )}
+                {connections.length > 0 && (
+                  <ul id="jira-connections-list" className="list-rows">
+                    {connections.map((c) => (
+                      <li
+                        key={c.connectionId}
+                        className={`list-row ${selectedConnId === c.connectionId ? "selected" : ""}`}
+                      >
+                        <div className="list-row-main">
+                          <span className="list-row-title">{c.safeName}</span>
+                          <span className="list-row-meta mono">{c.resourceId}</span>
+                        </div>
+                        <div className="btn-row">
+                          <Button
+                            size="sm"
+                            variant={selectedConnId === c.connectionId ? "primary" : "default"}
+                            data-conn-select={c.connectionId}
+                            onClick={() => setSelectedConnId(c.connectionId)}
+                          >
+                            Select
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            data-conn-test={c.connectionId}
+                            onClick={() => onTestConn(c.connectionId)}
+                          >
+                            Test
+                          </Button>
+                        </div>
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
+                )}
+              </Panel>
             </div>
           )}
-        </div>
-      </section>
 
-      <section className="settings-row" aria-labelledby="pending-publish-heading">
-        <div>
-          <h2 id="pending-publish-heading">Pending Changes — Review &amp; Publish (JWD-064 / JWD-065 / JWD-091)</h2>
-          <p>Each bound draft requires explicit per-entry confirmation. Confirmed writes store minimal receipts only and remove completed draft payloads.</p>
-        </div>
-        <div className="diagnostic-panel">
-          {publishMsg && <p id="publish-msg" role="status" className="detail">{publishMsg}</p>}
-          {publishErr && <p id="publish-err" role="alert" className="detail">{publishErr}</p>}
+          {issuesErr && (
+            <div className="page-pad">
+              <Banner id="issues-err" tone="err">
+                {issuesErr}
+              </Banner>
+            </div>
+          )}
+          {inspectErr && (
+            <div className="page-pad">
+              <Banner id="inspect-err" tone="err">
+                {inspectErr}
+              </Banner>
+            </div>
+          )}
+
+          <div className="issues-split">
+            <div className="issues-pane">
+              {assigned ? (
+                <>
+                  <div className="toolbar">
+                    <span id="issues-meta" className="detail-text mono">
+                      Assigned: {assigned.assignedCount} · Showing: {assigned.items.length} ·
+                      Coverage: {assigned.complete ? "complete" : "incomplete"}
+                    </span>
+                  </div>
+                  <ul id="assigned-issues-list" className="list-rows">
+                    {assigned.items.map((it) => {
+                      const isSel =
+                        inspected?.itemKey === it.itemKey &&
+                        inspected?.connectionId === it.connectionId;
+                      return (
+                        <li
+                          key={it.itemKey}
+                          className={`issue-row ${density === "compact" ? "dense" : ""} ${isSel ? "selected" : ""}`}
+                          onClick={() => {
+                            setInspected(it);
+                            setTransitions([]);
+                          }}
+                        >
+                          <KeyBadge>{it.itemKey}</KeyBadge>
+                          <div className="list-row-main">
+                            <span className="list-row-title">{it.summary}</span>
+                            {density === "comfortable" && (
+                              <span className="list-row-meta">
+                                {it.priorityName ? `Priority: ${it.priorityName}` : "Standard"}
+                                {it.dueDate ? ` · Due ${it.dueDate}` : ""}
+                              </span>
+                            )}
+                          </div>
+                          <span className="issue-status-col">
+                            <StatusBadge tone="accent">{it.statusName}</StatusBadge>
+                          </span>
+                          <div className="btn-row">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onPrefillFromIssue(it.connectionId, it.itemKey);
+                              }}
+                            >
+                              Log local
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              ) : (
+                <EmptyState
+                  title="No assigned issues loaded yet"
+                  description="Select a connected Jira account and click Load assigned to fetch your complete assigned list into session memory."
+                />
+              )}
+            </div>
+
+            <aside className="inspector-pane" aria-label="Issue inspector">
+              {renderInspectorBody()}
+            </aside>
+          </div>
+
+          {inspectorDrawerOpen && (
+            <div
+              className="drawer-backdrop"
+              role="presentation"
+              onClick={() => setInspectorDrawerOpen(false)}
+            >
+              <div
+                className="drawer-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Issue inspector drawer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="overlay-header">
+                  <h2>Issue inspector</h2>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label="Close inspector"
+                    onClick={() => setInspectorDrawerOpen(false)}
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                </div>
+                <div className="issues-pane">{renderInspectorBody()}</div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {mode === "pending" && (
+        <div className="page-pad">
+          {publishMsg && (
+            <Banner id="publish-msg" tone="ok">
+              {publishMsg}
+            </Banner>
+          )}
+          {publishErr && (
+            <Banner id="publish-err" tone="err">
+              {publishErr}
+            </Banner>
+          )}
+
           {lastConflict && (
-            <div id="preflight-conflict-panel" className="plain-panel">
-              <strong>Preflight conflict ({lastConflict.conflict.kind}) — {connById.get(lastConflict.connectionId)?.safeName ?? lastConflict.connectionId}</strong>
-              <p className="detail">{lastConflict.conflict.summary}</p>
-              <p className="detail mono">
-                base={lastConflict.conflict.base.durationSecs}s | desired={lastConflict.conflict.localDesired.durationSecs}s | remote={lastConflict.conflict.latestRemote ? `${lastConflict.conflict.latestRemote.durationSecs}s` : "deleted"}
-              </p>
-              <div className="button-row">
-                <button
+            <Panel
+              id="preflight-conflict-panel"
+              title={`Preflight conflict (${lastConflict.conflict.kind})`}
+              subtitle={`Account: ${connById.get(lastConflict.connectionId)?.safeName ?? lastConflict.connectionId}`}
+            >
+              <Banner tone="warn">{lastConflict.conflict.summary}</Banner>
+              <div className="conflict-cols">
+                <div className="conflict-box">
+                  <strong>Base snapshot</strong>
+                  <span className="mono">
+                    {formatSecs(lastConflict.conflict.base.durationSecs)}
+                  </span>
+                  <span className="detail-text">
+                    {lastConflict.conflict.base.description || "(no description)"}
+                  </span>
+                </div>
+                <div className="conflict-box">
+                  <strong>Your local change</strong>
+                  <span className="mono">
+                    {formatSecs(lastConflict.conflict.localDesired.durationSecs)}
+                  </span>
+                  <span className="detail-text">
+                    {lastConflict.conflict.localDesired.description || "(no description)"}
+                  </span>
+                </div>
+                <div className="conflict-box">
+                  <strong>Latest remote</strong>
+                  <span className="mono">
+                    {lastConflict.conflict.latestRemote
+                      ? formatSecs(lastConflict.conflict.latestRemote.durationSecs)
+                      : "Deleted remotely"}
+                  </span>
+                  <span className="detail-text">
+                    {lastConflict.conflict.latestRemote?.description || "No longer present"}
+                  </span>
+                </div>
+              </div>
+              <div className="btn-row">
+                <Button
                   id="conflict-keep-remote-btn"
-                  type="button"
+                  variant="danger"
                   onClick={() => void onUndoStaged(lastConflict.localId, lastConflict.revision)}
                 >
                   Keep remote (discard local)
-                </button>
+                </Button>
               </div>
               {lastConflict.conflict.latestRemote && (
-                <form onSubmit={onResolveConflictRevise} className="button-row">
+                <form onSubmit={onResolveConflictRevise} className="btn-row">
                   <input
                     id="conflict-revise-dur"
                     type="text"
+                    className="mono"
                     value={conflictReviseDur}
                     onChange={(e) => setConflictReviseDur(e.target.value)}
                     aria-label="Revised duration"
@@ -892,85 +1283,131 @@ export function JiraWorkspace({
                     onChange={(e) => setConflictReviseDesc(e.target.value)}
                     aria-label="Revised description"
                   />
-                  <button id="conflict-revise-btn" type="submit">
+                  <Button id="conflict-revise-btn" type="submit" variant="primary">
                     Revise local &amp; refresh baseline
-                  </button>
+                  </Button>
                 </form>
               )}
-            </div>
+            </Panel>
           )}
 
           {deletedUndo && (
-            <div id="deleted-undo-banner" className="plain-panel">
-              <p className="detail">
-                Deleted {deletedUndo.originalRemoteId} ({formatSecs(deletedUndo.durationSecs)} on {deletedUndo.itemKey}). {deletedUndo.sessionOnlyNotice}
-              </p>
-              <button id="recreate-deleted-btn" type="button" onClick={() => void onRecreateDeleted()}>
-                Recreate as new local draft
-              </button>
+            <div id="deleted-undo-banner">
+              <Banner tone="info">
+                <span>
+                  Deleted <KeyBadge>{deletedUndo.originalRemoteId}</KeyBadge> (
+                  {formatSecs(deletedUndo.durationSecs)} on {deletedUndo.itemKey}).{" "}
+                  {deletedUndo.sessionOnlyNotice}
+                </span>{" "}
+                <Button
+                  id="recreate-deleted-btn"
+                  size="sm"
+                  onClick={() => void onRecreateDeleted()}
+                >
+                  <Undo2 aria-hidden="true" />
+                  <span>Recreate as new local draft</span>
+                </Button>
+              </Banner>
             </div>
           )}
 
-          {selectedConnId && (
-            <form onSubmit={onCreateBulkDrafts}>
-              <label htmlFor="bulk-drafts-input">Bulk local drafts (JWD-026, one per line: ISSUE-KEY | duration | description)</label>
-              <textarea
-                id="bulk-drafts-input"
-                rows={2}
-                value={bulkInput}
-                onChange={(e) => setBulkInput(e.target.value)}
-                placeholder="WLS-10 | 30m | First item"
+          {/* Pending Drafts */}
+          <Panel
+            title={`Pending changes (${boundDrafts.length})`}
+            subtitle="Each entry requires its own explicit confirmation before sending to Jira."
+            noBodyPad
+          >
+            {boundDrafts.length === 0 ? (
+              <EmptyState
+                icon={<CheckCircle2 size={24} aria-hidden="true" />}
+                title="No bound drafts awaiting review"
+                description="Save local work for an issue or stage an edit/delete to review changes here."
               />
-              <button id="bulk-create-btn" type="submit">Create bulk local drafts (0 POSTs)</button>
-              {bulkMsg && <p id="bulk-msg" role="status" className="detail">{bulkMsg}</p>}
-            </form>
-          )}
+            ) : (
+              <ul id="bound-drafts-list" className="list-rows">
+                {boundDrafts.map((wl) => {
+                  const targetConn = wl.connectionId ? connById.get(wl.connectionId) : undefined;
+                  return (
+                    <li key={wl.localId} className="list-row">
+                      <div className="list-row-main">
+                        <span className="list-row-title">
+                          {wl.description || "(no description)"}
+                        </span>
+                        <div className="list-row-meta">
+                          <KeyBadge>{wl.targetIssueKey}</KeyBadge>
+                          <span>{targetConn?.safeName ?? wl.connectionId}</span>
+                          <StatusBadge
+                            tone={
+                              wl.changeKind === "delete"
+                                ? "err"
+                                : wl.changeKind === "update"
+                                  ? "warn"
+                                  : "accent"
+                            }
+                          >
+                            {wl.changeKind === "delete"
+                              ? "Pending delete"
+                              : wl.changeKind === "update"
+                                ? "Pending update"
+                                : "New local draft"}
+                          </StatusBadge>
+                        </div>
+                      </div>
+                      <div className="btn-row">
+                        <span className="mono">
+                          <strong>{formatSecs(wl.durationSecs)}</strong>
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          data-review-publish={wl.localId}
+                          onClick={() => setReviewDraft(wl)}
+                        >
+                          <Send aria-hidden="true" />
+                          <span>Review &amp; Publish</span>
+                        </Button>
+                        {(wl.changeKind === "update" || wl.changeKind === "delete") && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            data-undo-staged={wl.localId}
+                            onClick={() => void onUndoStaged(wl.localId, wl.revision)}
+                          >
+                            <Undo2 aria-hidden="true" />
+                            <span>Undo</span>
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
 
-          {boundDrafts.length === 0 ? (
-            <p id="bound-drafts-empty" className="detail">No bound drafts awaiting review.</p>
-          ) : (
-            <ul id="bound-drafts-list">
-              {boundDrafts.map((wl) => {
-                const targetConn = wl.connectionId ? connById.get(wl.connectionId) : undefined;
-                return (
-                  <li key={wl.localId}>
-                    <strong className="mono">{wl.targetIssueKey}</strong> ({targetConn?.safeName ?? wl.connectionId}) —{" "}
-                    {wl.changeKind === "update" && <span className="mono">[pending-update] </span>}
-                    {wl.changeKind === "delete" && <span className="mono">[pending-delete] </span>}
-                    {formatSecs(wl.durationSecs)} | {wl.description || "(no description)"} |{" "}
-                    <span className="mono">rev={wl.revision}</span>{" "}
-                    <button
-                      type="button"
-                      data-review-publish={wl.localId}
-                      onClick={() => setReviewDraft(wl)}
-                    >
-                      Review &amp; Publish
-                    </button>{" "}
-                    {(wl.changeKind === "update" || wl.changeKind === "delete") && (
-                      <button
-                        type="button"
-                        data-undo-staged={wl.localId}
-                        onClick={() => void onUndoStaged(wl.localId, wl.revision)}
-                      >
-                        Undo staged
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
+          {/* Split Groups */}
           {splitGroupsMap.size > 0 && (
-            <div id="split-groups-panel">
-              <h3>Ordered Split Groups (JWD-024 / JWD-025)</h3>
-              <ul id="split-groups-list">
+            <Panel
+              id="split-groups-panel"
+              title="Ordered split groups"
+              subtitle="Both affected parts must be separately approved before either request is sent."
+              noBodyPad
+            >
+              <ul id="split-groups-list" className="list-rows">
                 {Array.from(splitGroupsMap.entries()).map(([gid, parts]) => (
-                  <li key={gid}>
-                    <span className="mono">{gid}</span> — {parts.map((p) => `${formatSecs(p.durationSecs)}`).join(" + ")}{" "}
+                  <li key={gid} className="list-row">
+                    <div className="list-row-main">
+                      <span className="list-row-title mono">
+                        {parts.map((p) => formatSecs(p.durationSecs)).join(" + ")}
+                      </span>
+                      <span className="list-row-meta mono">
+                        {parts[0]?.targetIssueKey} · {parts.length} parts
+                      </span>
+                    </div>
                     {parts.length === 2 && (
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
+                        variant="primary"
                         data-review-split={gid}
                         onClick={() => {
                           setSplitApprove1(false);
@@ -978,89 +1415,92 @@ export function JiraWorkspace({
                           setReviewSplitGroup({ groupId: gid, part1: parts[0], part2: parts[1] });
                         }}
                       >
-                        Review &amp; Execute Split
-                      </button>
+                        <Scissors aria-hidden="true" />
+                        <span>Review &amp; Execute Split</span>
+                      </Button>
                     )}
                   </li>
                 ))}
               </ul>
-            </div>
+            </Panel>
           )}
 
-          {unboundDrafts.length > 0 && selectedConnId && (
-            <div className="button-row">
-              <input
-                id="bind-issue-key-input"
-                type="text"
-                value={bindKeyInput}
-                onChange={(e) => setBindKeyInput(e.target.value)}
-                placeholder="Target issue key (e.g. PROJ-10)"
-              />
-              {unboundDrafts.slice(0, 3).map((wl) => (
-                <button
-                  key={wl.localId}
-                  type="button"
-                  data-bind-draft={wl.localId}
-                  onClick={() => onBindDraft(wl)}
-                >
-                  Bind {wl.localId}
-                </button>
-              ))}
-            </div>
-          )}
-
+          {/* Needs Checking (Unknown outcomes) */}
           {unknownOps.length > 0 && (
-            <div id="needs-checking-panel">
-              <h3>Guided Needs checking recovery — Reconcile without replay (JWD-091 / JWD-092)</h3>
-              <p id="unresolved-totals-banner" className="detail mono">
-                Unresolved — Needs checking (excluded from verified totals): {formatSecs(unresolvedNeedsCheckingSecs)} across {unknownOps.length} operation(s). Automatic resend is disabled.
-              </p>
-              <ul id="needs-checking-list">
+            <Panel
+              id="needs-checking-panel"
+              title="Needs checking — unresolved outcomes"
+              subtitle="Automatic resend is disabled. Inspect recent Jira entries to link or mark not applied."
+            >
+              <Banner id="unresolved-totals-banner" tone="warn">
+                <AlertTriangle size={15} aria-hidden="true" /> Unresolved — excluded from verified
+                totals: <strong className="mono">{formatSecs(unresolvedNeedsCheckingSecs)}</strong>{" "}
+                across {unknownOps.length} operation(s).
+              </Banner>
+              <ul id="needs-checking-list" className="list-rows">
                 {unknownOps.map((op) => {
                   const localDraft = worklogById.get(op.localId);
                   const targetConn = connById.get(op.connectionId);
                   return (
-                    <li key={op.operationId}>
-                      <span className="mono">{op.operationId}</span> | Account: {targetConn?.safeName ?? op.connectionId} ({targetConn?.resourceId ?? ""}) | Target: <strong className="mono">{op.targetIssueKey}</strong> (rev={op.boundRevision})
-                      {localDraft && (
-                        <> — Local work: <strong>{formatSecs(localDraft.durationSecs)}</strong> ({localDraft.startUtc}) &ldquo;{localDraft.description || "(no description)"}&rdquo;</>
-                      )}{" "}
-                      <button
-                        type="button"
+                    <li key={op.operationId} className="list-row">
+                      <div className="list-row-main">
+                        <span className="list-row-title">
+                          <KeyBadge>{op.targetIssueKey}</KeyBadge>{" "}
+                          {targetConn?.safeName ?? op.connectionId}
+                        </span>
+                        <span className="list-row-meta">
+                          <StatusBadge tone="warn">Needs checking</StatusBadge>
+                          {localDraft && (
+                            <span className="mono">
+                              {formatSecs(localDraft.durationSecs)} · {localDraft.description || "(no description)"}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <Button
+                        size="sm"
                         data-reconcile-check={op.operationId}
                         onClick={() => onCheckReconcile(op.operationId)}
                       >
                         Inspect recent Jira entries
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}
               </ul>
-            </div>
+            </Panel>
           )}
 
           {reconcileResult && (
-            <div id="reconcile-result-panel" className="plain-panel">
-              <p className="detail mono">
-                Reconciliation for {reconcileResult.operation.operationId}: candidates={reconcileResult.candidateCount} | strongEvidence={reconcileResult.strongEvidenceRemoteId ?? "none"}
+            <Panel
+              id="reconcile-result-panel"
+              title="Guided reconciliation"
+              subtitle="Read-only candidate inspection; never auto-links by similarity."
+            >
+              <p className="detail-text mono">
+                Candidates: {reconcileResult.candidateCount} · Strong evidence:{" "}
+                {reconcileResult.strongEvidenceRemoteId ?? "none"}
               </p>
               {reconcileResult.evidenceReason && (
-                <p className="detail">{reconcileResult.evidenceReason}</p>
+                <Banner tone="info">{reconcileResult.evidenceReason}</Banner>
               )}
               {reconcileResult.candidates.length > 0 && (
-                <ul id="reconcile-candidates-list">
+                <ul id="reconcile-candidates-list" className="list-rows">
                   {reconcileResult.candidates.map((c) => (
-                    <li key={c.remoteWorklogId} className="mono">
-                      remote={c.remoteWorklogId} | {formatSecs(c.durationSecs)} | {c.startedUtc} | {c.description || "(no comment)"}
+                    <li key={c.remoteWorklogId} className="list-row mono">
+                      <span>
+                        {c.remoteWorklogId} · {formatSecs(c.durationSecs)} · {c.startedUtc} ·{" "}
+                        {c.description || "(no comment)"}
+                      </span>
                     </li>
                   ))}
                 </ul>
               )}
-              <div className="button-row">
+              <div className="btn-row">
                 {reconcileResult.strongEvidenceRemoteId ? (
-                  <button
+                  <Button
                     id="reconcile-link-btn"
-                    type="button"
+                    variant="primary"
                     onClick={() =>
                       onLinkReconciled(
                         reconcileResult.operation.operationId,
@@ -1069,19 +1509,20 @@ export function JiraWorkspace({
                     }
                   >
                     Confirm link to {reconcileResult.strongEvidenceRemoteId} (no replay)
-                  </button>
+                  </Button>
                 ) : (
-                  <p className="detail">Insufficient strong evidence; held in Needs checking (never auto-linked by similarity).</p>
+                  <Banner tone="warn">
+                    Insufficient strong evidence; held in Needs checking.
+                  </Banner>
                 )}
-                <button
+                <Button
                   id="reconcile-keep-unresolved-btn"
-                  type="button"
                   onClick={() => setReconcileResult(null)}
                 >
                   Keep unresolved
-                </button>
+                </Button>
               </div>
-              <label className="detail">
+              <label className="detail-text">
                 <input
                   id="reconcile-not-applied-confirm-chk"
                   type="checkbox"
@@ -1091,158 +1532,277 @@ export function JiraWorkspace({
                 I inspected recent Jira entries and confirmed this worklog was not applied.
               </label>
               <div>
-                <button
+                <Button
                   id="reconcile-not-applied-btn"
-                  type="button"
                   disabled={!notAppliedEvidenceAck}
                   onClick={() => onMarkNotApplied(reconcileResult.operation.operationId)}
                 >
                   Mark not applied (returns draft for fresh review)
-                </button>
+                </Button>
               </div>
-            </div>
+            </Panel>
           )}
 
+          {/* Bulk Local Drafts & Destination Binding */}
+          {selectedConnId && (
+            <Panel
+              title="Bulk local drafts"
+              subtitle="Creates local unpublished drafts only (zero remote requests). Confirm each entry individually to publish."
+            >
+              <form onSubmit={onCreateBulkDrafts} className="panel-body">
+                <Field
+                  label="One entry per line: ISSUE-KEY | duration | description"
+                  htmlFor="bulk-drafts-input"
+                >
+                  <textarea
+                    id="bulk-drafts-input"
+                    rows={2}
+                    value={bulkInput}
+                    onChange={(e) => setBulkInput(e.target.value)}
+                    placeholder="WLS-10 | 30m | First item"
+                  />
+                </Field>
+                <div className="btn-row">
+                  <Button id="bulk-create-btn" type="submit" variant="primary">
+                    Create bulk local drafts (0 POSTs)
+                  </Button>
+                </div>
+                {bulkMsg && (
+                  <Banner id="bulk-msg" tone="ok">
+                    {bulkMsg}
+                  </Banner>
+                )}
+              </form>
+            </Panel>
+          )}
+
+          {unboundDrafts.length > 0 && selectedConnId && (
+            <Panel
+              title="Bind local drafts to an issue"
+              subtitle="Links an existing local draft to a Jira issue without publishing."
+            >
+              <div className="btn-row">
+                <input
+                  id="bind-issue-key-input"
+                  type="text"
+                  className="mono"
+                  value={bindKeyInput}
+                  onChange={(e) => setBindKeyInput(e.target.value)}
+                  placeholder="Target issue key (e.g. PROJ-10)"
+                />
+                {unboundDrafts.slice(0, 3).map((wl) => (
+                  <Button
+                    key={wl.localId}
+                    size="sm"
+                    data-bind-draft={wl.localId}
+                    onClick={() => onBindDraft(wl)}
+                  >
+                    Bind ({formatSecs(wl.durationSecs)})
+                  </Button>
+                ))}
+              </div>
+            </Panel>
+          )}
+
+          {/* Confirmed Receipts */}
           {receiptsData && receiptsData.receipts.length > 0 && (
-            <div id="receipts-panel">
-              <h3>Minimal publication receipts ({receiptsData.receipts.length})</h3>
-              <ul id="receipts-list">
+            <Panel
+              id="receipts-panel"
+              title={`Confirmed publication receipts (${receiptsData.receipts.length})`}
+              subtitle="Minimal confirmation records only; completed draft payloads are removed."
+              noBodyPad
+            >
+              <ul id="receipts-list" className="list-rows">
                 {receiptsData.receipts.map((r) => (
-                  <li key={r.operationId} className="mono">
-                    {r.operationId} | remote={r.remoteWorklogId} | {r.outcome} | {r.confirmedAtUtc}
+                  <li key={r.operationId} className="list-row mono">
+                    <span>
+                      <KeyBadge>{r.remoteWorklogId}</KeyBadge> · {r.outcome}
+                    </span>
+                    <span className="detail-text">{r.confirmedAtUtc}</span>
                   </li>
                 ))}
               </ul>
-            </div>
+            </Panel>
           )}
         </div>
-      </section>
+      )}
 
+      {/* Single-Entry Publish Confirmation */}
       <OverlayDialog
         id="publish-confirm-dialog"
         title="Confirm single-entry Jira publication"
         open={reviewDraft !== null}
         onClose={() => setReviewDraft(null)}
+        footer={
+          <>
+            <Button
+              id="publish-cancel-btn"
+              disabled={publishBusy}
+              onClick={() => setReviewDraft(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              id="publish-confirm-btn"
+              variant="primary"
+              loading={publishBusy}
+              onClick={onConfirmPublish}
+            >
+              {publishBusy ? "Publishing…" : "Confirm & Publish"}
+            </Button>
+          </>
+        }
       >
         {reviewDraft && (
           <div id="publish-confirm-body">
-            <p>
-              <strong>Account:</strong>{" "}
-              {reviewDraft.connectionId
-                ? `${connById.get(reviewDraft.connectionId)?.safeName ?? reviewDraft.connectionId} (${connById.get(reviewDraft.connectionId)?.resourceId ?? ""})`
-                : "Unknown"}
+            <dl className="kv-grid">
+              <dt>Account</dt>
+              <dd>
+                {reviewDraft.connectionId
+                  ? `${connById.get(reviewDraft.connectionId)?.safeName ?? reviewDraft.connectionId} (${connById.get(reviewDraft.connectionId)?.resourceId ?? ""})`
+                  : "Unknown"}
+              </dd>
+              <dt>Target issue</dt>
+              <dd>
+                <KeyBadge>{reviewDraft.targetIssueKey}</KeyBadge>
+              </dd>
+              <dt>Duration</dt>
+              <dd className="mono">{formatSecs(reviewDraft.durationSecs)}</dd>
+              <dt>Start (UTC)</dt>
+              <dd className="mono">{reviewDraft.startUtc}</dd>
+              <dt>Description</dt>
+              <dd>{reviewDraft.description || "(no description)"}</dd>
+            </dl>
+            <p className="detail-text mono">
+              Approval digest: {reviewDraft.approvalHash}
             </p>
-            <p>
-              <strong>Target issue:</strong> <span className="mono">{reviewDraft.targetIssueKey}</span>
-            </p>
-            <p>
-              <strong>Duration:</strong> {formatSecs(reviewDraft.durationSecs)} | <strong>Start (UTC):</strong>{" "}
-              <span className="mono">{reviewDraft.startUtc}</span>
-            </p>
-            <p>
-              <strong>Description:</strong> {reviewDraft.description || "(no description)"}
-            </p>
-            <p className="detail mono">
-              Entry {reviewDraft.localId} | rev={reviewDraft.revision} | approval={reviewDraft.approvalHash}
-            </p>
-            <div className="button-row">
-              <button
-                id="publish-cancel-btn"
-                type="button"
-                disabled={publishBusy}
-                onClick={() => setReviewDraft(null)}
-              >
-                Cancel
-              </button>
-              <button
-                id="publish-confirm-btn"
-                type="button"
-                disabled={publishBusy}
-                onClick={onConfirmPublish}
-              >
-                {publishBusy ? "Publishing…" : "Confirm & Publish"}
-              </button>
-            </div>
           </div>
         )}
       </OverlayDialog>
 
+      {/* Explicit Status Transition Confirmation */}
       <OverlayDialog
         id="transition-confirm-dialog"
-        title="Confirm explicit Jira status transition (JWD-027)"
+        title="Confirm Jira status transition"
         open={transitionConfirmOpen && inspected !== null}
         onClose={() => setTransitionConfirmOpen(false)}
+        footer={
+          <>
+            <Button
+              id="transition-cancel-btn"
+              onClick={() => setTransitionConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button id="transition-confirm-btn" variant="primary" onClick={onConfirmTransition}>
+              Confirm transition
+            </Button>
+          </>
+        }
       >
         {inspected && (
-          <div>
-            <p>
-              <strong>Account:</strong> {connById.get(inspected.connectionId)?.safeName ?? inspected.connectionId} |{" "}
-              <strong>Issue:</strong> <span className="mono">{inspected.itemKey}</span>
-            </p>
-            <p>
-              <strong>Target transition:</strong>{" "}
-              {transitions.find((t) => t.transitionId === selectedTransitionId)?.name ?? selectedTransitionId}
-            </p>
-            <p className="detail">Separate online status action outside the worklog Publish queue.</p>
-            <div className="button-row">
-              <button id="transition-cancel-btn" type="button" onClick={() => setTransitionConfirmOpen(false)}>
-                Cancel
-              </button>
-              <button id="transition-confirm-btn" type="button" onClick={onConfirmTransition}>
-                Confirm transition
-              </button>
-            </div>
-          </div>
+          <>
+            <dl className="kv-grid">
+              <dt>Account</dt>
+              <dd>{connById.get(inspected.connectionId)?.safeName ?? inspected.connectionId}</dd>
+              <dt>Issue</dt>
+              <dd>
+                <KeyBadge>{inspected.itemKey}</KeyBadge>
+              </dd>
+              <dt>Transition</dt>
+              <dd>
+                {transitions.find((t) => t.transitionId === selectedTransitionId)?.name ??
+                  selectedTransitionId}
+              </dd>
+            </dl>
+            <Banner tone="info">
+              Separate online status action outside the worklog Publish queue.
+            </Banner>
+          </>
         )}
       </OverlayDialog>
 
+      {/* Stage Remote Edit Dialog */}
       <OverlayDialog
         id="stage-edit-dialog"
-        title="Stage local edit for remote worklog (JWD-021)"
+        title="Stage local edit for remote worklog"
         open={stagingEditWl !== null}
         onClose={() => setStagingEditWl(null)}
+        footer={
+          <>
+            <Button onClick={() => setStagingEditWl(null)}>Cancel</Button>
+            <Button id="stage-edit-save-btn" type="submit" form="stage-edit-form" variant="primary">
+              Stage edit locally (0 calls)
+            </Button>
+          </>
+        }
       >
         {stagingEditWl && (
-          <form onSubmit={onSubmitStageEdit}>
-            <p className="detail mono">
-              Baseline: {stagingEditWl.remoteWorklogId} on {stagingEditWl.itemKey} ({formatSecs(stagingEditWl.durationSecs)})
-            </p>
-            <label htmlFor="stage-edit-dur">New duration</label>
-            <input
-              id="stage-edit-dur"
-              type="text"
-              value={stageEditDur}
-              onChange={(e) => setStageEditDur(e.target.value)}
-            />
-            <label htmlFor="stage-edit-desc">New description</label>
-            <input
-              id="stage-edit-desc"
-              type="text"
-              value={stageEditDesc}
-              onChange={(e) => setStageEditDesc(e.target.value)}
-            />
-            <div className="button-row">
-              <button type="button" onClick={() => setStagingEditWl(null)}>Cancel</button>
-              <button id="stage-edit-save-btn" type="submit">Stage edit locally (0 provider calls)</button>
-            </div>
+          <form id="stage-edit-form" onSubmit={onSubmitStageEdit} className="panel-body">
+            <Banner tone="info">
+              Baseline: <KeyBadge>{stagingEditWl.remoteWorklogId}</KeyBadge> on{" "}
+              <KeyBadge>{stagingEditWl.itemKey}</KeyBadge> ({formatSecs(stagingEditWl.durationSecs)})
+            </Banner>
+            <Field label="New duration" htmlFor="stage-edit-dur">
+              <input
+                id="stage-edit-dur"
+                type="text"
+                className="mono"
+                value={stageEditDur}
+                onChange={(e) => setStageEditDur(e.target.value)}
+              />
+            </Field>
+            <Field label="New description" htmlFor="stage-edit-desc">
+              <input
+                id="stage-edit-desc"
+                type="text"
+                value={stageEditDesc}
+                onChange={(e) => setStageEditDesc(e.target.value)}
+              />
+            </Field>
           </form>
         )}
       </OverlayDialog>
 
+      {/* Duplicate Worklog Dialog */}
       <OverlayDialog
         id="duplicate-wl-dialog"
-        title="Duplicate worklog into new local draft (JWD-023)"
+        title="Duplicate worklog into new local draft"
         open={duplicatingWl !== null}
         onClose={() => setDuplicatingWl(null)}
+        footer={
+          <>
+            <Button onClick={() => setDuplicatingWl(null)}>Cancel</Button>
+            <Button id="dup-save-btn" type="submit" form="dup-wl-form" variant="primary">
+              Save local duplicate
+            </Button>
+          </>
+        }
       >
         {duplicatingWl && (
-          <form onSubmit={onSubmitDuplicate}>
-            <p className="detail">Original {duplicatingWl.remoteWorklogId} remains untouched. Saving creates a new local draft only.</p>
-            <label htmlFor="dup-dur">Duration</label>
-            <input id="dup-dur" type="text" value={dupDur} onChange={(e) => setDupDur(e.target.value)} />
-            <label htmlFor="dup-desc">Description</label>
-            <input id="dup-desc" type="text" value={dupDesc} onChange={(e) => setDupDesc(e.target.value)} />
-            <label className="detail">
+          <form id="dup-wl-form" onSubmit={onSubmitDuplicate} className="panel-body">
+            <Banner tone="info">
+              Original <KeyBadge>{duplicatingWl.remoteWorklogId}</KeyBadge> remains untouched.
+              Saving creates a new local draft only.
+            </Banner>
+            <Field label="Duration" htmlFor="dup-dur">
+              <input
+                id="dup-dur"
+                type="text"
+                className="mono"
+                value={dupDur}
+                onChange={(e) => setDupDur(e.target.value)}
+              />
+            </Field>
+            <Field label="Description" htmlFor="dup-desc">
+              <input
+                id="dup-desc"
+                type="text"
+                value={dupDesc}
+                onChange={(e) => setDupDesc(e.target.value)}
+              />
+            </Field>
+            <label className="detail-text">
               <input
                 id="dup-clear-dest-chk"
                 type="checkbox"
@@ -1251,84 +1811,129 @@ export function JiraWorkspace({
               />{" "}
               Clear external destination (save as unbound local draft)
             </label>
-            <div className="button-row">
-              <button type="button" onClick={() => setDuplicatingWl(null)}>Cancel</button>
-              <button id="dup-save-btn" type="submit">Save local duplicate</button>
-            </div>
           </form>
         )}
       </OverlayDialog>
 
+      {/* Stage Split Dialog */}
       <OverlayDialog
         id="stage-split-dialog"
-        title="Stage two-part worklog split (JWD-024 / JWD-025)"
+        title="Stage two-part worklog split"
         open={splittingWl !== null}
         onClose={() => setSplittingWl(null)}
+        footer={
+          <>
+            <Button onClick={() => setSplittingWl(null)}>Cancel</Button>
+            <Button
+              id="stage-split-save-btn"
+              type="submit"
+              form="stage-split-form"
+              variant="primary"
+            >
+              Stage split locally (0 calls)
+            </Button>
+          </>
+        }
       >
         {splittingWl && (
-          <form onSubmit={onSubmitStageSplit}>
-            <p className="detail mono">
-              Source: {splittingWl.remoteWorklogId} on {splittingWl.itemKey} ({formatSecs(splittingWl.durationSecs)}). Parts must sum exactly to source.
-            </p>
-            <label htmlFor="split-p1-dur">Part 1 duration (retains original remote ID)</label>
-            <input id="split-p1-dur" type="text" value={splitP1Dur} onChange={(e) => setSplitP1Dur(e.target.value)} />
-            <label htmlFor="split-p1-desc">Part 1 description</label>
-            <input id="split-p1-desc" type="text" value={splitP1Desc} onChange={(e) => setSplitP1Desc(e.target.value)} />
-            <label htmlFor="split-p2-dur">Part 2 duration (new remote worklog)</label>
-            <input id="split-p2-dur" type="text" value={splitP2Dur} onChange={(e) => setSplitP2Dur(e.target.value)} />
-            <label htmlFor="split-p2-desc">Part 2 description</label>
-            <input id="split-p2-desc" type="text" value={splitP2Desc} onChange={(e) => setSplitP2Desc(e.target.value)} />
-            <div className="button-row">
-              <button type="button" onClick={() => setSplittingWl(null)}>Cancel</button>
-              <button id="stage-split-save-btn" type="submit">Stage split locally (0 provider calls)</button>
+          <form id="stage-split-form" onSubmit={onSubmitStageSplit} className="panel-body">
+            <Banner tone="info">
+              Source: <KeyBadge>{splittingWl.remoteWorklogId}</KeyBadge> on{" "}
+              <KeyBadge>{splittingWl.itemKey}</KeyBadge> ({formatSecs(splittingWl.durationSecs)}).
+              Parts must sum exactly to source.
+            </Banner>
+            <div className="form-grid-2">
+              <Field label="Part 1 duration (retains original ID)" htmlFor="split-p1-dur">
+                <input
+                  id="split-p1-dur"
+                  type="text"
+                  className="mono"
+                  value={splitP1Dur}
+                  onChange={(e) => setSplitP1Dur(e.target.value)}
+                />
+              </Field>
+              <Field label="Part 1 description" htmlFor="split-p1-desc">
+                <input
+                  id="split-p1-desc"
+                  type="text"
+                  value={splitP1Desc}
+                  onChange={(e) => setSplitP1Desc(e.target.value)}
+                />
+              </Field>
+              <Field label="Part 2 duration (new remote entry)" htmlFor="split-p2-dur">
+                <input
+                  id="split-p2-dur"
+                  type="text"
+                  className="mono"
+                  value={splitP2Dur}
+                  onChange={(e) => setSplitP2Dur(e.target.value)}
+                />
+              </Field>
+              <Field label="Part 2 description" htmlFor="split-p2-desc">
+                <input
+                  id="split-p2-desc"
+                  type="text"
+                  value={splitP2Desc}
+                  onChange={(e) => setSplitP2Desc(e.target.value)}
+                />
+              </Field>
             </div>
           </form>
         )}
       </OverlayDialog>
 
+      {/* Dual-Checkbox Ordered Split Confirmation */}
       <OverlayDialog
         id="split-confirm-dialog"
-        title="Confirm ordered split execution (JWD-024 / JWD-025)"
+        title="Confirm ordered split execution"
         open={reviewSplitGroup !== null}
         onClose={() => setReviewSplitGroup(null)}
+        footer={
+          <>
+            <Button id="split-cancel-btn" onClick={() => setReviewSplitGroup(null)}>
+              Cancel (send neither step)
+            </Button>
+            <Button
+              id="split-execute-btn"
+              variant="primary"
+              loading={publishBusy}
+              disabled={!splitApprove1 || !splitApprove2}
+              onClick={onConfirmExecuteSplit}
+            >
+              {publishBusy ? "Executing split…" : "Confirm & Execute Split"}
+            </Button>
+          </>
+        }
       >
         {reviewSplitGroup && (
-          <div>
-            <p className="detail">
-              Both parts must be separately confirmed before Step 1 (POST second part, adjustEstimate=leave) and Step 2 (PUT original, adjustEstimate=leave).
-            </p>
-            <label className="detail">
+          <>
+            <Banner tone="warn">
+              Both parts must be separately confirmed before Step 1 (create second part,
+              adjustEstimate=leave) and Step 2 (update original, adjustEstimate=leave).
+            </Banner>
+            <label className="detail-text">
               <input
                 id="split-approve-part1"
                 type="checkbox"
                 checked={splitApprove1}
                 onChange={(e) => setSplitApprove1(e.target.checked)}
               />{" "}
-              Confirm Part 1 (update original): {formatSecs(reviewSplitGroup.part1.durationSecs)} — {reviewSplitGroup.part1.description}
+              Confirm Part 1 (update original):{" "}
+              <strong className="mono">{formatSecs(reviewSplitGroup.part1.durationSecs)}</strong> —{" "}
+              {reviewSplitGroup.part1.description}
             </label>
-            <label className="detail">
+            <label className="detail-text">
               <input
                 id="split-approve-part2"
                 type="checkbox"
                 checked={splitApprove2}
                 onChange={(e) => setSplitApprove2(e.target.checked)}
               />{" "}
-              Confirm Part 2 (create new): {formatSecs(reviewSplitGroup.part2.durationSecs)} — {reviewSplitGroup.part2.description}
+              Confirm Part 2 (create new):{" "}
+              <strong className="mono">{formatSecs(reviewSplitGroup.part2.durationSecs)}</strong> —{" "}
+              {reviewSplitGroup.part2.description}
             </label>
-            <div className="button-row">
-              <button id="split-cancel-btn" type="button" onClick={() => setReviewSplitGroup(null)}>
-                Cancel (send neither step)
-              </button>
-              <button
-                id="split-execute-btn"
-                type="button"
-                disabled={publishBusy || !splitApprove1 || !splitApprove2}
-                onClick={onConfirmExecuteSplit}
-              >
-                {publishBusy ? "Executing split…" : "Confirm & Execute Split"}
-              </button>
-            </div>
-          </div>
+          </>
         )}
       </OverlayDialog>
     </>
