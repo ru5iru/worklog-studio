@@ -1012,11 +1012,48 @@ impl JiraServiceState {
             .ok_or_else(|| "Target connection not found for this profile.".to_owned())?;
         let (email, token) = self.load_secret(&conn.credential_ref)?;
 
-        let (change_id, _kind, base_json_opt) = storage
+        let (c1_id, _k1, b1_opt) = storage
             .get_pending_change_meta(profile_id, part1_local_id)?
             .ok_or_else(|| "Split part 1 has no staged pending change.".to_owned())?;
-        let base_json = base_json_opt
-            .ok_or_else(|| "Split part 1 is missing its captured remote baseline.".to_owned())?;
+        let (c2_id, _k2, b2_opt) = storage
+            .get_pending_change_meta(profile_id, part2_local_id)?
+            .ok_or_else(|| "Split part 2 has no staged pending change.".to_owned())?;
+
+        // Identify whichever part carries the captured remote baseline as original (part 1)
+        let (
+            change_id,
+            base_json,
+            orig_local_id,
+            orig_rev,
+            orig_hash,
+            new_local_id,
+            new_rev,
+            new_hash,
+        ) = if let Some(b1) = b1_opt {
+            (
+                c1_id,
+                b1,
+                part1_local_id,
+                part1_expected_rev,
+                part1_approval_hash,
+                part2_local_id,
+                part2_expected_rev,
+                part2_approval_hash,
+            )
+        } else if let Some(b2) = b2_opt {
+            (
+                c2_id,
+                b2,
+                part2_local_id,
+                part2_expected_rev,
+                part2_approval_hash,
+                part1_local_id,
+                part1_expected_rev,
+                part1_approval_hash,
+            )
+        } else {
+            return Err("Split group is missing its captured remote baseline.".to_owned());
+        };
         let base_val: Value = serde_json::from_str(&base_json)
             .map_err(|_| "Corrupted split baseline JSON.".to_owned())?;
         let base = WorklogBaseline {
@@ -1046,19 +1083,19 @@ impl JiraServiceState {
         // Atomically claim BOTH parts before issuing Step 1!
         let (op_id, att1, part1) = storage.claim_publication_operation(
             profile_id,
-            part1_local_id,
-            part1_expected_rev,
+            orig_local_id,
+            orig_rev,
             connection_id,
             &valid_key,
-            part1_approval_hash,
+            orig_hash,
         )?;
         let (op2_id, att2, part2) = match storage.claim_publication_operation(
             profile_id,
-            part2_local_id,
-            part2_expected_rev,
+            new_local_id,
+            new_rev,
             connection_id,
             &valid_key,
-            part2_approval_hash,
+            new_hash,
         ) {
             Ok(v) => v,
             Err(e) => {
@@ -1095,7 +1132,7 @@ impl JiraServiceState {
         let auth2 = WriteAuthorizationToken {
             local_id: part2.local_id.clone(),
             expected_revision: part2.revision,
-            approval_hash: part2_approval_hash.trim().to_owned(),
+            approval_hash: new_hash.trim().to_owned(),
             attempt_id: att2,
         };
         let post_body = json!({
@@ -1174,7 +1211,7 @@ impl JiraServiceState {
         let auth1 = WriteAuthorizationToken {
             local_id: part1.local_id.clone(),
             expected_revision: part1.revision,
-            approval_hash: part1_approval_hash.trim().to_owned(),
+            approval_hash: orig_hash.trim().to_owned(),
             attempt_id: att1,
         };
         let put_body = json!({
@@ -1219,7 +1256,7 @@ impl JiraServiceState {
                 let _ = storage.record_additional_receipt_and_delete_draft(
                     profile_id,
                     &op2_id,
-                    part2_local_id,
+                    new_local_id,
                     connection_id,
                     &new_part_remote_id,
                     "split",
@@ -1245,7 +1282,7 @@ impl JiraServiceState {
                 let _ = storage.record_additional_receipt_and_delete_draft(
                     profile_id,
                     &op2_id,
-                    part2_local_id,
+                    new_local_id,
                     connection_id,
                     &new_part_remote_id,
                     "split",
