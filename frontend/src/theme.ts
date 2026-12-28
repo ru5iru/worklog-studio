@@ -38,7 +38,7 @@ export function applyThemeToDocument(resolved: ResolvedTheme): void {
 
 /**
  * Session-only theme state (JWD-126 stand-in; durable preference storage and
- * restart persistence are owned by JWD-043). Never writes to localStorage,
+ * restart persistence are owned by JWD-043). Keeps state strictly in memory,
  * never recreates the native timer, and never issues provider network requests.
  */
 export function useThemeController(role: "main" | "secondary") {
