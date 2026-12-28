@@ -91,6 +91,7 @@ export interface LocalWorklog {
   connectionId: string | null;
   targetIssueKey: string | null;
   approvalHash: string | null;
+  changeKind: string | null;
   revision: number;
   durationSecs: number;
   startUtc: string;
@@ -223,12 +224,43 @@ export interface ReceiptsAndPending {
   pendingOperations: PendingOperation[];
 }
 
+export interface WorklogBaseline {
+  remoteWorklogId: string;
+  itemKey: string;
+  startedUtc: string;
+  durationSecs: number;
+  description: string;
+}
+
+export interface PreflightConflict {
+  kind: "remote_modified" | "remote_deleted";
+  summary: string;
+  base: WorklogBaseline;
+  localDesired: WorklogBaseline;
+  latestRemote: WorklogBaseline | null;
+}
+
 export interface PublishDraftResult {
   schemaVersion: 1;
-  outcome: "confirmed" | "rejected" | "needs_checking";
+  outcome: "confirmed" | "rejected" | "needs_checking" | "conflict";
   operationId: string;
   message: string;
   receipt: PublicationReceipt | null;
+  conflict: PreflightConflict | null;
+}
+
+export interface IssueTransition {
+  transitionId: string;
+  name: string;
+}
+
+export interface TransitionResult {
+  schemaVersion: 1;
+  outcome: "confirmed" | "rejected" | "needs_checking";
+  issueKey: string;
+  transitionId: string;
+  message: string;
+  refreshedIssue: ExternalIssue | null;
 }
 
 export interface ReconciliationCheck {
@@ -461,6 +493,7 @@ export function parseLocalWorklog(value: unknown): LocalWorklog {
     ...(item as unknown as LocalWorklog),
     targetIssueKey: typeof item.targetIssueKey === "string" ? item.targetIssueKey : null,
     approvalHash: typeof item.approvalHash === "string" ? item.approvalHash : null,
+    changeKind: typeof item.changeKind === "string" ? item.changeKind : null,
   };
 }
 
@@ -645,7 +678,8 @@ export function parsePublishDraftResult(value: unknown): PublishDraftResult {
   }
   const item = value as Record<string, unknown>;
   if (item.schemaVersion !== 1
-      || (item.outcome !== "confirmed" && item.outcome !== "rejected" && item.outcome !== "needs_checking")
+      || (item.outcome !== "confirmed" && item.outcome !== "rejected"
+        && item.outcome !== "needs_checking" && item.outcome !== "conflict")
       || typeof item.operationId !== "string" || typeof item.message !== "string") {
     throw new Error("Unsupported publish draft result contract.");
   }
@@ -655,6 +689,7 @@ export function parsePublishDraftResult(value: unknown): PublishDraftResult {
     operationId: item.operationId,
     message: item.message,
     receipt: item.receipt ? parsePublicationReceipt(item.receipt) : null,
+    conflict: (item.conflict as PreflightConflict | null | undefined) ?? null,
   };
 }
 

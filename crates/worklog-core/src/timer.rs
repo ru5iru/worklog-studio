@@ -113,6 +113,21 @@ pub fn compute_elapsed_work_secs(timer: &ActiveTimerRecord, now_epoch_secs: i64)
         .saturating_sub(excluded_sleep)
 }
 
+/// Detects a wake/sleep gap strictly from wall-clock jump exceeding `min_gap_secs` (JWD-019).
+/// Never equates screen lock with sleep.
+pub fn detect_sleep_gap(
+    last_heartbeat_epoch_secs: i64,
+    now_epoch_secs: i64,
+    min_gap_secs: i64,
+) -> Option<(i64, i64)> {
+    let delta = now_epoch_secs.saturating_sub(last_heartbeat_epoch_secs);
+    if delta >= min_gap_secs.max(60) {
+        Some((last_heartbeat_epoch_secs, now_epoch_secs))
+    } else {
+        None
+    }
+}
+
 /// Formats an epoch-seconds value into a concise safe tray status string (zero work descriptions!).
 pub fn format_safe_tray_status(state: Option<TimerState>, locked: bool) -> &'static str {
     if locked {

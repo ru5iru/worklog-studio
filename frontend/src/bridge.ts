@@ -32,6 +32,7 @@ import {
   type DiagnosticProbeResult,
   type ExternalIssue,
   type InstanceOwnershipStatus,
+  type IssueTransition,
   type IssueWorklogs,
   type JiraConnectionsList,
   type LocalDailySummary,
@@ -47,6 +48,7 @@ import {
   type SequenceSnapshot,
   type StorageDiagnostics,
   type TestJiraConnectionResult,
+  type TransitionResult,
   type WorkspaceProfile,
 } from "./contracts";
 
@@ -685,4 +687,78 @@ export async function subscribeQuitRequested(onQuit: () => void): Promise<Unlist
   return listen<unknown>(QUIT_REQUESTED_EVENT, () => {
     onQuit();
   });
+}
+
+export async function resolveTimerSleepGap(input: {
+  profileId: string;
+  expectedRevision: number;
+  gapStartEpochSecs: number;
+  gapEndEpochSecs: number;
+  included: boolean;
+}): Promise<ActiveTimer> {
+  return parseActiveTimer(await invoke<unknown>("timer_resolve_sleep_gap", { payload: input }));
+}
+
+export async function createBulkLocalWorklogs(input: {
+  profileId: string;
+  items: Array<{
+    projectId?: string | null;
+    taskId?: string | null;
+    connectionId?: string | null;
+    targetIssueKey?: string | null;
+    durationInput: string;
+    startLocalIso: string;
+    ianaZone: string;
+    description: string;
+  }>;
+}): Promise<LocalWorklog[]> {
+  const raw = await invoke<unknown[]>("workspace_create_bulk_worklogs", { payload: input });
+  return raw.map(parseLocalWorklog);
+}
+
+export async function listJiraIssueTransitions(
+  profileId: string,
+  connectionId: string,
+  issueKey: string,
+): Promise<IssueTransition[]> {
+  return (await invoke<unknown[]>("jira_list_issue_transitions", {
+    payload: { profileId, connectionId, issueKey },
+  })) as IssueTransition[];
+}
+
+export async function executeJiraIssueTransition(input: {
+  profileId: string;
+  connectionId: string;
+  issueKey: string;
+  transitionId: string;
+}): Promise<TransitionResult> {
+  const raw = await invoke<Record<string, unknown>>("jira_execute_issue_transition", {
+    payload: input,
+  });
+  return {
+    schemaVersion: 1,
+    outcome: raw.outcome as TransitionResult["outcome"],
+    issueKey: String(raw.issueKey ?? input.issueKey),
+    transitionId: String(raw.transitionId ?? input.transitionId),
+    message: String(raw.message ?? ""),
+    refreshedIssue: raw.refreshedIssue ? parseExternalIssue(raw.refreshedIssue) : null,
+  };
+}
+
+export async function stageRemoteWorklogEdit(input: {
+  profileId: string;
+  connectionId: string;
+  issueKey: string;
+  remoteWorklogId: string;
+  baseStartedUtc: string;
+  baseDurationSecs: number;
+  baseDescription: string;
+  durationInput: string;
+  startLocalIso: string;
+  ianaZone: string;
+  description: string;
+}): Promise<LocalWorklog> {
+  return parseLocalWorklog(
+    await invoke<unknown>("workspace_stage_remote_edit", { payload: input }),
+  );
 }

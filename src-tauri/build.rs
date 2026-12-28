@@ -58,6 +58,11 @@ fn main() {
             "close_floating_timer_window",
             "app_request_quit",
             "app_confirm_quit_action",
+            "timer_resolve_sleep_gap",
+            "workspace_create_bulk_worklogs",
+            "jira_list_issue_transitions",
+            "jira_execute_issue_transition",
+            "workspace_stage_remote_edit",
         ]),
     ))
     .unwrap_or_else(|error| {

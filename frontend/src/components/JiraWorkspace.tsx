@@ -3,26 +3,33 @@ import {
   bindDraftDestination,
   browseAssignedJiraIssues,
   connectJiraAccount,
+  createBulkLocalWorklogs,
+  executeJiraIssueTransition,
   fetchJiraIssueWorklogs,
   findJiraIssueByKey,
   listJiraConnections,
+  listJiraIssueTransitions,
   listJiraReceiptsAndPending,
   loadAssignedJiraIssues,
   publishJiraDraft,
   reconcileCheckCandidates,
   reconcileLinkConfirmed,
   reconcileMarkNotApplied,
+  stageRemoteWorklogEdit,
   testJiraConnection,
   validateExternalJiraIssueUrl,
 } from "../bridge";
 import type {
   AssignedIssuesList,
   ExternalIssue,
+  IssueTransition,
   IssueWorklogs,
   JiraConnection,
   LocalWorklog,
+  PreflightConflict,
   ReceiptsAndPending,
   ReconciliationCheck,
+  RemoteWorklog,
 } from "../contracts";
 import { OverlayDialog } from "./OverlayDialog";
 
@@ -77,6 +84,17 @@ export function JiraWorkspace({
   const [receiptsData, setReceiptsData] = useState<ReceiptsAndPending | null>(null);
   const [reconcileResult, setReconcileResult] = useState<ReconciliationCheck | null>(null);
   const [notAppliedEvidenceAck, setNotAppliedEvidenceAck] = useState(false);
+
+  const [bulkInput, setBulkInput] = useState("");
+  const [bulkMsg, setBulkMsg] = useState("");
+  const [transitions, setTransitions] = useState<IssueTransition[]>([]);
+  const [selectedTransitionId, setSelectedTransitionId] = useState("");
+  const [transitionConfirmOpen, setTransitionConfirmOpen] = useState(false);
+  const [transitionMsg, setTransitionMsg] = useState("");
+  const [stagingEditWl, setStagingEditWl] = useState<RemoteWorklog | null>(null);
+  const [stageEditDur, setStageEditDur] = useState("45m");
+  const [stageEditDesc, setStageEditDesc] = useState("");
+  const [lastConflict, setLastConflict] = useState<PreflightConflict | null>(null);
 
   const refreshConnections = useCallback(async () => {
     const [res, rec] = await Promise.all([
@@ -227,6 +245,7 @@ export function JiraWorkspace({
       const publishedConn = reviewDraft.connectionId;
       const publishedKey = reviewDraft.targetIssueKey;
       setReviewDraft(null);
+      setLastConflict(null);
       if (res.outcome === "confirmed") {
         setPublishMsg(res.message);
         try {
@@ -235,6 +254,9 @@ export function JiraWorkspace({
         } catch {
           // Best-effort refresh of session worklogs after confirmed publish
         }
+      } else if (res.outcome === "conflict") {
+        setLastConflict(res.conflict);
+        setPublishErr(`[conflict] ${res.message} (op=${res.operationId})`);
       } else {
         setPublishErr(`[${res.outcome}] ${res.message} (op=${res.operationId})`);
       }
@@ -281,6 +303,93 @@ export function JiraWorkspace({
       setReconcileResult(null);
       setPublishMsg(`Marked ${operationId} as not applied; draft remains available for fresh review.`);
       await refreshConnections();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onCreateBulkDrafts = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedConnId) return;
+    setBulkMsg("");
+    setPublishErr("");
+    try {
+      const lines = bulkInput
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const items = lines.map((line) => {
+        const [key, dur, ...descParts] = line.split("|").map((s) => s.trim());
+        return {
+          connectionId: selectedConnId,
+          targetIssueKey: key,
+          durationInput: dur || "15m",
+          startLocalIso: "2026-12-26T09:00",
+          ianaZone: "UTC",
+          description: descParts.join(" | "),
+        };
+      });
+      const created = await createBulkLocalWorklogs({ profileId, items });
+      setBulkInput("");
+      setBulkMsg(`Created ${created.length} local draft(s) offline (0 Jira POSTs). Confirm each individually to publish.`);
+      onRefreshWorkspace();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onLoadTransitions = async () => {
+    if (!inspected) return;
+    setTransitionMsg("");
+    try {
+      const list = await listJiraIssueTransitions(profileId, inspected.connectionId, inspected.itemKey);
+      setTransitions(list);
+      if (list.length > 0) setSelectedTransitionId(list[0].transitionId);
+    } catch (error: unknown) {
+      setTransitionMsg(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onConfirmTransition = async () => {
+    if (!inspected || !selectedTransitionId) return;
+    setTransitionConfirmOpen(false);
+    setTransitionMsg("");
+    try {
+      const res = await executeJiraIssueTransition({
+        profileId,
+        connectionId: inspected.connectionId,
+        issueKey: inspected.itemKey,
+        transitionId: selectedTransitionId,
+      });
+      setTransitionMsg(`[${res.outcome}] ${res.message}`);
+      if (res.refreshedIssue) setInspected(res.refreshedIssue);
+    } catch (error: unknown) {
+      setTransitionMsg(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onSubmitStageEdit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!stagingEditWl || !sessionWorklogs) return;
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const staged = await stageRemoteWorklogEdit({
+        profileId,
+        connectionId: sessionWorklogs.connectionId,
+        issueKey: stagingEditWl.itemKey,
+        remoteWorklogId: stagingEditWl.remoteWorklogId,
+        baseStartedUtc: stagingEditWl.startedUtc,
+        baseDurationSecs: stagingEditWl.durationSecs,
+        baseDescription: stagingEditWl.description,
+        durationInput: stageEditDur,
+        startLocalIso: "2026-12-26T09:00",
+        ianaZone: "UTC",
+        description: stageEditDesc,
+      });
+      setStagingEditWl(null);
+      setPublishMsg(`Staged pending-update ${staged.localId} for remote worklog ${stagingEditWl.remoteWorklogId} (0 provider calls).`);
+      onRefreshWorkspace();
     } catch (error: unknown) {
       setPublishErr(error instanceof Error ? error.message : String(error));
     }
@@ -420,7 +529,31 @@ export function JiraWorkspace({
                 <button id="inspect-open-url-btn" type="button" onClick={() => onCheckExternalUrl(inspected.itemKey)}>
                   Validate external HTTPS URL
                 </button>
+                <button id="inspect-load-transitions-btn" type="button" onClick={onLoadTransitions}>
+                  Load transitions (JWD-027)
+                </button>
               </div>
+              {transitions.length > 0 && (
+                <div className="button-row" id="transitions-panel">
+                  <select
+                    id="inspect-transition-select"
+                    value={selectedTransitionId}
+                    onChange={(e) => setSelectedTransitionId(e.target.value)}
+                  >
+                    {transitions.map((t) => (
+                      <option key={t.transitionId} value={t.transitionId}>{t.name}</option>
+                    ))}
+                  </select>
+                  <button
+                    id="inspect-transition-btn"
+                    type="button"
+                    onClick={() => setTransitionConfirmOpen(true)}
+                  >
+                    Transition status…
+                  </button>
+                </div>
+              )}
+              {transitionMsg && <p id="inspect-transition-msg" role="status" className="detail">{transitionMsg}</p>}
               {navStatus && <p id="inspect-nav-status" className="detail">{navStatus}</p>}
               {sessionWorklogs && sessionWorklogs.issueKey === inspected.itemKey && (
                 <div id="session-worklogs-panel">
@@ -433,7 +566,20 @@ export function JiraWorkspace({
                         <strong className="mono">{w.remoteWorklogId}</strong> ({formatSecs(w.durationSecs)}) — {w.description || "(no description)"} |{" "}
                         <span className="mono">
                           {w.authorId === sessionWorklogs.verifiedUserId ? "verified-user" : `other-author:${w.authorId}`}
-                        </span>
+                        </span>{" "}
+                        {w.authorId === sessionWorklogs.verifiedUserId && (
+                          <button
+                            type="button"
+                            data-stage-edit={w.remoteWorklogId}
+                            onClick={() => {
+                              setStagingEditWl(w);
+                              setStageEditDur(formatSecs(w.durationSecs));
+                              setStageEditDesc(w.description);
+                            }}
+                          >
+                            Stage edit
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -452,6 +598,30 @@ export function JiraWorkspace({
         <div className="diagnostic-panel">
           {publishMsg && <p id="publish-msg" role="status" className="detail">{publishMsg}</p>}
           {publishErr && <p id="publish-err" role="alert" className="detail">{publishErr}</p>}
+          {lastConflict && (
+            <div id="preflight-conflict-panel" className="plain-panel">
+              <strong>Preflight conflict ({lastConflict.kind})</strong>
+              <p className="detail">{lastConflict.summary}</p>
+              <p className="detail mono">
+                base={lastConflict.base.durationSecs}s | desired={lastConflict.localDesired.durationSecs}s | remote={lastConflict.latestRemote ? `${lastConflict.latestRemote.durationSecs}s` : "deleted"}
+              </p>
+            </div>
+          )}
+
+          {selectedConnId && (
+            <form onSubmit={onCreateBulkDrafts}>
+              <label htmlFor="bulk-drafts-input">Bulk local drafts (JWD-026, one per line: ISSUE-KEY | duration | description)</label>
+              <textarea
+                id="bulk-drafts-input"
+                rows={2}
+                value={bulkInput}
+                onChange={(e) => setBulkInput(e.target.value)}
+                placeholder="WLS-10 | 30m | First item"
+              />
+              <button id="bulk-create-btn" type="submit">Create bulk local drafts (0 POSTs)</button>
+              {bulkMsg && <p id="bulk-msg" role="status" className="detail">{bulkMsg}</p>}
+            </form>
+          )}
 
           {boundDrafts.length === 0 ? (
             <p id="bound-drafts-empty" className="detail">No bound drafts awaiting review.</p>
@@ -462,6 +632,7 @@ export function JiraWorkspace({
                 return (
                   <li key={wl.localId}>
                     <strong className="mono">{wl.targetIssueKey}</strong> ({targetConn?.safeName ?? wl.connectionId}) —{" "}
+                    {wl.changeKind === "update" && <span className="mono">[pending-update] </span>}
                     {formatSecs(wl.durationSecs)} | {wl.description || "(no description)"} |{" "}
                     <span className="mono">rev={wl.revision}</span>{" "}
                     <button
@@ -654,6 +825,68 @@ export function JiraWorkspace({
               </button>
             </div>
           </div>
+        )}
+      </OverlayDialog>
+
+      <OverlayDialog
+        id="transition-confirm-dialog"
+        title="Confirm explicit Jira status transition (JWD-027)"
+        open={transitionConfirmOpen && inspected !== null}
+        onClose={() => setTransitionConfirmOpen(false)}
+      >
+        {inspected && (
+          <div>
+            <p>
+              <strong>Account:</strong> {connById.get(inspected.connectionId)?.safeName ?? inspected.connectionId} |{" "}
+              <strong>Issue:</strong> <span className="mono">{inspected.itemKey}</span>
+            </p>
+            <p>
+              <strong>Target transition:</strong>{" "}
+              {transitions.find((t) => t.transitionId === selectedTransitionId)?.name ?? selectedTransitionId}
+            </p>
+            <p className="detail">Separate online status action outside the worklog Publish queue.</p>
+            <div className="button-row">
+              <button id="transition-cancel-btn" type="button" onClick={() => setTransitionConfirmOpen(false)}>
+                Cancel
+              </button>
+              <button id="transition-confirm-btn" type="button" onClick={onConfirmTransition}>
+                Confirm transition
+              </button>
+            </div>
+          </div>
+        )}
+      </OverlayDialog>
+
+      <OverlayDialog
+        id="stage-edit-dialog"
+        title="Stage local edit for remote worklog (JWD-021)"
+        open={stagingEditWl !== null}
+        onClose={() => setStagingEditWl(null)}
+      >
+        {stagingEditWl && (
+          <form onSubmit={onSubmitStageEdit}>
+            <p className="detail mono">
+              Baseline: {stagingEditWl.remoteWorklogId} on {stagingEditWl.itemKey} ({formatSecs(stagingEditWl.durationSecs)})
+            </p>
+            <label htmlFor="stage-edit-dur">New duration</label>
+            <input
+              id="stage-edit-dur"
+              type="text"
+              value={stageEditDur}
+              onChange={(e) => setStageEditDur(e.target.value)}
+            />
+            <label htmlFor="stage-edit-desc">New description</label>
+            <input
+              id="stage-edit-desc"
+              type="text"
+              value={stageEditDesc}
+              onChange={(e) => setStageEditDesc(e.target.value)}
+            />
+            <div className="button-row">
+              <button type="button" onClick={() => setStagingEditWl(null)}>Cancel</button>
+              <button id="stage-edit-save-btn" type="submit">Stage edit locally (0 provider calls)</button>
+            </div>
+          </form>
         )}
       </OverlayDialog>
     </>
