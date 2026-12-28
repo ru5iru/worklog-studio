@@ -992,10 +992,9 @@ impl JiraServiceState {
         }
     }
 
-    /// Executes an explicitly two-part confirmed split group:
-    /// 1) Preflight original, 2) POST second part (`adjustEstimate=leave`),
-    /// 3) PUT original (`adjustEstimate=leave`, retaining its remote ID).
-    /// Partial/unknown steps persist known IDs in `publication_operation_steps` without replay or compensation (JWD-024, JWD-025).
+    /// Executes an explicitly two-part confirmed split group by preflighting the original,
+    /// creating the second part (`adjustEstimate=leave`), and updating the original (`adjustEstimate=leave`).
+    /// Partial or unknown steps persist known IDs in `publication_operation_steps` without replay or compensation (JWD-024, JWD-025).
     #[allow(clippy::too_many_arguments)]
     pub fn execute_split_group(
         &self,
