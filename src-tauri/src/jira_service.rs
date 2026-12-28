@@ -70,11 +70,49 @@ pub enum TransitionOutcome {
     },
 }
 
-/// Holds Jira transport, session-only issues & worklogs stores, and optional isolated test credential store.
+/// Transient session-only post-delete undo buffer (cleared on lock/quit/expiry; never promised across restart; JWD-022).
+#[derive(Debug, Clone)]
+pub struct DeletedWorklogUndoEntry {
+    pub connection_id: String,
+    pub item_key: String,
+    pub original_remote_id: String,
+    pub duration_secs: u32,
+    pub started_utc: String,
+    pub description: String,
+    pub expires_at_epoch_secs: i64,
+}
+
+/// Explicit outcome returned by `execute_split_group` (JWD-024, JWD-025).
+#[derive(Debug, Clone)]
+pub enum SplitExecutionOutcome {
+    Confirmed {
+        operation_id: String,
+        original_remote_id: String,
+        new_part_remote_id: String,
+        message: String,
+    },
+    PartialNeedsChecking {
+        operation_id: String,
+        known_new_part_id: Option<String>,
+        original_remote_id: String,
+        reason: String,
+    },
+    Conflict {
+        operation_id: String,
+        conflict: Box<PreflightConflict>,
+    },
+    Rejected {
+        operation_id: String,
+        message: String,
+    },
+}
+
+/// Holds Jira transport, session-only issues & worklogs stores, transient delete undo buffer, and optional isolated test credential store.
 pub struct JiraServiceState {
     transport: JiraTransport,
     pub issues: Mutex<SessionIssuesStore>,
     pub worklogs: Mutex<SessionWorklogStore>,
+    pub deleted_undo_buffer: Mutex<Option<DeletedWorklogUndoEntry>>,
     /// Used ONLY when `WORKLOG_STUDIO_SYNTHETIC_CREDSTORE=1` for isolated automated tests
     /// so tests never leave leftover credentials in the user's Windows Credential Manager.
     synthetic_creds: Option<Mutex<HashMap<String, String>>>,
@@ -88,6 +126,7 @@ impl JiraServiceState {
             transport,
             issues: Mutex::new(SessionIssuesStore::default()),
             worklogs: Mutex::new(SessionWorklogStore::default()),
+            deleted_undo_buffer: Mutex::new(None),
             synthetic_creds: if use_synthetic {
                 Some(Mutex::new(HashMap::new()))
             } else {
@@ -96,13 +135,16 @@ impl JiraServiceState {
         })
     }
 
-    /// Purges all transient remote issues and worklog history from RAM (app lock / exit; JWD-066).
+    /// Purges all transient remote issues, worklogs, and post-delete undo buffer from RAM (app lock / exit; JWD-066, JWD-022).
     pub fn purge_session_caches(&self) {
         if let Ok(mut guard) = self.issues.lock() {
             *guard = SessionIssuesStore::default();
         }
         if let Ok(mut guard) = self.worklogs.lock() {
             guard.purge_all();
+        }
+        if let Ok(mut guard) = self.deleted_undo_buffer.lock() {
+            *guard = None;
         }
     }
 
@@ -705,7 +747,7 @@ impl JiraServiceState {
         let (change_id, change_kind, base_json_opt) = storage
             .get_pending_change_meta(profile_id, local_id)?
             .ok_or_else(|| "Draft has no staged pending change.".to_owned())?;
-        if change_kind != "update" {
+        if change_kind != "update" && change_kind != "delete" {
             return self.publish_approved_draft(
                 storage,
                 profile_id,
@@ -794,6 +836,74 @@ impl JiraServiceState {
             });
         }
 
+        let auth = WriteAuthorizationToken {
+            local_id: draft.local_id.clone(),
+            expected_revision: draft.revision,
+            approval_hash: approval_hash.trim().to_owned(),
+            attempt_id,
+        };
+
+        if change_kind == "delete" {
+            let api_path = format!(
+                "/rest/api/3/issue/{valid_key}/worklog/{}",
+                base.remote_worklog_id
+            );
+            let outcome = self
+                .transport
+                .send_authorized_mutation(
+                    connection_id,
+                    &valid_key,
+                    reqwest::Method::DELETE,
+                    &conn.resource_id,
+                    &api_path,
+                    &email,
+                    &token,
+                    None,
+                    &auth,
+                )
+                .map_err(|e| e.to_string())?;
+            return match outcome {
+                ProviderMutationOutcome::Confirmed { .. } => {
+                    let now_secs = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_secs() as i64)
+                        .unwrap_or(0);
+                    if let Ok(mut buf) = self.deleted_undo_buffer.lock() {
+                        *buf = Some(DeletedWorklogUndoEntry {
+                            connection_id: connection_id.to_owned(),
+                            item_key: valid_key.clone(),
+                            original_remote_id: base.remote_worklog_id.clone(),
+                            duration_secs: base.duration_secs,
+                            started_utc: base.started_utc.clone(),
+                            description: base.description.clone(),
+                            expires_at_epoch_secs: now_secs.saturating_add(300),
+                        });
+                    }
+                    let receipt = storage.commit_confirmed_publication_with_outcome(
+                        profile_id,
+                        &op_id,
+                        &base.remote_worklog_id,
+                        "confirmed_delete",
+                    )?;
+                    Ok(PublishDraftOutcome::Confirmed { receipt })
+                }
+                ProviderMutationOutcome::Rejected { error } => {
+                    storage.record_rejected_publication(&op_id)?;
+                    Ok(PublishDraftOutcome::Rejected {
+                        operation_id: op_id,
+                        message: error.to_string(),
+                    })
+                }
+                ProviderMutationOutcome::NeedsChecking { reason } => {
+                    storage.record_unknown_publication(&op_id)?;
+                    Ok(PublishDraftOutcome::NeedsChecking {
+                        operation_id: op_id,
+                        reason,
+                    })
+                }
+            };
+        }
+
         // 2. Fetch fresh issue remaining estimate for reference formula (JWD-021)
         let fresh_remaining = self
             .find_issue_by_key(storage, profile_id, connection_id, &valid_key)
@@ -814,13 +924,6 @@ impl JiraServiceState {
                 "/rest/api/3/issue/{valid_key}/worklog/{}?adjustEstimate=auto",
                 base.remote_worklog_id
             ),
-        };
-
-        let auth = WriteAuthorizationToken {
-            local_id: draft.local_id.clone(),
-            expected_revision: draft.revision,
-            approval_hash: approval_hash.trim().to_owned(),
-            attempt_id,
         };
         let body = json!({
             "timeSpentSeconds": draft.duration_secs,
@@ -884,6 +987,279 @@ impl JiraServiceState {
                 Ok(PublishDraftOutcome::NeedsChecking {
                     operation_id: op_id,
                     reason,
+                })
+            }
+        }
+    }
+
+    /// Executes an explicitly two-part confirmed split group:
+    /// 1) Preflight original, 2) POST second part (`adjustEstimate=leave`),
+    /// 3) PUT original (`adjustEstimate=leave`, retaining its remote ID).
+    /// Partial/unknown steps persist known IDs in `publication_operation_steps` without replay or compensation (JWD-024, JWD-025).
+    #[allow(clippy::too_many_arguments)]
+    pub fn execute_split_group(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        connection_id: &str,
+        raw_issue_key: &str,
+        part1_local_id: &str,
+        part1_expected_rev: i64,
+        part1_approval_hash: &str,
+        part2_local_id: &str,
+        part2_expected_rev: i64,
+        part2_approval_hash: &str,
+    ) -> Result<SplitExecutionOutcome, String> {
+        let valid_key = validate_jira_issue_key(raw_issue_key).map_err(|e| e.to_string())?;
+        let conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Target connection not found for this profile.".to_owned())?;
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+
+        let (change_id, _kind, base_json_opt) = storage
+            .get_pending_change_meta(profile_id, part1_local_id)?
+            .ok_or_else(|| "Split part 1 has no staged pending change.".to_owned())?;
+        let base_json = base_json_opt
+            .ok_or_else(|| "Split part 1 is missing its captured remote baseline.".to_owned())?;
+        let base_val: Value = serde_json::from_str(&base_json)
+            .map_err(|_| "Corrupted split baseline JSON.".to_owned())?;
+        let base = WorklogBaseline {
+            remote_worklog_id: base_val
+                .get("remoteWorklogId")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            item_key: valid_key.clone(),
+            started_utc: base_val
+                .get("startedUtc")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            duration_secs: base_val
+                .get("durationSecs")
+                .and_then(Value::as_u64)
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(0),
+            description: base_val
+                .get("description")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+        };
+
+        // Atomically claim BOTH parts before issuing Step 1!
+        let (op_id, att1, part1) = storage.claim_publication_operation(
+            profile_id,
+            part1_local_id,
+            part1_expected_rev,
+            connection_id,
+            &valid_key,
+            part1_approval_hash,
+        )?;
+        let (op2_id, att2, part2) = match storage.claim_publication_operation(
+            profile_id,
+            part2_local_id,
+            part2_expected_rev,
+            connection_id,
+            &valid_key,
+            part2_approval_hash,
+        ) {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = storage.record_rejected_publication(&op_id);
+                return Err(e);
+            }
+        };
+
+        // 1. Preflight original remote worklog before Step 1
+        let (remote_items, _complete, _uid) =
+            self.fetch_issue_worklogs(storage, profile_id, connection_id, &valid_key)?;
+        let latest_remote = remote_items
+            .iter()
+            .find(|w| w.remote_worklog_id == base.remote_worklog_id);
+        let desired = WorklogBaseline {
+            remote_worklog_id: base.remote_worklog_id.clone(),
+            item_key: valid_key.clone(),
+            started_utc: format_jira_started_utc(&part1.start_utc),
+            duration_secs: part1.duration_secs,
+            description: part1.description.clone(),
+        };
+        if let Err(conflict) = preflight_compare_worklog(&base, &desired, latest_remote) {
+            let _ = storage.record_preflight_conflict(&change_id, conflict.kind.as_str(), None);
+            let _ = storage.record_rejected_publication(&op_id);
+            let _ = storage.record_rejected_publication(&op2_id);
+            return Ok(SplitExecutionOutcome::Conflict {
+                operation_id: op_id,
+                conflict,
+            });
+        }
+
+        // 2. Step 1: POST second part with adjustEstimate=leave
+        let post_path = format!("/rest/api/3/issue/{valid_key}/worklog?adjustEstimate=leave");
+        let auth2 = WriteAuthorizationToken {
+            local_id: part2.local_id.clone(),
+            expected_revision: part2.revision,
+            approval_hash: part2_approval_hash.trim().to_owned(),
+            attempt_id: att2,
+        };
+        let post_body = json!({
+            "timeSpentSeconds": part2.duration_secs,
+            "started": format_jira_started_utc(&part2.start_utc),
+            "comment": {
+                "type": "doc",
+                "version": 1,
+                "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": format!("{}\n{}", part2.description.trim(), format_operation_marker(&op_id)) }] }]
+            }
+        });
+        let step1 = self
+            .transport
+            .send_authorized_mutation(
+                connection_id,
+                &valid_key,
+                reqwest::Method::POST,
+                &conn.resource_id,
+                &post_path,
+                &email,
+                &token,
+                Some(&post_body),
+                &auth2,
+            )
+            .map_err(|e| e.to_string())?;
+
+        let new_part_remote_id = match step1 {
+            ProviderMutationOutcome::Confirmed { remote_worklog_id }
+                if !remote_worklog_id.trim().is_empty() =>
+            {
+                let _ = storage.record_operation_step(
+                    &op_id,
+                    1,
+                    "create_second_part",
+                    Some(&remote_worklog_id),
+                    "confirmed",
+                );
+                remote_worklog_id
+            }
+            ProviderMutationOutcome::Rejected { error } => {
+                let _ = storage.record_operation_step(
+                    &op_id,
+                    1,
+                    "create_second_part",
+                    None,
+                    "rejected",
+                );
+                let _ = storage.record_rejected_publication(&op_id);
+                let _ = storage.record_rejected_publication(&op2_id);
+                return Ok(SplitExecutionOutcome::Rejected {
+                    operation_id: op_id,
+                    message: error.to_string(),
+                });
+            }
+            _ => {
+                let _ =
+                    storage.record_operation_step(&op_id, 1, "create_second_part", None, "unknown");
+                let _ = storage.record_unknown_publication(&op_id);
+                let _ = storage.record_unknown_publication(&op2_id);
+                return Ok(SplitExecutionOutcome::PartialNeedsChecking {
+                    operation_id: op_id,
+                    known_new_part_id: None,
+                    original_remote_id: base.remote_worklog_id,
+                    reason:
+                        "Split Step 1 outcome unknown; reconcile before retrying or compensating."
+                            .to_owned(),
+                });
+            }
+        };
+
+        // 3. Step 2: PUT original worklog retaining its remote ID with adjustEstimate=leave
+        let put_path = format!(
+            "/rest/api/3/issue/{valid_key}/worklog/{}?adjustEstimate=leave",
+            base.remote_worklog_id
+        );
+        let auth1 = WriteAuthorizationToken {
+            local_id: part1.local_id.clone(),
+            expected_revision: part1.revision,
+            approval_hash: part1_approval_hash.trim().to_owned(),
+            attempt_id: att1,
+        };
+        let put_body = json!({
+            "timeSpentSeconds": part1.duration_secs,
+            "started": format_jira_started_utc(&part1.start_utc),
+            "comment": {
+                "type": "doc",
+                "version": 1,
+                "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": part1.description.trim() }] }]
+            }
+        });
+        let step2 = self
+            .transport
+            .send_authorized_mutation(
+                connection_id,
+                &valid_key,
+                reqwest::Method::PUT,
+                &conn.resource_id,
+                &put_path,
+                &email,
+                &token,
+                Some(&put_body),
+                &auth1,
+            )
+            .map_err(|e| e.to_string())?;
+
+        match step2 {
+            ProviderMutationOutcome::Confirmed { .. } => {
+                let _ = storage.record_operation_step(
+                    &op_id,
+                    2,
+                    "update_original",
+                    Some(&base.remote_worklog_id),
+                    "confirmed",
+                );
+                let _ = storage.commit_confirmed_publication_with_outcome(
+                    profile_id,
+                    &op_id,
+                    &base.remote_worklog_id,
+                    "confirmed_split_original",
+                )?;
+                let _ = storage.record_additional_receipt_and_delete_draft(
+                    profile_id,
+                    &op2_id,
+                    part2_local_id,
+                    connection_id,
+                    &new_part_remote_id,
+                    "confirmed_split_part",
+                )?;
+                Ok(SplitExecutionOutcome::Confirmed {
+                    operation_id: op_id,
+                    original_remote_id: base.remote_worklog_id,
+                    new_part_remote_id,
+                    message: "Split completed (adjustEstimate=leave): original updated and second part created."
+                        .to_owned(),
+                })
+            }
+            _ => {
+                // Step 1 succeeded, Step 2 failed/unknown: persist known Step 1 ID, hold in Needs checking, NEVER auto-compensate!
+                let _ = storage.record_operation_step(
+                    &op_id,
+                    2,
+                    "update_original",
+                    Some(&base.remote_worklog_id),
+                    "unknown",
+                );
+                let _ = storage.record_unknown_publication(&op_id);
+                let _ = storage.record_additional_receipt_and_delete_draft(
+                    profile_id,
+                    &op2_id,
+                    part2_local_id,
+                    connection_id,
+                    &new_part_remote_id,
+                    "confirmed_split_part",
+                );
+                Ok(SplitExecutionOutcome::PartialNeedsChecking {
+                    operation_id: op_id,
+                    known_new_part_id: Some(new_part_remote_id),
+                    original_remote_id: base.remote_worklog_id,
+                    reason: "Partial split: Step 1 created the second part, but Step 2 (update original) did not confirm. Reconcile manually without auto-replay or auto-compensation."
+                        .to_owned(),
                 })
             }
         }

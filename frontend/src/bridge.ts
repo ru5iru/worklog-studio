@@ -29,6 +29,7 @@ import {
   type BootstrapInfo,
   type ConnectJiraResult,
   type CredentialProbeResult,
+  type DeletedUndoBuffer,
   type DiagnosticProbeResult,
   type ExternalIssue,
   type InstanceOwnershipStatus,
@@ -46,6 +47,8 @@ import {
   type ReconciliationCheck,
   type SaveTimerDraftResult,
   type SequenceSnapshot,
+  type SplitExecutionResult,
+  type StageSplitResult,
   type StorageDiagnostics,
   type TestJiraConnectionResult,
   type TransitionResult,
@@ -760,5 +763,103 @@ export async function stageRemoteWorklogEdit(input: {
 }): Promise<LocalWorklog> {
   return parseLocalWorklog(
     await invoke<unknown>("workspace_stage_remote_edit", { payload: input }),
+  );
+}
+
+export async function stageRemoteWorklogDelete(input: {
+  profileId: string;
+  connectionId: string;
+  issueKey: string;
+  remoteWorklogId: string;
+  baseStartedUtc: string;
+  baseDurationSecs: number;
+  baseDescription: string;
+}): Promise<LocalWorklog> {
+  return parseLocalWorklog(
+    await invoke<unknown>("workspace_stage_remote_delete", { payload: input }),
+  );
+}
+
+export async function undoStagedPendingChange(
+  profileId: string,
+  localId: string,
+  expectedRevision: number,
+): Promise<boolean> {
+  return Boolean(
+    await invoke<unknown>("workspace_undo_staged_change", {
+      payload: { profileId, localId, expectedRevision },
+    }),
+  );
+}
+
+export async function getDeletedUndoBuffer(): Promise<DeletedUndoBuffer | null> {
+  const raw = await invoke<unknown>("jira_get_deleted_undo_buffer");
+  return raw === null ? null : (raw as DeletedUndoBuffer);
+}
+
+export async function recreateFromDeletedUndoBuffer(profileId: string): Promise<LocalWorklog> {
+  return parseLocalWorklog(
+    await invoke<unknown>("jira_recreate_from_undo_buffer", { payload: { profileId } }),
+  );
+}
+
+export async function stageRemoteWorklogSplit(input: {
+  profileId: string;
+  connectionId: string;
+  issueKey: string;
+  remoteWorklogId: string;
+  baseStartedUtc: string;
+  baseDurationSecs: number;
+  baseDescription: string;
+  part1DurationInput: string;
+  part1Description: string;
+  part2DurationInput: string;
+  part2Description: string;
+  startLocalIso: string;
+  ianaZone: string;
+}): Promise<StageSplitResult> {
+  const raw = await invoke<Record<string, unknown>>("workspace_stage_remote_split", {
+    payload: input,
+  });
+  return {
+    schemaVersion: 1,
+    splitGroupId: String(raw.splitGroupId),
+    part1: parseLocalWorklog(raw.part1),
+    part2: parseLocalWorklog(raw.part2),
+  };
+}
+
+export async function executeSplitGroup(input: {
+  profileId: string;
+  connectionId: string;
+  issueKey: string;
+  part1LocalId: string;
+  part1ExpectedRevision: number;
+  part1ApprovalHash: string;
+  part2LocalId: string;
+  part2ExpectedRevision: number;
+  part2ApprovalHash: string;
+}): Promise<SplitExecutionResult> {
+  return (await invoke<unknown>("jira_execute_split_group", {
+    payload: input,
+  })) as SplitExecutionResult;
+}
+
+export async function resolveConflictReviseLocal(input: {
+  profileId: string;
+  localId: string;
+  expectedRevision: number;
+  remoteWorklogId: string;
+  issueKey: string;
+  latestRemoteStartedUtc: string;
+  latestRemoteDurationSecs: number;
+  latestRemoteDescription: string;
+  durationInput: string;
+  startLocalIso: string;
+  ianaZone: string;
+  description: string;
+}): Promise<LocalWorklog> {
+  return parseLocalWorklog(
+    await invoke<unknown>("workspace_resolve_conflict_revise_local", { payload: input }),
   );
 }

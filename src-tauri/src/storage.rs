@@ -9,6 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
+use worklog_core::conflicts::validate_split_durations;
 use worklog_core::jira_policy::validate_jira_issue_key;
 use worklog_core::publication::{
     compute_approval_hash, PendingOperationSummary, PublicationReceiptRecord,
@@ -2152,15 +2153,15 @@ impl AppStorage {
         .map_err(|err| format!("Failed to read pending change metadata: {err}"))
     }
 
-    /// Maps `local_id -> change_kind` for all staged drafts in a profile (JWD-021 pending-update badge).
+    /// Maps `local_id -> (change_kind, split_group_id)` for all staged drafts in a profile (JWD-021, JWD-024).
     pub fn list_pending_change_kinds(
         &self,
         profile_id: &str,
-    ) -> Result<HashMap<String, String>, String> {
+    ) -> Result<HashMap<String, (String, Option<String>)>, String> {
         let conn = open_configured_connection(&self.db_path)?;
         let mut stmt = conn
             .prepare(
-                "SELECT pc.local_id, pc.change_kind
+                "SELECT pc.local_id, pc.change_kind, pc.split_group_id
                  FROM pending_changes pc
                  INNER JOIN local_worklogs lw ON lw.local_id = pc.local_id
                  WHERE lw.profile_id = ?1",
@@ -2168,15 +2169,412 @@ impl AppStorage {
             .map_err(|err| format!("Failed to prepare pending change kinds query: {err}"))?;
         let rows = stmt
             .query_map(params![profile_id], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                ))
             })
             .map_err(|err| format!("Failed to query pending change kinds: {err}"))?;
         let mut map = HashMap::new();
         for item in rows {
-            let (lid, kind) = item.map_err(|err| format!("Failed to decode change kind: {err}"))?;
-            map.insert(lid, kind);
+            let (lid, kind, split_gid) =
+                item.map_err(|err| format!("Failed to decode change kind: {err}"))?;
+            map.insert(lid, (kind, split_gid));
         }
         Ok(map)
+    }
+
+    /// Stages a remote worklog deletion locally with captured baseline (zero provider call; JWD-022).
+    #[allow(clippy::too_many_arguments)]
+    pub fn stage_remote_worklog_delete(
+        &self,
+        profile_id: &str,
+        connection_id: &str,
+        target_issue_key: &str,
+        base_payload_json: &str,
+        duration_secs: u32,
+        start_utc: &str,
+        description: &str,
+    ) -> Result<LocalWorklogRecord, String> {
+        if duration_secs == 0 {
+            return Err("Staged delete requires positive baseline duration.".to_owned());
+        }
+        let valid_key = validate_jira_issue_key(target_issue_key).map_err(|e| e.to_string())?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start stage-delete transaction: {err}"))?;
+
+        let owns: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM connections WHERE connection_id = ?1 AND profile_id = ?2",
+                params![connection_id.trim(), profile_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| format!("Failed to validate connection ownership: {err}"))?;
+        if owns == 0 {
+            return Err("FORBIDDEN: target connection does not belong to this profile.".to_owned());
+        }
+
+        let rec = LocalWorklogRecord {
+            local_id: next_local_id("wlg"),
+            profile_id: profile_id.to_owned(),
+            project_id: None,
+            task_id: None,
+            connection_id: Some(connection_id.trim().to_owned()),
+            target_issue_key: Some(valid_key),
+            revision: 1,
+            duration_secs,
+            start_utc: start_utc.trim().to_owned(),
+            iana_zone: "UTC".to_owned(),
+            description: description.trim().to_owned(),
+            draft_state: "local_only",
+        };
+        tx.execute(
+            "INSERT INTO local_worklogs
+             (local_id, profile_id, project_id, task_id, connection_id, target_issue_key, revision, duration_secs, start_utc, iana_zone, description)
+             VALUES (?1, ?2, NULL, NULL, ?3, ?4, 1, ?5, ?6, 'UTC', ?7)",
+            params![
+                rec.local_id,
+                rec.profile_id,
+                rec.connection_id,
+                rec.target_issue_key,
+                i64::from(rec.duration_secs),
+                rec.start_utc,
+                rec.description,
+            ],
+        )
+        .map_err(|err| format!("Failed to insert staged delete draft: {err}"))?;
+
+        let change_id = next_local_id("chg");
+        tx.execute(
+            "INSERT INTO pending_changes (change_id, local_id, entry_revision, change_kind, split_group_id, approval_hash, base_payload_json)
+             VALUES (?1, ?2, 1, 'delete', NULL, NULL, ?3)",
+            params![change_id, rec.local_id, base_payload_json],
+        )
+        .map_err(|err| format!("Failed to stage pending delete baseline: {err}"))?;
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit staged delete: {err}"))?;
+        Ok(rec)
+    }
+
+    /// Cancels a staged pending change before send (refuses if sending or Needs checking; JWD-022, JWD-068).
+    pub fn undo_staged_pending_change(
+        &self,
+        profile_id: &str,
+        local_id: &str,
+        expected_revision: i64,
+    ) -> Result<(), String> {
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start undo transaction: {err}"))?;
+
+        let blocked: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM publication_operations op
+                 INNER JOIN pending_changes pc ON pc.change_id = op.change_id
+                 WHERE pc.local_id = ?1 AND op.state IN ('prepared', 'sending', 'unknown')",
+                params![local_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| format!("Failed to check active ops before undo: {err}"))?;
+        if blocked > 0 {
+            return Err(
+                "CONFLICT: cannot undo while an operation is in-flight or Needs checking; reconcile first."
+                    .to_owned(),
+            );
+        }
+
+        let deleted = tx
+            .execute(
+                "DELETE FROM local_worklogs WHERE local_id = ?1 AND profile_id = ?2 AND revision = ?3",
+                params![local_id, profile_id, expected_revision],
+            )
+            .map_err(|err| format!("Failed to cancel staged pending change: {err}"))?;
+        if deleted == 0 {
+            return Err(
+                "STALE_REVISION: staged change was modified or not found; reload before undoing."
+                    .to_owned(),
+            );
+        }
+        tx.commit()
+            .map_err(|err| format!("Failed to commit undo staged change: {err}"))?;
+        Ok(())
+    }
+
+    /// Stages a two-part split group locally after validating positive parts summing to source (zero Jira calls; JWD-024, JWD-025).
+    #[allow(clippy::too_many_arguments)]
+    pub fn stage_remote_worklog_split(
+        &self,
+        profile_id: &str,
+        connection_id: &str,
+        target_issue_key: &str,
+        base_payload_json: &str,
+        source_duration_secs: u32,
+        part1_duration_input: &str,
+        part1_description: &str,
+        part2_duration_input: &str,
+        part2_description: &str,
+        start_local_iso: &str,
+        iana_zone: &str,
+    ) -> Result<(String, LocalWorklogRecord, LocalWorklogRecord), String> {
+        let valid_key = validate_jira_issue_key(target_issue_key).map_err(|e| e.to_string())?;
+        let v1 = validate_worklog_draft_input(
+            part1_duration_input,
+            start_local_iso,
+            iana_zone,
+            part1_description,
+        )?;
+        let v2 = validate_worklog_draft_input(
+            part2_duration_input,
+            start_local_iso,
+            iana_zone,
+            part2_description,
+        )?;
+        validate_split_durations(source_duration_secs, v1.duration_secs, v2.duration_secs)?;
+
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start stage-split transaction: {err}"))?;
+
+        let owns: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM connections WHERE connection_id = ?1 AND profile_id = ?2",
+                params![connection_id.trim(), profile_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| format!("Failed to validate split connection ownership: {err}"))?;
+        if owns == 0 {
+            return Err("FORBIDDEN: target connection does not belong to this profile.".to_owned());
+        }
+
+        let split_group_id = next_local_id("spl");
+        let rec1 = LocalWorklogRecord {
+            local_id: next_local_id("wlg"),
+            profile_id: profile_id.to_owned(),
+            project_id: None,
+            task_id: None,
+            connection_id: Some(connection_id.trim().to_owned()),
+            target_issue_key: Some(valid_key.clone()),
+            revision: 1,
+            duration_secs: v1.duration_secs,
+            start_utc: v1.start_utc,
+            iana_zone: v1.iana_zone,
+            description: v1.description,
+            draft_state: "local_only",
+        };
+        let rec2 = LocalWorklogRecord {
+            local_id: next_local_id("wlg"),
+            profile_id: profile_id.to_owned(),
+            project_id: None,
+            task_id: None,
+            connection_id: Some(connection_id.trim().to_owned()),
+            target_issue_key: Some(valid_key),
+            revision: 1,
+            duration_secs: v2.duration_secs,
+            start_utc: v2.start_utc,
+            iana_zone: v2.iana_zone,
+            description: v2.description,
+            draft_state: "local_only",
+        };
+
+        for (rec, base_opt) in [(&rec1, Some(base_payload_json)), (&rec2, None)] {
+            tx.execute(
+                "INSERT INTO local_worklogs
+                 (local_id, profile_id, project_id, task_id, connection_id, target_issue_key, revision, duration_secs, start_utc, iana_zone, description)
+                 VALUES (?1, ?2, NULL, NULL, ?3, ?4, 1, ?5, ?6, ?7, ?8)",
+                params![
+                    rec.local_id,
+                    rec.profile_id,
+                    rec.connection_id,
+                    rec.target_issue_key,
+                    i64::from(rec.duration_secs),
+                    rec.start_utc,
+                    rec.iana_zone,
+                    rec.description,
+                ],
+            )
+            .map_err(|err| format!("Failed to insert split part draft: {err}"))?;
+
+            let change_id = next_local_id("chg");
+            tx.execute(
+                "INSERT INTO pending_changes (change_id, local_id, entry_revision, change_kind, split_group_id, approval_hash, base_payload_json)
+                 VALUES (?1, ?2, 1, 'split', ?3, NULL, ?4)",
+                params![change_id, rec.local_id, split_group_id, base_opt],
+            )
+            .map_err(|err| format!("Failed to stage split pending change: {err}"))?;
+        }
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit staged split group: {err}"))?;
+        Ok((split_group_id, rec1, rec2))
+    }
+
+    /// Persists one split step outcome in `publication_operation_steps` (JWD-024).
+    pub fn record_operation_step(
+        &self,
+        operation_id: &str,
+        step_order: i64,
+        step_kind: &str,
+        remote_worklog_id: Option<&str>,
+        state: &str,
+    ) -> Result<(), String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        conn.execute(
+            "INSERT OR REPLACE INTO publication_operation_steps
+             (operation_id, step_order, step_kind, remote_worklog_id, state)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                operation_id,
+                step_order,
+                step_kind,
+                remote_worklog_id,
+                state
+            ],
+        )
+        .map_err(|err| format!("Failed to record operation step: {err}"))?;
+        Ok(())
+    }
+
+    /// Deletes a completed split part draft after writing its minimal receipt (JWD-024).
+    pub fn record_additional_receipt_and_delete_draft(
+        &self,
+        profile_id: &str,
+        operation_id: &str,
+        local_id: &str,
+        connection_id: &str,
+        remote_worklog_id: &str,
+        outcome: &str,
+    ) -> Result<PublicationReceiptRecord, String> {
+        let valid_remote_id = validate_bounded_label(remote_worklog_id, "Remote worklog ID")?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start split receipt transaction: {err}"))?;
+        let confirmed_at = now_utc_iso_secs();
+        tx.execute(
+            "INSERT INTO publication_receipts
+             (operation_id, original_local_id, connection_id, remote_worklog_id, outcome, confirmed_at_utc)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                operation_id,
+                local_id,
+                connection_id,
+                valid_remote_id,
+                outcome,
+                confirmed_at
+            ],
+        )
+        .map_err(|err| format!("Failed to insert split receipt: {err}"))?;
+        tx.execute(
+            "DELETE FROM local_worklogs WHERE local_id = ?1 AND profile_id = ?2",
+            params![local_id, profile_id],
+        )
+        .map_err(|err| format!("Failed to remove completed split part draft: {err}"))?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit split receipt: {err}"))?;
+        Ok(PublicationReceiptRecord {
+            operation_id: operation_id.to_owned(),
+            original_local_id: local_id.to_owned(),
+            connection_id: connection_id.to_owned(),
+            remote_worklog_id: valid_remote_id,
+            outcome: outcome.to_owned(),
+            confirmed_at_utc: confirmed_at,
+        })
+    }
+
+    /// Resolves a detected conflict by revising local content and refreshing the accepted remote baseline (JWD-068).
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve_conflict_revise_local(
+        &self,
+        profile_id: &str,
+        local_id: &str,
+        expected_revision: i64,
+        refreshed_base_payload_json: &str,
+        duration_input: &str,
+        start_local_iso: &str,
+        iana_zone: &str,
+        description: &str,
+    ) -> Result<LocalWorklogRecord, String> {
+        let validated =
+            validate_worklog_draft_input(duration_input, start_local_iso, iana_zone, description)?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start conflict-revise transaction: {err}"))?;
+
+        let new_rev = expected_revision
+            .checked_add(1)
+            .ok_or_else(|| "Worklog revision overflow.".to_owned())?;
+        let changed = tx
+            .execute(
+                "UPDATE local_worklogs
+                 SET duration_secs = ?1, start_utc = ?2, iana_zone = ?3, description = ?4, revision = ?5
+                 WHERE local_id = ?6 AND profile_id = ?7 AND revision = ?8",
+                params![
+                    i64::from(validated.duration_secs),
+                    validated.start_utc,
+                    validated.iana_zone,
+                    validated.description,
+                    new_rev,
+                    local_id,
+                    profile_id,
+                    expected_revision,
+                ],
+            )
+            .map_err(|err| format!("Failed to update revised local draft: {err}"))?;
+        if changed == 0 {
+            return Err("STALE_REVISION: draft changed before conflict resolution.".to_owned());
+        }
+
+        let change_id: String = tx
+            .query_row(
+                "SELECT change_id FROM pending_changes WHERE local_id = ?1",
+                params![local_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| {
+                format!("Failed to locate pending change for conflict resolution: {err}")
+            })?;
+        tx.execute(
+            "UPDATE pending_changes SET entry_revision = ?1, approval_hash = NULL, base_payload_json = ?2 WHERE change_id = ?3",
+            params![new_rev, refreshed_base_payload_json, change_id],
+        )
+        .map_err(|err| format!("Failed to refresh accepted baseline: {err}"))?;
+        tx.execute(
+            "DELETE FROM conflicts WHERE change_id = ?1",
+            params![change_id],
+        )
+        .map_err(|err| format!("Failed to clear resolved conflict row: {err}"))?;
+
+        let (conn_id, target_key): (Option<String>, Option<String>) = tx
+            .query_row(
+                "SELECT connection_id, target_issue_key FROM local_worklogs WHERE local_id = ?1",
+                params![local_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(|err| format!("Failed to read revised draft destination: {err}"))?;
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit conflict resolution: {err}"))?;
+        Ok(LocalWorklogRecord {
+            local_id: local_id.to_owned(),
+            profile_id: profile_id.to_owned(),
+            project_id: None,
+            task_id: None,
+            connection_id: conn_id,
+            target_issue_key: target_key,
+            revision: new_rev,
+            duration_secs: validated.duration_secs,
+            start_utc: validated.start_utc,
+            iana_zone: validated.iana_zone,
+            description: validated.description,
+            draft_state: "local_only",
+        })
     }
 
     /// Records a detected preflight conflict in the `conflicts` table (JWD-067).

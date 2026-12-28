@@ -105,11 +105,28 @@ pub fn compute_reference_remaining_estimate(
     Some(adjusted)
 }
 
+/// Validates two positive split parts summing exactly to `source_duration_secs` (JWD-024).
+pub fn validate_split_durations(
+    source_duration_secs: u32,
+    part1_secs: u32,
+    part2_secs: u32,
+) -> Result<(), String> {
+    if part1_secs == 0 || part2_secs == 0 {
+        return Err("Both split parts must have a positive duration (> 0 seconds).".to_owned());
+    }
+    if part1_secs.checked_add(part2_secs) != Some(source_duration_secs) {
+        return Err(format!(
+            "Split parts ({part1_secs}s + {part2_secs}s) must sum exactly to the source duration ({source_duration_secs}s)."
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        compute_reference_remaining_estimate, preflight_compare_worklog, ConflictKind,
-        WorklogBaseline,
+        compute_reference_remaining_estimate, preflight_compare_worklog, validate_split_durations,
+        ConflictKind, WorklogBaseline,
     };
     use crate::provider::RemoteWorklogItem;
 
@@ -178,5 +195,14 @@ mod tests {
         );
         // Missing estimate stays None
         assert_eq!(compute_reference_remaining_estimate(None, 1800, 3600), None);
+    }
+
+    #[test]
+    fn split_validation_requires_two_positive_parts_summing_to_source() {
+        assert!(validate_split_durations(3600, 1800, 1800).is_ok());
+        assert!(validate_split_durations(3600, 0, 3600).is_err());
+        assert!(validate_split_durations(3600, 3600, 0).is_err());
+        assert!(validate_split_durations(3600, 1800, 1200).is_err());
+        assert!(validate_split_durations(3600, u32::MAX, 1).is_err());
     }
 }
