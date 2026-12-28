@@ -883,7 +883,7 @@ impl JiraServiceState {
                         profile_id,
                         &op_id,
                         &base.remote_worklog_id,
-                        "confirmed_delete",
+                        "delete",
                     )?;
                     Ok(PublishDraftOutcome::Confirmed { receipt })
                 }
@@ -968,10 +968,7 @@ impl JiraServiceState {
                     remote_worklog_id
                 };
                 let receipt = storage.commit_confirmed_publication_with_outcome(
-                    profile_id,
-                    &op_id,
-                    &rid,
-                    "confirmed_update",
+                    profile_id, &op_id, &rid, "update",
                 )?;
                 Ok(PublishDraftOutcome::Confirmed { receipt })
             }
@@ -1217,7 +1214,7 @@ impl JiraServiceState {
                     profile_id,
                     &op_id,
                     &base.remote_worklog_id,
-                    "confirmed_split_original",
+                    "split",
                 )?;
                 let _ = storage.record_additional_receipt_and_delete_draft(
                     profile_id,
@@ -1225,7 +1222,7 @@ impl JiraServiceState {
                     part2_local_id,
                     connection_id,
                     &new_part_remote_id,
-                    "confirmed_split_part",
+                    "split",
                 )?;
                 Ok(SplitExecutionOutcome::Confirmed {
                     operation_id: op_id,
@@ -1251,7 +1248,7 @@ impl JiraServiceState {
                     part2_local_id,
                     connection_id,
                     &new_part_remote_id,
-                    "confirmed_split_part",
+                    "split",
                 );
                 Ok(SplitExecutionOutcome::PartialNeedsChecking {
                     operation_id: op_id,
