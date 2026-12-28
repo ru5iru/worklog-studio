@@ -2688,8 +2688,9 @@
         "Verify keyboard focus restoration and Jira ID changes."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Worklog details > Delete and Undo"
+      "status": "DONE",
+      "surface": "Desktop: Worklog details > Delete and Undo",
+      "evidence": "docs/evidence/JWD-022.md"
     },
     {
       "id": "JWD-023",
@@ -2718,8 +2719,9 @@
         "Inspect one creation intent and unchanged original fixture."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Worklog details > Duplicate"
+      "status": "DONE",
+      "surface": "Desktop: Worklog details > Duplicate",
+      "evidence": "docs/evidence/JWD-023.md"
     },
     {
       "id": "JWD-024",
@@ -2751,9 +2753,10 @@
         "Restart between steps and inspect reconciliation metadata."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
-      "wiredBy": "JWD-025"
+      "wiredBy": "JWD-025",
+      "evidence": "docs/evidence/JWD-024.md"
     },
     {
       "id": "JWD-025",
@@ -2784,8 +2787,9 @@
         "Verify original ID retention and no destructive retry."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Worklog details > Split and operation review"
+      "status": "DONE",
+      "surface": "Desktop: Worklog details > Split and operation review",
+      "evidence": "docs/evidence/JWD-025.md"
     },
     {
       "id": "JWD-068",
@@ -2814,8 +2818,9 @@
         "Test remote deletion, cancellation and a second remote change after initial review."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Pending changes -> Conflict -> Compare and resolve"
+      "status": "DONE",
+      "surface": "Desktop: Pending changes -> Conflict -> Compare and resolve",
+      "evidence": "docs/evidence/JWD-068.md"
     },
     {
       "id": "JWD-028",
@@ -2856,8 +2861,9 @@
         "Run full quality gate."
       ],
       "gate": "Owner accepts mutation and reconciliation behavior before summary rollout.",
-      "status": "TODO",
-      "surface": "Desktop: worklog maintenance and operation review"
+      "status": "DONE",
+      "surface": "Desktop: worklog maintenance and operation review",
+      "evidence": "docs/evidence/JWD-028.md"
     },
     {
       "id": "JWD-030",
