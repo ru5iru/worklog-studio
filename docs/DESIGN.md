@@ -1,38 +1,41 @@
-# Presentation direction and starter honesty
+# Product presentation and reference adoption
 
-The only implemented screen is startup diagnostics. Its question: “Can this development build reach the native Rust runtime?” Its largest block is the actual runtime check. Jira connectivity is explicitly Not implemented. No product sample issues, totals, running timer or fake connection state is displayed.
+Purpose: define which screen structures are reused and how the existing product adopts the visual contract.
+Update when: a UI task changes a screen, adaptation, shared component or verified visual evidence.
 
-Inventory: one local development workspace; Windows target; Rust core; Tauri bridge; startup check; no account; no worklogs; first JWD-001 task; planned native credentials; planned SQLite. These are the screen's real objects, not fabricated metrics.
+## Approved direction
 
-Direction: framed-sheet, seed 827296153, selected from framed-sheet and achromatic-ledger because a quiet settings-like screen should separate development context from actionable runtime verification. No redraws. The tinted frame is a low-chroma teal-grey; the sheet stays white. IBM Plex Sans is bundled locally at 400/500/600, IBM Plex Mono at 400 for task keys. The product mark is a small elapsed-bar/ledger glyph; the distinctive element is the explicit native-runtime-versus-browser verification state.
+Owner direction, 2026-12-28: canonical Jira Time Tracker React at `bc99b2b13779082dd39c276c3737d266677c5f9d` is both behavioral reference and reusable-screen wireframe/visual baseline. [STYLE_GUIDE.md](STYLE_GUIDE.md) owns colors, typography, geometry, icons, components, states and acceptance. Keep Worklog Studio identity and local-first/multiple-connection/publication behavior; no exact whole-screen clone is required. Frozen standalone HTML is excluded.
 
-Tokens follow frontend/src/styles.css: 24px spacing, 22px title, 16px section title, 14px body, 12px metadata, 16px sheet radius and 6px controls. At 1440px the grid is 228px context + remaining sheet + 8px outer inset. At narrow preview widths context folds away and the runtime action stays visible. There are no inert navigation items or fake product actions.
+This supersedes the starter-only light teal framed-sheet direction for future product UI. The [prior design document](history/2026-12-28-pre-ui-style-DESIGN.md) and historical screenshots remain capture-time evidence. React, native storage, Jira, timer and maintenance workflows already exist; see [CURRENT_STATE.md](CURRENT_STATE.md). Styling remains transitional. This planning revision changes no application code/assets and claims no new runtime or visual PASS.
 
-The UI owns presentation/focus/input only. No business calculation or credential/network/storage feature is introduced for visual polish. Native state changes will come from typed commands/events. Use semantic labels, visible focus, text rendering of untrusted content, bounded overlays and honest zero/missing/loading/error states.
+## Wireframe reuse and task ownership
 
-Baseline renderer screenshots/inspection are recorded in STARTER_VERIFICATION.md when available. They do not verify Windows WebView2, Rust IPC or product scenarios. Future product UI tasks expand this direction and must exercise real actions, not only static screen layouts.
+Reference paths are relative to pinned React `src/`. Final `styles/workspace.css` overrides earlier page/global styling.
 
-The development SVG and generated desktop icons are provisional local build assets, not an approved release identity. JWD-049 owns final branding/identifier review. The static lint warning for monospace is intentional: IBM Plex Mono appears only on the JWD-001 task identifier, matching the app-screen rule for keys. The rendered inspector reports no failures or warnings at 1440/768/390px.
+| Reference screen/component | Studio adaptation | Adoption / future owners |
+| --- | --- | --- |
+| `components/layout/Navbar.tsx`, `WorkspaceChrome.tsx` | Product navigation, global timer/actions and status bar; add local/Pending routes without a global Jira account | JWD-128 |
+| `pages/IssuesPage.tsx`, `components/issues/FilterBar.tsx`, `IssueCard.tsx`, `StatusChips.tsx`, `ui/DensityToggle.tsx` | Account-qualified filters/sort/density, compact rows and selection; preserve complete query membership | JWD-129; JWD-010/011 stay DONE |
+| `components/issues/IssueInspector.tsx`, `FindByKeyForm.tsx` | Right inspector/drawer, direct lookup and shared quick local draft entry; publishing stays separate | JWD-129 |
+| `components/modals/LogWorkModal.tsx`, `SplitWorklogModal.tsx`, `BulkLogModal.tsx`, `ConfirmDialog.tsx`, `Modal.tsx` | Shared entry/review/delete/duplicate/split/bulk dialogs; separate exact-entry approvals and explicit partial/unknown outcomes | JWD-127/129 |
+| `pages/SummaryPage.tsx`, `components/summary/SummaryViews.tsx` | Period controls, KPI strip, List/Week/Projects; add local/source/connection and completeness labels | JWD-031/032/033 after JWD-131 |
+| Summary heatmap/report compositions and `styles/summary.css` | Independent three-month heatmap and explicitly Jira-wide estimates | JWD-034/035 |
+| `pages/SetupPage.tsx`, `SetupForm.tsx`, `SettingsPage.tsx` | Familiar settings sections; local-first onboarding, optional multiple Connections, Privacy and Backup/Restore | JWD-128/129 for existing flows; JWD-043/070/071/072/044 for remaining UI |
+| `components/layout/TimerChip.tsx`, floating timer presentation and `styles/timer.css` | Main/floating timer, review, sleep and Quit; native tray follows OS conventions | JWD-130 |
+| `components/drawers/NotesDrawer.tsx`, `TemplatesDrawer.tsx`, `issues/RecentIssues.tsx`, `palette/CommandPalette.tsx` | Compact panels/lists and keyboard affordances, qualified for local objects and provider connections | JWD-038 through JWD-042 |
+| No exact counterpart: local projects/tasks, pending/conflicts/recovery, encrypted backups | Compose the same primitives and explain local Save, exact-entry Publish, source/scope and recovery clearly | JWD-128/129; later JWD-070 through JWD-072 |
 
+No reference browser credential/store implementation, CDN font loader or business calculation enters the webview. React primitives render typed DTOs and callbacks; existing Rust services/commands remain authoritative. Developer task IDs, revisions and diagnostics do not belong in everyday product copy.
 
-## Current planned product flows
+## Rollout and compatibility
 
-The unchanged diagnostic name/layout/assets remain provisional; historical screenshots are not product acceptance. JWD-087 introduces React presentation later.
+Follow dependency order: JWD-126 tokens/themes/type; JWD-127 shared controls; JWD-128 shell/local work; JWD-129 issues/publication/recovery; JWD-130 timers; JWD-131 visual/native regression walkthrough; then JWD-030 and Summary. New tasks start TODO. Preserve all original statuses and every non-TODO object; accepted functional tasks are not reopened for a later visual requirement.
 
-The first usable screen supports zero-provider local entry, a saved-entry list and native daily total, including restart/reopen. Keep local Save distinct from every Jira Publish confirmation.
+Migrate real working paths with their actions. Retain prior executable/commit evidence until replacements pass. Visual rollback reverts presentation; it neither erases data nor undoes provider writes. No schema migration or remote mutation is needed for appearance. Any actually necessary native preference command stays narrow and task-owned; durable display preferences remain JWD-043.
 
-Pending changes shows local-only/unpublished work, known rejections, detected conflicts and Needs checking distinctly. Each entry has its own final exact account/destination/change confirmation, including bulk entries and retries. Split review separately approves both result entries before either step. Cancelled or changed approval sends nothing.
+[Navigation G16](diagrams/navigation.md) remains the behavior/focus map; this document and STYLE_GUIDE supply its visual contract. Diagram sources/renders are unchanged because the plan adds presentation acceptance rather than domain/data transitions. Actual route/interaction changes update affected diagrams in their implementing task. Per-entry approvals, timer persistence, locking, author filtering and unresolved operations survive restyling.
 
-On confirmed publication, show its receipt/result and remove completed local worklog content. Published history is requested into memory for reports/inspection with source/range completeness and last-refresh time. No permanent imported-history navigation or offline published-history promise. Unavailable requested Jira coverage gives Local entries only; Jira history unavailable and an explicitly labelled local-only CSV action. Unknown amounts remain clearly uncertain rather than silently contributing twice.
+## Verification
 
-Check publication is a guided comparison of retained local work and temporary recent Jira candidates with known IDs/evidence. It is distinct from a detected remote-edit conflict screen. Avoid vague Retry controls on unknown outcomes; linking evidence is read-only, while any later publication needs a new confirmation.
-
-Settings -> Backups defaults to Daily and three successful automatic copies, offers frequency including Never and configurable retention, and keeps manual encrypted export available. Explain that automatic local copies are device-bound recovery and portable password exports support independent transfer. Never is not silently overridden; existing/manual files are not removed merely by disabling automatic backups.
-
-Windows has one instance, main close-to-tray and one Rust timer across main/floating/tray. Active-session Quit offers Save locally and quit, Pause and quit, or Cancel; failed save retains the session/app and successful save never publishes. Reopening a locked instance never unlocks it.
-
-Use visible focus, labelled controls, topmost nested-overlay ownership and app-managed confirmations. Preserve keyboard/high-DPI behavior; later mobile needs deliberate touch/native lifecycle design and actual target acceptance. No new product wireframe/assets or runtime behavior are implemented by this planning update.
-
-## Behavior diagrams before product UI
-
-[Diagram plan](DIAGRAM_PLAN.md) G02/G10-G16 covers use cases, user activities and navigation, including focus/overlay/cancel/error/locked states. JWD-109 creates behavior maps before JWD-087; it does not redesign the diagnostic screen or supply product mockups. The unchanged diagnostic screen still points to JWD-001 as its native-readiness task; the first eligible documentation task is now JWD-115, which defines the security criteria used by the design work.
+Use STYLE_GUIDE's synthetic comparison and native window/theme/DPI matrix. JWD-131 covers implemented surfaces; later UI tasks extend the comparisons and phase walkthroughs. Future Summary/tools/backups/mobile remain unverified until their real tasks run. Existing screenshots and DONE statuses do not establish this new visual requirement satisfied. Full acceptance continues through JWD-037/JWD-045/JWD-050 and owner review.

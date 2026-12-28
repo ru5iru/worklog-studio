@@ -2,11 +2,13 @@
 
 ## Actual code and target
 
-The starter has metadata-only Rust core, one Tauri bootstrap command and vanilla TypeScript diagnostics. No product feature, React conversion, database or Jira connector is implemented by this planning revision.
+Purpose: describe runtime boundaries and target design. Update when: a component, contract, data flow or UI composition boundary changes.
+
+At inspected base c055428, React, Rust core/use cases, SQLite, OS adapters, Jira, timers and phase-4 maintenance exist. See [CURRENT_STATE.md](CURRENT_STATE.md) and task records for implemented scope; full Summary/tools/backups/release remain pending. This revision changes planning only.
 
 ~~~mermaid
 flowchart TD
-  UI["Planned React / TypeScript UI"] --> IPC["Typed Tauri commands and revisioned events"]
+  UI["React / TypeScript presentation"] --> IPC["Typed Tauri commands and revisioned events"]
   IPC --> APP["Rust application use cases"]
   APP --> CORE["Portable worklog / timer / range rules"]
   APP --> DB["SQLite: unpublished work, active changes, minimal receipts, local tools"]
@@ -22,7 +24,7 @@ The database-to-backup edge intentionally excludes memory-only history. Explicit
 
 ## Boundaries and stack
 
-Keep the Rust/Tauri/SQLite direction. React + TypeScript on Vite is the selected product presentation; JWD-087 must resolve reviewed exact dependencies and update Bun's text lockfile before using them. The current starter dependency pins stay unchanged in this docs revision.
+Keep the Rust/Tauri/SQLite direction and existing React + TypeScript/Vite implementation. Shared semantic tokens and presentation primitives follow [STYLE_GUIDE.md](STYLE_GUIDE.md); [DESIGN.md](DESIGN.md) maps reference wireframes to Studio routes. JWD-126/127 own reviewed font/icon dependency changes during implementation; this revision changes no manifest/lockfile. Visual adoption does not move business logic into React.
 
 The portable core defines neutral IDs/entities, validation, timer/range/reporting transformations and ports. It imports no Tauri, Windows APIs, DOM, SQLite connections or Jira JSON. Cohesive native application modules coordinate transactions, providers, generations and outcomes; split crates only for actual dependency needs. Tauri composes OS adapters and narrow use cases.
 
@@ -42,7 +44,7 @@ Phase 0 proves native compilation, credential/window boundaries and established 
 
 JWD-087 establishes React and JWD-089 establishes one app instance before storage and publication services. Duplicate launch focuses the existing app, including when hidden in the tray, without bypassing its lock. A durable atomic claim also prevents concurrent sends of one entry revision; a window guard alone is insufficient.
 
-Phase 2 adds two verified connections, per-entry confirmation, confirmed cleanup/receipt, temporary readback and guided Needs checking recovery. JWD-066 is a transient reader, not a historical importer, and directly precedes its first UI caller JWD-065. JWD-015 verifies this native path before timer expansion. Later phases widen parity. JWD-073 independently assesses authentication applicability before public release and is not an ancestor of local/product development.
+Phase 2 adds two verified connections, per-entry confirmation, confirmed cleanup/receipt, temporary readback and guided Needs checking recovery. JWD-066 is a transient reader, not a historical importer, and directly precedes its first UI caller JWD-065. JWD-015 verifies this native path before timer expansion. Later phases widen parity. New style tasks JWD-126 through JWD-131 precede phase-5 Summary; completed phases remain accepted history. JWD-073 independently assesses authentication applicability before public release and is not an ancestor of local/product development.
 
 ## Publication and recovery
 

@@ -16,9 +16,10 @@
 
 In C4 notation, "containers" represent **independently deployable/runnable runtime and storage units** within the desktop installation — **not Docker containers, microservices, or remote cloud services**. Worklog Studio runs as one native Windows desktop process hosting WebView2 windows, an embedded SQLite file, and bounded in-process session memory.
 
-## Observed starter vs. proposed target
+## Historical starter snapshot and target model
 
-- **Observed starter (current repository):** `frontend/` is vanilla TypeScript diagnostics calling only `bootstrap_info`; `crates/worklog-core/` contains metadata constants; `src-tauri/` exposes only `bootstrap_info` with restrictive CSP and narrow capabilities. React (`JWD-087`), single-instance startup (`JWD-089`), SQLite (`JWD-007`), OS credentials (`JWD-003`), Jira networking (`JWD-008`), and backups (`JWD-069`) are not yet implemented.
+- **Initial authoring snapshot (historical, not current):** `frontend/` is vanilla TypeScript diagnostics calling only `bootstrap_info`; `crates/worklog-core/` contains metadata constants; `src-tauri/` exposes only `bootstrap_info` with restrictive CSP and narrow capabilities. React (`JWD-087`), single-instance startup (`JWD-089`), SQLite (`JWD-007`), OS credentials (`JWD-003`), Jira networking (`JWD-008`), and backups (`JWD-069`) are not yet implemented.
+- **Current implementation:** See [CURRENT_STATE.md](../CURRENT_STATE.md), TASKS.json and actual task records. The target model below is broader than implemented scope; this documentation clarification does not change diagram status or claim fresh runtime acceptance.
 - **Proposed target (shown above):** Clean separation between presentation-only React webviews and native Rust authority, aligned with [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Text alternative and boundary mapping

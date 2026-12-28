@@ -12,9 +12,10 @@
 
 ![G01 C4 System Context](g01-context.svg)
 
-## Observed starter vs. proposed target
+## Historical starter snapshot and target model
 
-- **Observed starter (current repository):** Metadata-only `crates/worklog-core`, a single `bootstrap_info` Tauri command in `src-tauri`, and vanilla TypeScript diagnostics in `frontend/`. No local database, Jira networking, OS credential storage, or backup implementation exists yet.
+- **Initial authoring snapshot (historical, not current):** Metadata-only `crates/worklog-core`, a single `bootstrap_info` Tauri command in `src-tauri`, and vanilla TypeScript diagnostics in `frontend/`. No local database, Jira networking, OS credential storage, or backup implementation exists yet.
+- **Current implementation:** See [CURRENT_STATE.md](../CURRENT_STATE.md), TASKS.json and actual task records. The target model below is broader than implemented scope; this documentation clarification does not change diagram status or claim fresh runtime acceptance.
 - **Proposed target (shown above):** A standalone, single-instance Windows 11 x64 personal desktop application that works fully offline with zero configured providers and optionally connects directly to one or more user-selected Jira sites.
 
 ## Text alternative and boundary explanation

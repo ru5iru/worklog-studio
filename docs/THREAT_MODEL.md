@@ -2,11 +2,11 @@
 
 Date: 2026-12-25. Task: JWD-116. Accepted base: `main` at `8f9191c` (including JWD-115 security requirements and G01–G17 proposed design views). Inputs: [SECURITY_REQUIREMENTS.md](SECURITY_REQUIREMENTS.md), [G08 Security DFDs](diagrams/security-data-flows.md), [G09 State Machines](diagrams/publication-states.md), [G10–G15](diagrams/README.md), [G17 Deployment/Delivery](diagrams/windows-deployment.md), and [VULNERABILITY_MANAGEMENT.md](VULNERABILITY_MANAGEMENT.md) (ADR-0010).
 
-*Status: proposed pre-implementation threat model for JWD-111 baseline review. No product feature, native runtime check, cryptographic primitive design, cryptanalysis, or live provider attack is claimed here.*
+*Authoring status (historical): proposed for JWD-111. JWD-111 has since recorded its baseline review; current implementation/mitigation evidence belongs to TASKS.json, task records and maintained findings. This model alone claims no product/runtime/security acceptance, primitive analysis or live provider test.*
 
 ## Scope, attackers, and explicit trust-boundary limits
 
-Worklog Studio is a personal Windows 11 x64 desktop application (portable Rust core + Tauri 2 + planned React/TS webviews) with device-local SQLite storage, OS-backed credentials, direct optional Jira HTTPS, encrypted backups, and manual downloads.
+Worklog Studio is a personal Windows 11 x64 desktop application (portable Rust core + Tauri 2 + React/TS webviews) with device-local SQLite storage, OS-backed credentials, direct optional Jira HTTPS, encrypted backups, and manual downloads.
 
 **Considered threat actors and abuse sources:**
 1. **Malicious or compromised remote Jira content / MITM / redirect:** Untrusted issue summaries, worklog text, pagination cursors, HTTP redirects, oversized responses, or external concurrent edits.

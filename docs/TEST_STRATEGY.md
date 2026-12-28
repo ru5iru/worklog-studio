@@ -2,7 +2,7 @@
 
 ## Current baseline and limitations
 
-The only product-adjacent tests are seven bootstrap IPC contract tests; no worklog/provider/backup implementation or native runtime acceptance exists. bun run check runs plan/project/roadmap checks, Python tooling tests, IPC tests and strict TypeScript/Vite build. React conversion and native checks remain future tasks.
+Source and historical task evidence now cover React/native foundation, local work, Jira publication/recovery, timers and maintenance through JWD-028; see CURRENT_STATE.md. Full Summary/tools/backup/release acceptance remains pending. This planning revision checks documents/history, not a fresh product walkthrough. Exact current commands are in package.json and AGENTS.md.
 
 Use `python tools/check_repository.py . --brownfield` during task execution. `--previous-plan` is specifically for planning-only revisions and deliberately rejects status advancement; the historical SSDLC comparison used docs/history/2026-12-24-pre-ssdlc-TASKS.json, while the initial pre-rename comparison additionally needs --allow-project-rename. See [historical planning evidence](evidence/SSDLC_PLANNING_VERIFICATION.md) and current task records; structural validation does not establish application correctness.
 
@@ -76,3 +76,12 @@ JWD-090 accepts offline save/list/daily-total/restart and initial measurements. 
 ## Dependency advisory verification
 
 JWD-120 adds `bun run check:dependencies` to `bun run check` and both CI workflows; native CI also runs `bun run check:dependency-probes`. [test_dependencies.py](../tools/test_dependencies.py) exercises stale/absent/future timestamps, missing/tampered executables, invalid/partial/filtered/inconsistent reports, unsupported sources/scopes, all real Bun lock entries in the observed audit request, and exact synthetic exception review/expiry boundaries. [probe_dependencies.py](../tools/probe_dependencies.py) uses real tools on separately resolved safe, vulnerable Rust and vulnerable npm locks; fixtures install/compile/run no package code and production inputs must remain unchanged. These are engineering gate tests, not product vulnerability or behavior claims. See [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md) and [JWD-120 evidence](evidence/JWD-120.md).
+
+
+## Reference-style and wireframe acceptance (NFR-021)
+
+[STYLE_GUIDE.md](STYLE_GUIDE.md) defines source commit, tokens/components and the synthetic/native window/theme/DPI comparison matrix. JWD-126 through JWD-130 verify each migrated real path; JWD-131 establishes the reviewed baseline before JWD-030. Later UI tasks extend synthetic reference/Studio fixtures, both themes and meaningful loading/empty/error/focus/selected states; JWD-037/JWD-045/JWD-050 consolidate full Windows scope.
+
+Assert tokens, loaded fonts, component variants and adapted structure. Review content/OS differences rather than requiring identical product pixels. Keep regression checks meaningful; golden updates require review, never automatic blessing. Browser rendering supports comparison; actual exact-candidate native evidence proves keyboard/focus/resize/scaling and main/floating propagation. Mobile needs real target acceptance later. Check zero writes on Save/cancel/theme/navigation and unchanged per-entry/split approvals, connection scoping and Rust timer state.
+
+Planning verification compares the exact pre-style tracker, all original statuses/non-TODO objects and requirements, regenerates the roadmap, checks source/config/lock/history/evidence hashes and identical skill copies. Structural PASS proves no runtime visual acceptance.

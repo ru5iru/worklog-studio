@@ -12,9 +12,10 @@
 
 ![G03 UML Component and Port Boundaries](g03-components.svg)
 
-## Observed starter vs. proposed target
+## Historical starter snapshot and target model
 
-- **Observed starter (current repository):** Only `bootstrap_info` is registered in `src-tauri`, allowed solely for the `main` window by generated `allow-bootstrap-info` permission, reading static metadata from `crates/worklog-core`. `frontend/` is vanilla TypeScript diagnostics. None of the product services, ports, or native adapters below exist yet.
+- **Initial authoring snapshot (historical, not current):** Only `bootstrap_info` is registered in `src-tauri`, allowed solely for the `main` window by generated `allow-bootstrap-info` permission, reading static metadata from `crates/worklog-core`. `frontend/` is vanilla TypeScript diagnostics. None of the product services, ports, or native adapters below exist yet.
+- **Current implementation:** See [CURRENT_STATE.md](../CURRENT_STATE.md), TASKS.json and actual task records. The target model below is broader than implemented scope; this documentation clarification does not change diagram status or claim fresh runtime acceptance.
 - **Proposed target (shown above):** Narrow window-scoped IPC commands/events connect planned React webviews to `Tauri 2 Host` and `Application Services`, which delegate pure rules to `crates/worklog-core` and invoke native adapters exclusively through explicit port traits.
 
 ## Text alternative and port responsibilities

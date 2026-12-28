@@ -1,33 +1,31 @@
 # Agent start prompt
 
-Open this repository and read AGENTS.md. Use the project-specific task skill .agents/skills/worklog-studio-task/SKILL.md (identical to root SKILL.md).
+Purpose: start against accepted current plans rather than obsolete starter instructions.
+Update when: the planning revision or task-execution prerequisites change.
 
-The SSDLC planning branch is stacked on pushed diagram commit 2040a62, while local main remains 87cf482. Before dependent execution, the owner integrates both planning revisions into accepted main; a candidate branch/document does not approve its own integration.
+Read AGENTS.md and use .agents/skills/worklog-studio-task/SKILL.md (byte-identical to root SKILL.md). Inspect accepted main, history and TASKS.json. This style revision is a planning candidate until owner acceptance/integration; do not execute dependents from an unaccepted branch.
 
-## First task
-
-~~~text
-Use $worklog-studio-task. Execute only JWD-115 from docs/TASKS.json.
-Inspect accepted main, history and current planning verification. Read
-docs/SSDLC_PLAN.md, existing security requirements, product/data contracts and
-docs/DIAGRAM_PLAN.md. Define the project security requirement/control/test/evidence
-matrix, practical responsibility and owner-reviewed release/exception criteria.
-Exercise representative security decisions with synthetic examples, record
-policy limits/open choices and the engineering learning, hand off and stop.
-Do not implement scans, product features or remote protection changes.
-~~~
-
-## Later invocation
+## First task after style-plan integration
 
 ~~~text
-Use $worklog-studio-task. Resume the active task or execute the first
-eligible MVP TODO whose prerequisites are accepted on main. Implement one task,
-run its checks and real surface exercise, document engineering learning,
-then hand off and stop. Do not begin dependents or later phases 8-10.
+Use $worklog-studio-task. Execute only JWD-126 from docs/TASKS.json.
+Read STYLE_GUIDE.md, DESIGN.md and CURRENT_STATE.md under docs and predecessor
+evidence. Use pinned canonical Jira Time Tracker React styles as visual authority.
+Implement semantic themes and bundled typography on existing native surfaces;
+retain Rust authority and local-save/publish/timer/connection invariants.
+Review font/dependency changes under security/license rules. Record actual
+computed-style/font and Windows main/floating checks. Durable display preferences
+remain JWD-043. Complete the task record, hand off and stop.
 ~~~
 
-JWD-116 threat modeling precedes JWD-111 design acceptance; JWD-093 owns diagram tooling. JWD-001 remains independent native feasibility and JWD-073 independent release authentication research. Engineering/secret/dependency gates precede native feature expansion, source analysis follows actual Rust/React setup, and JWD-121 tests real initial native boundaries before JWD-090. Extend security/diagram evidence during implementation, and require actual artifact-bound release/support/response evidence at JWD-047/049/050/051.
+## Subsequent invocation
 
-Retain approved product rules: Rust authority, future React, offline milestone before Jira, individual confirmation, minimal receipts/confirmed cleanup, memory-only history, Needs checking recovery, configurable Daily/Never and three-copy backups, single-instance/timer Quit behavior. No app telemetry, automatic updater or cryptographic primitive analysis is added.
+~~~text
+Use $worklog-studio-task. Resume active work or select the first eligible MVP
+TODO in dependency/file order with prerequisites accepted on main. Read the
+style guide and screen mapping for UI tasks. Implement one task, run checks and
+its real entry-point exercise, update affected design/security evidence and task
+record, then hand off and stop.
+~~~
 
-List affected diagrams/security evidence under Documents affected. Remote administration/Git/signing/publication, public contact details/messages, real Jira actions and machine-wide installations retain their existing owner authorization requirements. Reuse session approval only where it actually covers the action.
+Preserve DONE history; new visual obligations belong to JWD-126 through JWD-131 and future UI acceptance. Honor current public-integration policy and exact-candidate native requirements. This prompt authorizes no remote administration/Git publication, real Jira writes, global installs, signing or release. Mobile/optional phases remain owner-selected later work.

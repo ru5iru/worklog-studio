@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def render(plan):
-    lines = ["# Implementation roadmap", "", "`docs/TASKS.json` is canonical for task content and state. This rendering has no duplicate status column.", "", "The owner-confirmed Worklog Studio revision retains historical JWD IDs. File order is dependency order, not numeric order. All product tasks remain TODO at delivery. Use brownfield validation; later tasks are not selected automatically.", "", "Run `python tools/render_roadmap.py --write` after an approved plan change. One task per invocation; prerequisites require accepted integration, not candidate-branch DONE.", "", "## Phase dependency overview", "", "```mermaid", "flowchart LR"]
+    lines = ["# Implementation roadmap", "", "`docs/TASKS.json` is canonical for task content and state. This rendering has no duplicate status column.", "", "The owner-confirmed Worklog Studio revisions retain historical JWD IDs. File order is dependency order, not numeric order. TASKS.json owns current task statuses; completed records are preserved. Use brownfield validation; later tasks are not selected automatically.", "", "Run `python tools/render_roadmap.py --write` after an approved plan change. One task per invocation; prerequisites require accepted integration, not candidate-branch DONE.", "", "## Phase dependency overview", "", "```mermaid", "flowchart LR"]
     phases = {}
     for task in plan["tasks"]:
         key = int(task["phase"].split(" ", 1)[0])

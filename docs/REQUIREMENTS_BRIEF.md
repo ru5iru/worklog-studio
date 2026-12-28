@@ -1,6 +1,6 @@
 # Worklog Studio - agreed requirements
 
-Owner-confirmed requirements, amended by the one-question-at-a-time critique decisions on 2026-12-23. The owner authorized updating the plan/documents after the consolidated recap. This describes intended behavior; product features remain unimplemented.
+Owner-confirmed requirements, amended by the one-question-at-a-time critique decisions on 2026-12-23. The owner authorized updating the plan/documents after the consolidated recap. This describes intended behavior; [CURRENT_STATE.md](CURRENT_STATE.md) distinguishes implemented and pending capabilities. The owner added visual/wireframe adoption on 2026-12-28.
 
 | Topic | Agreed requirement |
 | --- | --- |
@@ -8,7 +8,7 @@ Owner-confirmed requirements, amended by the one-question-at-a-time critique dec
 | Platforms | Windows 11 x64 first; Android/iOS later, using the portable Rust core and replaceable OS adapters. |
 | Local workspace | One local profile, optional OS-backed app lock, local projects/optional tasks and unassigned entries usable with zero providers. |
 | First internal milestone | Offline entry -> saved list and daily total -> restart/reopen. Jira publishing follows. All agreed reference workflows still belong to the public Windows release. |
-| Frontend | React + TypeScript on Vite. Rust owns business rules, credentials, HTTP, timer accounting, storage, reporting and export content. React implementation is JWD-087; the actual starter is still vanilla TypeScript diagnostics. |
+| Frontend | React + TypeScript on Vite. Rust owns business rules, credentials, HTTP, timer accounting, storage, reporting and export content. React is implemented in JWD-087; reference-style adoption is planned in JWD-126 through JWD-131. |
 | Connections | Multiple accounts/sites, connection-scoped IDs and one destination per worklog. Jira email/API-token mode first; OAuth is later. Bundled capability-aware adapters ship in app updates. |
 | Saving and publishing | Save/stage is local. Each entry needs its own final confirmation before publication, including bulk entries and retries. Approval identifies exact changes/revision/account; a batch approval is insufficient. |
 | Published content | After confirmed publication and an atomic durable receipt, delete completed local worklog/pending/journal content. Keep only minimal receipt IDs/outcomes and required local associations. Local-only work remains local. |
@@ -19,6 +19,7 @@ Owner-confirmed requirements, amended by the one-question-at-a-time critique dec
 | Backups | Encrypted automatic backups default to Daily; frequency is configurable including Never. Keep the latest three successful automatic backups by default with configurable retention. Manual encrypted export remains available and is not automatically deleted. |
 | Portable recovery | Separate user-chosen backup password; no tokens/device keys/unlock material. Restore reconnects accounts, holds provider-bound drafts for reconciliation and never publishes automatically. |
 | Windows lifecycle | One app instance; a second launch shows the existing app. Main close hides to tray. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel. Sleep-gap inclusion/exclusion is an explicit once-only decision. |
+| Visual baseline | Canonical Jira Time Tracker React screens are reusable wireframes; preserve colors, typography and component styles while adapting new workflows. [Style guide](STYLE_GUIDE.md), NFR-021. |
 | Initial release | Reference timer/manual entry, floating timer, maintenance, issue tools, Summary/report/export and personal tools, adapted to the storage/publication rules above. |
 
 ## Limits and open matters
