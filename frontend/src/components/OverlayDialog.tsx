@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { sharedOverlayStack } from "../overlayStack";
 
@@ -6,10 +7,22 @@ interface OverlayDialogProps {
   title: string;
   open: boolean;
   onClose: () => void;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
-export function OverlayDialog({ id, title, open, onClose, children }: OverlayDialogProps) {
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function OverlayDialog({
+  id,
+  title,
+  open,
+  onClose,
+  footer,
+  children,
+}: OverlayDialogProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -22,9 +35,26 @@ export function OverlayDialog({ id, title, open, onClose, children }: OverlayDia
     closeButtonRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && sharedOverlayStack.isTopmost(id)) {
+      if (!sharedOverlayStack.isTopmost(id)) return;
+      if (event.key === "Escape") {
         event.preventDefault();
         sharedOverlayStack.handleEscape();
+        return;
+      }
+      if (event.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -41,6 +71,8 @@ export function OverlayDialog({ id, title, open, onClose, children }: OverlayDia
   return (
     <div className="overlay-backdrop" role="presentation">
       <div
+        ref={dialogRef}
+        id={id}
         className="overlay-dialog"
         role="dialog"
         aria-modal="true"
@@ -52,12 +84,15 @@ export function OverlayDialog({ id, title, open, onClose, children }: OverlayDia
             ref={closeButtonRef}
             id={`${id}-close`}
             type="button"
+            className="btn btn-ghost btn-icon btn-sm"
+            aria-label="Close"
             onClick={onClose}
           >
-            Close
+            <X aria-hidden="true" />
           </button>
         </div>
         <div className="overlay-body">{children}</div>
+        {footer && <div className="overlay-footer">{footer}</div>}
       </div>
     </div>
   );
