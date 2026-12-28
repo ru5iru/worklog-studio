@@ -776,6 +776,23 @@ function FloatingTimerView() {
     };
   }, [native, profileId]);
 
+  // Poll Rust-owned elapsed reading every second while running (never computes elapsed in JS).
+  useEffect(() => {
+    if (!native || !profileId || timer?.state !== "running") return;
+    let active = true;
+    const id = window.setInterval(() => {
+      void getActiveTimer(profileId)
+        .then((next) => {
+          if (active) setTimer(next);
+        })
+        .catch(() => {});
+    }, 1000);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+    };
+  }, [native, profileId, timer?.state]);
+
   const onPause = async () => {
     if (!profileId) return;
     setBusy(true);

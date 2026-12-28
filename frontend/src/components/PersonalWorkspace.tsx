@@ -215,6 +215,22 @@ export function PersonalWorkspace({
   }, [native]);
 
   useEffect(() => {
+    if (!native || !profile || activeTimer?.state !== "running") return;
+    let active = true;
+    const id = window.setInterval(() => {
+      void getActiveTimer(profile.profileId)
+        .then((next) => {
+          if (active) setActiveTimer(next);
+        })
+        .catch(() => {});
+    }, 1000);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+    };
+  }, [native, profile, activeTimer?.state]);
+
+  useEffect(() => {
     if (!native) return;
     let active = true;
     void (async () => {
@@ -728,7 +744,7 @@ export function PersonalWorkspace({
           </div>
 
           <div className="page-pad">
-            {/* Timer Bar (JWD-130 refines controls & dialogs) */}
+            {/* Timer Bar */}
             <Panel
               id="timer-section"
               title="Timer"
@@ -1308,7 +1324,7 @@ export function PersonalWorkspace({
         </div>
       )}
 
-      {/* Timer Review Dialog (JWD-130) */}
+      {/* Timer Review Dialog */}
       <OverlayDialog
         id="timer-review-dialog"
         title="Review timer & save locally"
@@ -1376,7 +1392,7 @@ export function PersonalWorkspace({
         )}
       </OverlayDialog>
 
-      {/* Discard Timer Confirmation (JWD-127 / JWD-130) */}
+      {/* Discard Timer Confirmation */}
       <ConfirmDialog
         id="timer-discard-dialog"
         title="Discard active timer"
@@ -1394,7 +1410,7 @@ export function PersonalWorkspace({
         </p>
       </ConfirmDialog>
 
-      {/* Active-Timer Quit Dialog (JWD-130) */}
+      {/* Active-Timer Quit Dialog */}
       <OverlayDialog
         id="quit-confirm-dialog"
         title="Active timer running"
