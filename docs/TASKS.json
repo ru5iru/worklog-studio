@@ -2896,7 +2896,7 @@
         "Inspect computed colors and actually loaded fonts in both themes and main/floating windows; exercise theme/system-theme changes, focus and validation states using synthetic local data."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: main and floating-window theme presentation"
     },
     {
@@ -2925,7 +2925,7 @@
         "Use keyboard-only entry and a nested dialog; verify hover/focus/disabled/loading/error/selected states in both themes and accessible destructive/status feedback."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: quick entry and shared confirmation controls"
     },
     {
@@ -2954,7 +2954,7 @@
         "Compare reference shell/entry controls in both themes; exercise offline unassigned/project/task saves, navigation, restart and resize without changing stored data contracts."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: product navigation, local workspace and entry forms"
     },
     {
@@ -2983,7 +2983,7 @@
         "Compare reference issue/inspector/review states, then exercise multi-account and synthetic conflict/unknown/split cases on Windows; assert zero sends on navigation, staging, cancel and theme change."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Issues, inspector, connections and Pending changes"
     },
     {
@@ -3012,7 +3012,7 @@
         "Exercise one session through start/pause/resume/review/cancel/save, main/floating theme changes, resize/lock/tray and active Quit choices; compare Rust-provided elapsed values."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: timer chip, floating timer and lifecycle dialogs"
     },
     {
@@ -3042,7 +3042,7 @@
         "Perform the actual Windows walkthrough and document comparisons/mismatch dispositions, keyboard/high-DPI findings and exact native artifact identity."
       ],
       "gate": "Owner reviews reference-style and native regression evidence before dependent Summary work; no unreviewed golden refresh or reopening DONE tasks.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: all currently implemented product screens and both timer windows"
     },
     {

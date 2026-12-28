@@ -7,7 +7,7 @@ Update when: a UI task changes a screen, adaptation, shared component or verifie
 
 Owner direction, 2026-12-28: canonical Jira Time Tracker React at `bc99b2b13779082dd39c276c3737d266677c5f9d` is both behavioral reference and reusable-screen wireframe/visual baseline. [STYLE_GUIDE.md](STYLE_GUIDE.md) owns colors, typography, geometry, icons, components, states and acceptance. Keep Worklog Studio identity and local-first/multiple-connection/publication behavior; no exact whole-screen clone is required. Frozen standalone HTML is excluded.
 
-This supersedes the starter-only light teal framed-sheet direction for future product UI. The [prior design document](history/2026-12-28-pre-ui-style-DESIGN.md) and historical screenshots remain capture-time evidence. React, native storage, Jira, timer and maintenance workflows already exist; see [CURRENT_STATE.md](CURRENT_STATE.md). Styling remains transitional. This planning revision changes no application code/assets and claims no new runtime or visual PASS.
+This supersedes the starter-only light teal framed-sheet direction for future product UI. The [prior design document](history/2026-12-28-pre-ui-style-DESIGN.md) and historical screenshots remain capture-time evidence. `JWD-126` through `JWD-131` implemented the reference HSL tokens, bundled `JetBrains Mono` and `lucide-react`, reusable controls, 48px/26px workspace shell, and restyled local, Issues/Inspector, Pending, and main/floating timer surfaces, verified on Windows EXE `cfd786c` (`docs/evidence/JWD-131.md`). See [CURRENT_STATE.md](CURRENT_STATE.md) for current scope.
 
 ## Wireframe reuse and task ownership
 
