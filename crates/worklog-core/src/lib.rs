@@ -6,6 +6,7 @@
 
 pub mod app_lock;
 pub mod backup;
+pub mod conflicts;
 pub mod contracts;
 pub mod credentials;
 pub mod domain;

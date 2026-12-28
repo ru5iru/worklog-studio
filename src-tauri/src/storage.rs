@@ -4,6 +4,7 @@
 //! Never leaks business data into frontend diagnostics.
 
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -43,6 +44,19 @@ pub struct NextTimerTarget {
     pub task_id: Option<String>,
     pub connection_id: Option<String>,
     pub target_issue_key: Option<String>,
+    pub description: String,
+}
+
+/// One entry in a bulk local draft creation request (JWD-026).
+#[derive(Debug, Clone)]
+pub struct BulkDraftInput {
+    pub project_id: Option<String>,
+    pub task_id: Option<String>,
+    pub connection_id: Option<String>,
+    pub target_issue_key: Option<String>,
+    pub duration_input: String,
+    pub start_local_iso: String,
+    pub iana_zone: String,
     pub description: String,
 }
 
@@ -1137,6 +1151,22 @@ impl AppStorage {
         operation_id: &str,
         remote_worklog_id: &str,
     ) -> Result<PublicationReceiptRecord, String> {
+        self.commit_confirmed_publication_with_outcome(
+            profile_id,
+            operation_id,
+            remote_worklog_id,
+            "confirmed_create",
+        )
+    }
+
+    /// Atomically writes minimal receipt (with explicit outcome kind) + external_associations and deletes completed `local_worklogs`.
+    pub fn commit_confirmed_publication_with_outcome(
+        &self,
+        profile_id: &str,
+        operation_id: &str,
+        remote_worklog_id: &str,
+        outcome: &str,
+    ) -> Result<PublicationReceiptRecord, String> {
         let valid_remote_id = validate_bounded_label(remote_worklog_id, "Remote worklog ID")?;
         let mut conn = open_configured_connection(&self.db_path)?;
         let tx = conn
@@ -1167,8 +1197,8 @@ impl AppStorage {
         tx.execute(
             "INSERT INTO publication_receipts
              (operation_id, original_local_id, connection_id, remote_worklog_id, outcome, confirmed_at_utc)
-             VALUES (?1, ?2, ?3, ?4, 'confirmed_create', ?5)",
-            params![operation_id, local_id, connection_id, valid_remote_id, confirmed_at],
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![operation_id, local_id, connection_id, valid_remote_id, outcome, confirmed_at],
         )
         .map_err(|err| format!("Failed to write minimal publication receipt: {err}"))?;
 
@@ -1194,7 +1224,7 @@ impl AppStorage {
             original_local_id: local_id,
             connection_id,
             remote_worklog_id: valid_remote_id,
-            outcome: "confirmed_create".to_owned(),
+            outcome: outcome.to_owned(),
             confirmed_at_utc: confirmed_at,
         })
     }
@@ -1865,6 +1895,311 @@ impl AppStorage {
         }
         tx.commit()
             .map_err(|err| format!("Failed to commit discard timer: {err}"))?;
+        Ok(())
+    }
+
+    /// Persists a wake-detected sleep-gap include/exclude decision exactly once (JWD-019).
+    pub fn record_timer_sleep_gap(
+        &self,
+        profile_id: &str,
+        expected_revision: i64,
+        gap_start_epoch_secs: i64,
+        gap_end_epoch_secs: i64,
+        included: bool,
+    ) -> Result<ActiveTimerRecord, String> {
+        if gap_end_epoch_secs <= gap_start_epoch_secs {
+            return Err("Sleep gap end must be strictly after gap start.".to_owned());
+        }
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start sleep-gap transaction: {err}"))?;
+        let current = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "No active timer for sleep-gap resolution.".to_owned())?;
+        if current.revision != expected_revision {
+            return Err(
+                "STALE_REVISION: active timer changed; reload before resolving sleep gap."
+                    .to_owned(),
+            );
+        }
+
+        let start_str = format!("epoch-utc-{gap_start_epoch_secs}");
+        let end_str = format!("epoch-utc-{gap_end_epoch_secs}");
+        tx.execute(
+            "INSERT INTO timer_sleep_gaps (session_id, gap_start_utc, gap_end_utc, included)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![
+                current.session_id,
+                start_str,
+                end_str,
+                if included { 1 } else { 0 }
+            ],
+        )
+        .map_err(|_| {
+            "CONFLICT: this sleep-gap decision was already persisted for the current timer session."
+                .to_owned()
+        })?;
+        tx.execute(
+            "UPDATE active_timer SET revision = revision + 1 WHERE session_id = ?1",
+            params![current.session_id],
+        )
+        .map_err(|err| format!("Failed to increment timer revision for sleep gap: {err}"))?;
+
+        let updated = Self::load_active_timer_tx(&tx, profile_id)?
+            .ok_or_else(|| "Failed to reload timer after sleep-gap resolution.".to_owned())?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit sleep-gap decision: {err}"))?;
+        Ok(updated)
+    }
+
+    /// Creates multiple local drafts with separate trusted targets in one atomic transaction (zero POSTs; JWD-026).
+    pub fn create_bulk_worklogs(
+        &self,
+        profile_id: &str,
+        items: &[BulkDraftInput],
+    ) -> Result<Vec<LocalWorklogRecord>, String> {
+        if items.is_empty() || items.len() > 50 {
+            return Err("Bulk draft creation requires between 1 and 50 entries.".to_owned());
+        }
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start bulk draft transaction: {err}"))?;
+
+        let mut created = Vec::with_capacity(items.len());
+        for item in items {
+            let validated = validate_worklog_draft_input(
+                &item.duration_input,
+                &item.start_local_iso,
+                &item.iana_zone,
+                &item.description,
+            )?;
+            let bound_dest = match (
+                item.connection_id.as_deref(),
+                item.target_issue_key.as_deref(),
+            ) {
+                (None, None) => None,
+                (Some(cid), Some(raw_key)) => {
+                    let key = validate_jira_issue_key(raw_key).map_err(|e| e.to_string())?;
+                    let owns: i64 = tx
+                        .query_row(
+                            "SELECT COUNT(*) FROM connections WHERE connection_id = ?1 AND profile_id = ?2",
+                            params![cid.trim(), profile_id],
+                            |r| r.get(0),
+                        )
+                        .map_err(|err| format!("Failed to validate bulk connection: {err}"))?;
+                    if owns == 0 {
+                        return Err("FORBIDDEN: bulk draft target connection does not belong to this profile.".to_owned());
+                    }
+                    Some((cid.trim().to_owned(), key))
+                }
+                _ => {
+                    return Err(
+                        "External destination requires both a verified connectionId and issue key."
+                            .to_owned(),
+                    );
+                }
+            };
+            Self::validate_worklog_hierarchy(
+                &tx,
+                profile_id,
+                item.project_id.as_deref(),
+                item.task_id.as_deref(),
+            )?;
+
+            let rec = LocalWorklogRecord {
+                local_id: next_local_id("wlg"),
+                profile_id: profile_id.to_owned(),
+                project_id: item.project_id.clone(),
+                task_id: item.task_id.clone(),
+                connection_id: bound_dest.as_ref().map(|(c, _)| c.clone()),
+                target_issue_key: bound_dest.as_ref().map(|(_, k)| k.clone()),
+                revision: 1,
+                duration_secs: validated.duration_secs,
+                start_utc: validated.start_utc,
+                iana_zone: validated.iana_zone,
+                description: validated.description,
+                draft_state: "local_only",
+            };
+            tx.execute(
+                "INSERT INTO local_worklogs
+                 (local_id, profile_id, project_id, task_id, connection_id, target_issue_key, revision, duration_secs, start_utc, iana_zone, description)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?8, ?9, ?10)",
+                params![
+                    rec.local_id,
+                    rec.profile_id,
+                    rec.project_id,
+                    rec.task_id,
+                    rec.connection_id,
+                    rec.target_issue_key,
+                    i64::from(rec.duration_secs),
+                    rec.start_utc,
+                    rec.iana_zone,
+                    rec.description,
+                ],
+            )
+            .map_err(|err| format!("Failed to insert bulk draft: {err}"))?;
+
+            if bound_dest.is_some() {
+                let change_id = next_local_id("chg");
+                tx.execute(
+                    "INSERT INTO pending_changes (change_id, local_id, entry_revision, change_kind, split_group_id, approval_hash, base_payload_json)
+                     VALUES (?1, ?2, 1, 'create', NULL, NULL, NULL)",
+                    params![change_id, rec.local_id],
+                )
+                .map_err(|err| format!("Failed to stage bulk pending change: {err}"))?;
+            }
+            created.push(rec);
+        }
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit bulk drafts: {err}"))?;
+        Ok(created)
+    }
+
+    /// Stages a local working edit against a captured remote worklog baseline (zero provider call; JWD-021).
+    #[allow(clippy::too_many_arguments)]
+    pub fn stage_remote_worklog_edit(
+        &self,
+        profile_id: &str,
+        connection_id: &str,
+        target_issue_key: &str,
+        base_payload_json: &str,
+        duration_input: &str,
+        start_local_iso: &str,
+        iana_zone: &str,
+        description: &str,
+    ) -> Result<LocalWorklogRecord, String> {
+        let validated =
+            validate_worklog_draft_input(duration_input, start_local_iso, iana_zone, description)?;
+        let valid_key = validate_jira_issue_key(target_issue_key).map_err(|e| e.to_string())?;
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start stage-edit transaction: {err}"))?;
+
+        let owns: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM connections WHERE connection_id = ?1 AND profile_id = ?2",
+                params![connection_id.trim(), profile_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| format!("Failed to validate connection ownership: {err}"))?;
+        if owns == 0 {
+            return Err("FORBIDDEN: target connection does not belong to this profile.".to_owned());
+        }
+
+        let rec = LocalWorklogRecord {
+            local_id: next_local_id("wlg"),
+            profile_id: profile_id.to_owned(),
+            project_id: None,
+            task_id: None,
+            connection_id: Some(connection_id.trim().to_owned()),
+            target_issue_key: Some(valid_key),
+            revision: 1,
+            duration_secs: validated.duration_secs,
+            start_utc: validated.start_utc,
+            iana_zone: validated.iana_zone,
+            description: validated.description,
+            draft_state: "local_only",
+        };
+        tx.execute(
+            "INSERT INTO local_worklogs
+             (local_id, profile_id, project_id, task_id, connection_id, target_issue_key, revision, duration_secs, start_utc, iana_zone, description)
+             VALUES (?1, ?2, NULL, NULL, ?3, ?4, 1, ?5, ?6, ?7, ?8)",
+            params![
+                rec.local_id,
+                rec.profile_id,
+                rec.connection_id,
+                rec.target_issue_key,
+                i64::from(rec.duration_secs),
+                rec.start_utc,
+                rec.iana_zone,
+                rec.description,
+            ],
+        )
+        .map_err(|err| format!("Failed to insert staged edit draft: {err}"))?;
+
+        let change_id = next_local_id("chg");
+        tx.execute(
+            "INSERT INTO pending_changes (change_id, local_id, entry_revision, change_kind, split_group_id, approval_hash, base_payload_json)
+             VALUES (?1, ?2, 1, 'update', NULL, NULL, ?3)",
+            params![change_id, rec.local_id, base_payload_json],
+        )
+        .map_err(|err| format!("Failed to stage pending update baseline: {err}"))?;
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit staged edit: {err}"))?;
+        Ok(rec)
+    }
+
+    /// Reads `(change_id, change_kind, base_payload_json)` for a draft if staged in `pending_changes`.
+    pub fn get_pending_change_meta(
+        &self,
+        profile_id: &str,
+        local_id: &str,
+    ) -> Result<Option<(String, String, Option<String>)>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        conn.query_row(
+            "SELECT pc.change_id, pc.change_kind, pc.base_payload_json
+             FROM pending_changes pc
+             INNER JOIN local_worklogs lw ON lw.local_id = pc.local_id
+             WHERE lw.profile_id = ?1 AND lw.local_id = ?2",
+            params![profile_id, local_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()
+        .map_err(|err| format!("Failed to read pending change metadata: {err}"))
+    }
+
+    /// Maps `local_id -> change_kind` for all staged drafts in a profile (JWD-021 pending-update badge).
+    pub fn list_pending_change_kinds(
+        &self,
+        profile_id: &str,
+    ) -> Result<HashMap<String, String>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT pc.local_id, pc.change_kind
+                 FROM pending_changes pc
+                 INNER JOIN local_worklogs lw ON lw.local_id = pc.local_id
+                 WHERE lw.profile_id = ?1",
+            )
+            .map_err(|err| format!("Failed to prepare pending change kinds query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(|err| format!("Failed to query pending change kinds: {err}"))?;
+        let mut map = HashMap::new();
+        for item in rows {
+            let (lid, kind) = item.map_err(|err| format!("Failed to decode change kind: {err}"))?;
+            map.insert(lid, kind);
+        }
+        Ok(map)
+    }
+
+    /// Records a detected preflight conflict in the `conflicts` table (JWD-067).
+    pub fn record_preflight_conflict(
+        &self,
+        change_id: &str,
+        conflict_kind: &str,
+        remote_payload_json: Option<&str>,
+    ) -> Result<(), String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let conflict_id = next_local_id("cnf");
+        conn.execute(
+            "INSERT OR REPLACE INTO conflicts (conflict_id, change_id, conflict_kind, remote_payload_json, detected_at_utc)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                conflict_id,
+                change_id,
+                conflict_kind,
+                remote_payload_json,
+                now_utc_iso_secs()
+            ],
+        )
+        .map_err(|err| format!("Failed to record preflight conflict: {err}"))?;
         Ok(())
     }
 }

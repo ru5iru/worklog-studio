@@ -24,6 +24,7 @@ import {
   readLocalDailySummary,
   renameLocalProject,
   requestAppQuit,
+  resolveTimerSleepGap,
   resumeTimerSession,
   saveTimerLocalAndResolve,
   setLocalProjectArchived,
@@ -574,6 +575,30 @@ export function PersonalWorkspace() {
     }
   };
 
+  const onResolveSleepGap = async (included: boolean) => {
+    if (!activeTimer) return;
+    setTimerErr("");
+    try {
+      const gapEnd = Math.floor(Date.now() / 1000);
+      const gapStart = Math.max(activeTimer.startedAtEpochSecs, gapEnd - 300);
+      const next = await resolveTimerSleepGap({
+        profileId: profile.profileId,
+        expectedRevision: activeTimer.revision,
+        gapStartEpochSecs: gapStart,
+        gapEndEpochSecs: gapEnd,
+        included,
+      });
+      setActiveTimer(next);
+      setTimerMsg(
+        included
+          ? `Sleep gap persisted as INCLUDED (rev ${next.revision}).`
+          : `Sleep gap persisted as EXCLUDED (rev ${next.revision}).`,
+      );
+    } catch (error: unknown) {
+      setTimerErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   const projectNameById = new Map(projects.map((p) => [p.projectId, p.name]));
 
   return (
@@ -640,6 +665,20 @@ export function PersonalWorkspace() {
                   onClick={() => void closeFloatingTimerWindow()}
                 >
                   Close floating timer
+                </button>
+                <button
+                  id="timer-sleep-gap-exclude-btn"
+                  type="button"
+                  onClick={() => void onResolveSleepGap(false)}
+                >
+                  Exclude wake sleep gap
+                </button>
+                <button
+                  id="timer-sleep-gap-include-btn"
+                  type="button"
+                  onClick={() => void onResolveSleepGap(true)}
+                >
+                  Include wake sleep gap
                 </button>
               </div>
             </div>

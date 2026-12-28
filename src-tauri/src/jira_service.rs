@@ -8,6 +8,10 @@ use crate::storage::AppStorage;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Mutex;
+use worklog_core::conflicts::{
+    compute_reference_remaining_estimate, preflight_compare_worklog, PreflightConflict,
+    WorklogBaseline,
+};
 use worklog_core::credentials::CredentialStore;
 use worklog_core::issues::{
     collect_complete_assigned_pages, SessionIssuesStore, ASSIGNED_ISSUES_JQL,
@@ -17,7 +21,7 @@ use worklog_core::jira_policy::{
 };
 use worklog_core::provider::{
     AssignedIssuesPage, ExternalWorkItem, ProviderMutationOutcome, RemoteWorklogItem,
-    WriteAuthorizationToken,
+    WorkItemTransition, WriteAuthorizationToken,
 };
 use worklog_core::publication::{
     evaluate_reconciliation_candidates, format_operation_marker, PendingOperationSummary,
@@ -30,7 +34,7 @@ const JIRA_CRED_SERVICE: &str = "worklog-studio.jira.connection";
 const SYNTHETIC_CRED_ENV: &str = "WORKLOG_STUDIO_SYNTHETIC_CREDSTORE";
 const MAX_WORKLOG_PAGES: u32 = 50;
 
-/// Explicit outcome returned by `publish_approved_draft` (JWD-013, JWD-065).
+/// Explicit outcome returned by `publish_approved_draft` or `publish_staged_edit` (JWD-013, JWD-065, JWD-067, JWD-021).
 #[derive(Debug, Clone)]
 pub enum PublishDraftOutcome {
     Confirmed {
@@ -42,6 +46,26 @@ pub enum PublishDraftOutcome {
     },
     NeedsChecking {
         operation_id: String,
+        reason: String,
+    },
+    Conflict {
+        operation_id: String,
+        conflict: PreflightConflict,
+    },
+}
+
+/// Explicit outcome returned by `execute_issue_transition` (JWD-027).
+#[derive(Debug, Clone)]
+pub enum TransitionOutcome {
+    Confirmed {
+        issue_key: String,
+        transition_id: String,
+        refreshed_issue: Option<ExternalWorkItem>,
+    },
+    Rejected {
+        message: String,
+    },
+    NeedsChecking {
         reason: String,
     },
 }
@@ -554,6 +578,314 @@ impl JiraServiceState {
         remote_worklog_id: &str,
     ) -> Result<PublicationReceiptRecord, String> {
         storage.commit_confirmed_publication(profile_id, operation_id, remote_worklog_id)
+    }
+
+    /// Lists only the current Jira-offered transitions for `(connection_id, issue_key)` (JWD-027).
+    pub fn list_issue_transitions(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        connection_id: &str,
+        raw_issue_key: &str,
+    ) -> Result<Vec<WorkItemTransition>, String> {
+        let valid_key = validate_jira_issue_key(raw_issue_key).map_err(|e| e.to_string())?;
+        let conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Connection not found for this profile.".to_owned())?;
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+        let path = format!("/rest/api/3/issue/{valid_key}/transitions");
+        let (_status, json, _retries) = self
+            .transport
+            .get_json(&conn.resource_id, &path, &email, &token)
+            .map_err(|e| e.to_string())?;
+        let transitions = json
+            .get("transitions")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| {
+                        let id = v.get("id").and_then(Value::as_str)?.trim().to_owned();
+                        let name = v.get("name").and_then(Value::as_str)?.trim().to_owned();
+                        if id.is_empty() || name.is_empty() {
+                            return None;
+                        }
+                        Some(WorkItemTransition {
+                            transition_id: id,
+                            name,
+                        })
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        Ok(transitions)
+    }
+
+    /// Executes an explicit, separately confirmed Jira status transition outside the worklog Publish queue (JWD-027).
+    pub fn execute_issue_transition(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        connection_id: &str,
+        raw_issue_key: &str,
+        transition_id: &str,
+    ) -> Result<TransitionOutcome, String> {
+        let valid_key = validate_jira_issue_key(raw_issue_key).map_err(|e| e.to_string())?;
+        let clean_tid = transition_id.trim();
+        if clean_tid.is_empty() || clean_tid.len() > 64 {
+            return Err("Transition ID must be 1..=64 characters.".to_owned());
+        }
+        let conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Connection not found for this profile.".to_owned())?;
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+
+        let auth = WriteAuthorizationToken {
+            local_id: format!("transition-{valid_key}"),
+            expected_revision: 1,
+            approval_hash: format!("explicit-transition-{clean_tid}"),
+            attempt_id: format!("att-tr-{valid_key}-{clean_tid}"),
+        };
+        let body = json!({ "transition": { "id": clean_tid } });
+        let path = format!("/rest/api/3/issue/{valid_key}/transitions");
+        let outcome = self
+            .transport
+            .send_authorized_mutation(
+                connection_id,
+                &valid_key,
+                reqwest::Method::POST,
+                &conn.resource_id,
+                &path,
+                &email,
+                &token,
+                Some(&body),
+                &auth,
+            )
+            .map_err(|e| e.to_string())?;
+
+        match outcome {
+            ProviderMutationOutcome::Confirmed { .. } => {
+                let refreshed = self
+                    .find_issue_by_key(storage, profile_id, connection_id, &valid_key)
+                    .ok();
+                Ok(TransitionOutcome::Confirmed {
+                    issue_key: valid_key,
+                    transition_id: clean_tid.to_owned(),
+                    refreshed_issue: refreshed,
+                })
+            }
+            ProviderMutationOutcome::Rejected { error } => Ok(TransitionOutcome::Rejected {
+                message: error.to_string(),
+            }),
+            ProviderMutationOutcome::NeedsChecking { reason } => {
+                Ok(TransitionOutcome::NeedsChecking { reason })
+            }
+        }
+    }
+
+    /// Preflights a staged remote worklog edit against the latest remote baseline and publishes
+    /// via PUT using the reference remaining-estimate formula (JWD-067, JWD-021).
+    #[allow(clippy::too_many_arguments)]
+    pub fn publish_staged_edit(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        local_id: &str,
+        expected_revision: i64,
+        connection_id: &str,
+        raw_issue_key: &str,
+        approval_hash: &str,
+    ) -> Result<PublishDraftOutcome, String> {
+        let valid_key = validate_jira_issue_key(raw_issue_key).map_err(|e| e.to_string())?;
+        let conn = storage
+            .get_connection(profile_id, connection_id)?
+            .ok_or_else(|| "Target connection not found for this profile.".to_owned())?;
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+
+        let (change_id, change_kind, base_json_opt) = storage
+            .get_pending_change_meta(profile_id, local_id)?
+            .ok_or_else(|| "Draft has no staged pending change.".to_owned())?;
+        if change_kind != "update" {
+            return self.publish_approved_draft(
+                storage,
+                profile_id,
+                local_id,
+                expected_revision,
+                connection_id,
+                &valid_key,
+                approval_hash,
+            );
+        }
+        let base_json = base_json_opt
+            .ok_or_else(|| "Staged update is missing its captured remote baseline.".to_owned())?;
+        let base_val: Value = serde_json::from_str(&base_json)
+            .map_err(|_| "Corrupted baseline JSON in pending_changes.".to_owned())?;
+        let base = WorklogBaseline {
+            remote_worklog_id: base_val
+                .get("remoteWorklogId")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            item_key: base_val
+                .get("itemKey")
+                .and_then(Value::as_str)
+                .unwrap_or(&valid_key)
+                .to_owned(),
+            started_utc: base_val
+                .get("startedUtc")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            duration_secs: base_val
+                .get("durationSecs")
+                .and_then(Value::as_u64)
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(0),
+            description: base_val
+                .get("description")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+        };
+
+        let (op_id, attempt_id, draft) = storage.claim_publication_operation(
+            profile_id,
+            local_id,
+            expected_revision,
+            connection_id,
+            &valid_key,
+            approval_hash,
+        )?;
+
+        // 1. Fresh preflight fetch of remote worklogs & fresh issue remaining estimate
+        let (remote_items, _complete, _uid) =
+            self.fetch_issue_worklogs(storage, profile_id, connection_id, &valid_key)?;
+        let latest_remote = remote_items
+            .iter()
+            .find(|w| w.remote_worklog_id == base.remote_worklog_id);
+        let desired = WorklogBaseline {
+            remote_worklog_id: base.remote_worklog_id.clone(),
+            item_key: valid_key.clone(),
+            started_utc: format_jira_started_utc(&draft.start_utc),
+            duration_secs: draft.duration_secs,
+            description: draft.description.clone(),
+        };
+
+        if let Err(conflict) = preflight_compare_worklog(&base, &desired, latest_remote) {
+            let remote_json = conflict.latest_remote.as_ref().map(|r| {
+                json!({
+                    "remoteWorklogId": r.remote_worklog_id,
+                    "itemKey": r.item_key,
+                    "startedUtc": r.started_utc,
+                    "durationSecs": r.duration_secs,
+                    "description": r.description,
+                })
+                .to_string()
+            });
+            let _ = storage.record_preflight_conflict(
+                &change_id,
+                conflict.kind.as_str(),
+                remote_json.as_deref(),
+            );
+            storage.record_rejected_publication(&op_id)?;
+            return Ok(PublishDraftOutcome::Conflict {
+                operation_id: op_id,
+                conflict,
+            });
+        }
+
+        // 2. Fetch fresh issue remaining estimate for reference formula (JWD-021)
+        let fresh_remaining = self
+            .find_issue_by_key(storage, profile_id, connection_id, &valid_key)
+            .ok()
+            .and_then(|i| i.remaining_estimate_secs);
+        let new_remaining = compute_reference_remaining_estimate(
+            fresh_remaining,
+            base.duration_secs,
+            draft.duration_secs,
+        );
+
+        let api_path = match new_remaining {
+            Some(secs) => format!(
+                "/rest/api/3/issue/{valid_key}/worklog/{}?adjustEstimate=new&newEstimate={secs}s",
+                base.remote_worklog_id
+            ),
+            None => format!(
+                "/rest/api/3/issue/{valid_key}/worklog/{}?adjustEstimate=auto",
+                base.remote_worklog_id
+            ),
+        };
+
+        let auth = WriteAuthorizationToken {
+            local_id: draft.local_id.clone(),
+            expected_revision: draft.revision,
+            approval_hash: approval_hash.trim().to_owned(),
+            attempt_id,
+        };
+        let body = json!({
+            "timeSpentSeconds": draft.duration_secs,
+            "started": format_jira_started_utc(&draft.start_utc),
+            "comment": {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": draft.description.trim()
+                            }
+                        ]
+                    }
+                ]
+            }
+        });
+
+        let outcome = self
+            .transport
+            .send_authorized_mutation(
+                connection_id,
+                &valid_key,
+                reqwest::Method::PUT,
+                &conn.resource_id,
+                &api_path,
+                &email,
+                &token,
+                Some(&body),
+                &auth,
+            )
+            .map_err(|e| e.to_string())?;
+
+        match outcome {
+            ProviderMutationOutcome::Confirmed { remote_worklog_id } => {
+                let rid = if remote_worklog_id.trim().is_empty() {
+                    base.remote_worklog_id
+                } else {
+                    remote_worklog_id
+                };
+                let receipt = storage.commit_confirmed_publication_with_outcome(
+                    profile_id,
+                    &op_id,
+                    &rid,
+                    "confirmed_update",
+                )?;
+                Ok(PublishDraftOutcome::Confirmed { receipt })
+            }
+            ProviderMutationOutcome::Rejected { error } => {
+                storage.record_rejected_publication(&op_id)?;
+                Ok(PublishDraftOutcome::Rejected {
+                    operation_id: op_id,
+                    message: error.to_string(),
+                })
+            }
+            ProviderMutationOutcome::NeedsChecking { reason } => {
+                storage.record_unknown_publication(&op_id)?;
+                Ok(PublishDraftOutcome::NeedsChecking {
+                    operation_id: op_id,
+                    reason,
+                })
+            }
+        }
     }
 }
 

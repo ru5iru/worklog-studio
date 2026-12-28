@@ -7,11 +7,11 @@ mod storage;
 
 use app_lock::WindowsUserConsentVerifier;
 use credentials::WindowsCredentialStore;
-use jira_service::{JiraServiceState, PublishDraftOutcome};
+use jira_service::{JiraServiceState, PublishDraftOutcome, TransitionOutcome};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use storage::{AppStorage, NextTimerTarget};
+use storage::{AppStorage, BulkDraftInput, NextTimerTarget};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -647,6 +647,7 @@ struct LocalWorklogDto {
     connection_id: Option<String>,
     target_issue_key: Option<String>,
     approval_hash: Option<String>,
+    change_kind: Option<String>,
     revision: i64,
     duration_secs: u32,
     start_utc: String,
@@ -678,6 +679,7 @@ impl From<LocalWorklogRecord> for LocalWorklogDto {
             connection_id: r.connection_id,
             target_issue_key: r.target_issue_key,
             approval_hash,
+            change_kind: None,
             revision: r.revision,
             duration_secs: r.duration_secs,
             start_utc: r.start_utc,
@@ -1053,12 +1055,110 @@ struct PublishDraftRequest {
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
+struct WorklogBaselineDto {
+    remote_worklog_id: String,
+    item_key: String,
+    started_utc: String,
+    duration_secs: u32,
+    description: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct PreflightConflictDto {
+    kind: &'static str,
+    summary: String,
+    base: WorklogBaselineDto,
+    local_desired: WorklogBaselineDto,
+    latest_remote: Option<WorklogBaselineDto>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
 struct PublishDraftResultDto {
     schema_version: u32,
     outcome: &'static str,
     operation_id: String,
     message: String,
     receipt: Option<PublicationReceiptDto>,
+    conflict: Option<PreflightConflictDto>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ResolveSleepGapRequest {
+    profile_id: String,
+    expected_revision: i64,
+    gap_start_epoch_secs: i64,
+    gap_end_epoch_secs: i64,
+    included: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BulkDraftItemRequest {
+    #[serde(default)]
+    project_id: Option<String>,
+    #[serde(default)]
+    task_id: Option<String>,
+    #[serde(default)]
+    connection_id: Option<String>,
+    #[serde(default)]
+    target_issue_key: Option<String>,
+    duration_input: String,
+    start_local_iso: String,
+    iana_zone: String,
+    description: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreateBulkWorklogsRequest {
+    profile_id: String,
+    items: Vec<BulkDraftItemRequest>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct IssueTransitionDto {
+    transition_id: String,
+    name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ExecuteTransitionRequest {
+    profile_id: String,
+    connection_id: String,
+    issue_key: String,
+    transition_id: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct TransitionResultDto {
+    schema_version: u32,
+    outcome: &'static str,
+    issue_key: String,
+    transition_id: String,
+    message: String,
+    refreshed_issue: Option<ExternalIssueDto>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct StageRemoteEditRequest {
+    profile_id: String,
+    connection_id: String,
+    issue_key: String,
+    remote_worklog_id: String,
+    base_started_utc: String,
+    base_duration_secs: u32,
+    base_description: String,
+    duration_input: String,
+    start_local_iso: String,
+    iana_zone: String,
+    description: String,
 }
 
 #[derive(Deserialize)]
@@ -1394,9 +1494,18 @@ fn workspace_list_worklogs(
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
     ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
-        storage
-            .list_worklogs(&payload.profile_id)
-            .map(|items| items.into_iter().map(LocalWorklogDto::from).collect())
+        let kinds = storage.list_pending_change_kinds(&payload.profile_id)?;
+        storage.list_worklogs(&payload.profile_id).map(|items| {
+            items
+                .into_iter()
+                .map(|r| {
+                    let kind = kinds.get(&r.local_id).cloned();
+                    let mut dto = LocalWorklogDto::from(r);
+                    dto.change_kind = kind;
+                    dto
+                })
+                .collect()
+        })
     })
 }
 
@@ -1817,7 +1926,7 @@ async fn jira_fetch_issue_worklogs(
     })
 }
 
-/// Executes one explicitly confirmed draft publication with minimal receipt cleanup (JWD-013, JWD-065).
+/// Executes one explicitly confirmed draft publication (create or preflighted staged update; JWD-013, JWD-065, JWD-067, JWD-021).
 #[tauri::command]
 async fn jira_publish_draft(
     window: tauri::Window,
@@ -1830,7 +1939,7 @@ async fn jira_publish_draft(
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
     ensure_business_unlocked(&lock_state, &inst_state)?;
     let outcome = with_ready_storage(&state, |storage| {
-        jira.publish_approved_draft(
+        jira.publish_staged_edit(
             storage,
             &payload.profile_id,
             &payload.local_id,
@@ -1846,10 +1955,11 @@ async fn jira_publish_draft(
             outcome: "confirmed",
             operation_id: receipt.operation_id.clone(),
             message: format!(
-                "Published to Jira (remote worklog {}). Draft removed; minimal receipt saved.",
-                receipt.remote_worklog_id
+                "Published to Jira (remote worklog {}, {}). Draft removed; minimal receipt saved.",
+                receipt.remote_worklog_id, receipt.outcome
             ),
             receipt: Some(PublicationReceiptDto::from(receipt)),
+            conflict: None,
         }),
         PublishDraftOutcome::Rejected {
             operation_id,
@@ -1860,6 +1970,7 @@ async fn jira_publish_draft(
             operation_id,
             message,
             receipt: None,
+            conflict: None,
         }),
         PublishDraftOutcome::NeedsChecking {
             operation_id,
@@ -1870,6 +1981,42 @@ async fn jira_publish_draft(
             operation_id,
             message: reason,
             receipt: None,
+            conflict: None,
+        }),
+        PublishDraftOutcome::Conflict {
+            operation_id,
+            conflict,
+        } => Ok(PublishDraftResultDto {
+            schema_version: 1,
+            outcome: "conflict",
+            operation_id,
+            message: conflict.summary.clone(),
+            receipt: None,
+            conflict: Some(PreflightConflictDto {
+                kind: conflict.kind.as_str(),
+                summary: conflict.summary,
+                base: WorklogBaselineDto {
+                    remote_worklog_id: conflict.base.remote_worklog_id,
+                    item_key: conflict.base.item_key,
+                    started_utc: conflict.base.started_utc,
+                    duration_secs: conflict.base.duration_secs,
+                    description: conflict.base.description,
+                },
+                local_desired: WorklogBaselineDto {
+                    remote_worklog_id: conflict.local_desired.remote_worklog_id,
+                    item_key: conflict.local_desired.item_key,
+                    started_utc: conflict.local_desired.started_utc,
+                    duration_secs: conflict.local_desired.duration_secs,
+                    description: conflict.local_desired.description,
+                },
+                latest_remote: conflict.latest_remote.map(|r| WorklogBaselineDto {
+                    remote_worklog_id: r.remote_worklog_id,
+                    item_key: r.item_key,
+                    started_utc: r.started_utc,
+                    duration_secs: r.duration_secs,
+                    description: r.description,
+                }),
+            }),
         }),
     }
 }
@@ -2301,6 +2448,183 @@ fn app_confirm_quit_action(
     }
 }
 
+/// Persists a wake-detected sleep-gap include/exclude decision exactly once (JWD-019).
+#[tauri::command]
+fn timer_resolve_sleep_gap(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    payload: ResolveSleepGapRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<ActiveTimerDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let dto = with_ready_storage(&state, |storage| {
+        storage
+            .record_timer_sleep_gap(
+                &payload.profile_id,
+                payload.expected_revision,
+                payload.gap_start_epoch_secs,
+                payload.gap_end_epoch_secs,
+                payload.included,
+            )
+            .map(ActiveTimerDto::from_record)
+    })?;
+    emit_timer_update(&app, Some(&dto), false);
+    Ok(dto)
+}
+
+/// Creates multiple local drafts with separate trusted targets in one atomic transaction (zero POSTs; JWD-026).
+#[tauri::command]
+fn workspace_create_bulk_worklogs(
+    window: tauri::Window,
+    payload: CreateBulkWorklogsRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<Vec<LocalWorklogDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let inputs: Vec<BulkDraftInput> = payload
+        .items
+        .into_iter()
+        .map(|i| BulkDraftInput {
+            project_id: i.project_id,
+            task_id: i.task_id,
+            connection_id: i.connection_id,
+            target_issue_key: i.target_issue_key,
+            duration_input: i.duration_input,
+            start_local_iso: i.start_local_iso,
+            iana_zone: i.iana_zone,
+            description: i.description,
+        })
+        .collect();
+    with_ready_storage(&state, |storage| {
+        storage
+            .create_bulk_worklogs(&payload.profile_id, &inputs)
+            .map(|list| list.into_iter().map(LocalWorklogDto::from).collect())
+    })
+}
+
+/// Lists current Jira-offered transitions for `(connection_id, issue_key)` (JWD-027).
+#[tauri::command]
+async fn jira_list_issue_transitions(
+    window: tauri::Window,
+    payload: FindIssueByKeyRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<Vec<IssueTransitionDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let list = with_ready_storage(&state, |storage| {
+        jira.list_issue_transitions(
+            storage,
+            &payload.profile_id,
+            &payload.connection_id,
+            &payload.issue_key,
+        )
+    })?;
+    Ok(list
+        .into_iter()
+        .map(|t| IssueTransitionDto {
+            transition_id: t.transition_id,
+            name: t.name,
+        })
+        .collect())
+}
+
+/// Executes an explicit, separately confirmed Jira issue status transition (JWD-027).
+#[tauri::command]
+async fn jira_execute_issue_transition(
+    window: tauri::Window,
+    payload: ExecuteTransitionRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<TransitionResultDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let res = with_ready_storage(&state, |storage| {
+        jira.execute_issue_transition(
+            storage,
+            &payload.profile_id,
+            &payload.connection_id,
+            &payload.issue_key,
+            &payload.transition_id,
+        )
+    })?;
+    match res {
+        TransitionOutcome::Confirmed {
+            issue_key,
+            transition_id,
+            refreshed_issue,
+        } => Ok(TransitionResultDto {
+            schema_version: 1,
+            outcome: "confirmed",
+            issue_key: issue_key.clone(),
+            transition_id: transition_id.clone(),
+            message: format!("Transitioned {issue_key} via transition {transition_id}."),
+            refreshed_issue: refreshed_issue.map(ExternalIssueDto::from),
+        }),
+        TransitionOutcome::Rejected { message } => Ok(TransitionResultDto {
+            schema_version: 1,
+            outcome: "rejected",
+            issue_key: payload.issue_key,
+            transition_id: payload.transition_id,
+            message,
+            refreshed_issue: None,
+        }),
+        TransitionOutcome::NeedsChecking { reason } => Ok(TransitionResultDto {
+            schema_version: 1,
+            outcome: "needs_checking",
+            issue_key: payload.issue_key,
+            transition_id: payload.transition_id,
+            message: reason,
+            refreshed_issue: None,
+        }),
+    }
+}
+
+/// Stages a local working edit against a captured remote worklog baseline (zero provider call; JWD-021).
+#[tauri::command]
+fn workspace_stage_remote_edit(
+    window: tauri::Window,
+    payload: StageRemoteEditRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<LocalWorklogDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let base_json = serde_json::json!({
+        "remoteWorklogId": payload.remote_worklog_id,
+        "itemKey": payload.issue_key.trim().to_ascii_uppercase(),
+        "startedUtc": payload.base_started_utc,
+        "durationSecs": payload.base_duration_secs,
+        "description": payload.base_description,
+    })
+    .to_string();
+    with_ready_storage(&state, |storage| {
+        let rec = storage.stage_remote_worklog_edit(
+            &payload.profile_id,
+            &payload.connection_id,
+            &payload.issue_key,
+            &base_json,
+            &payload.duration_input,
+            &payload.start_local_iso,
+            &payload.iana_zone,
+            &payload.description,
+        )?;
+        let mut dto = LocalWorklogDto::from(rec);
+        dto.change_kind = Some("update".to_owned());
+        Ok(dto)
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -2525,7 +2849,12 @@ pub fn run() -> tauri::Result<()> {
             open_floating_timer_window,
             close_floating_timer_window,
             app_request_quit,
-            app_confirm_quit_action
+            app_confirm_quit_action,
+            timer_resolve_sleep_gap,
+            workspace_create_bulk_worklogs,
+            jira_list_issue_transitions,
+            jira_execute_issue_transition,
+            workspace_stage_remote_edit
         ])
         .run(tauri::generate_context!())
 }
