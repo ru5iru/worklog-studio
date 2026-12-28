@@ -789,7 +789,7 @@ impl JiraServiceState {
             storage.record_rejected_publication(&op_id)?;
             return Ok(PublishDraftOutcome::Conflict {
                 operation_id: op_id,
-                conflict,
+                conflict: *conflict,
             });
         }
 
