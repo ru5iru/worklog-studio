@@ -50,7 +50,7 @@ pub enum PublishDraftOutcome {
     },
     Conflict {
         operation_id: String,
-        conflict: PreflightConflict,
+        conflict: Box<PreflightConflict>,
     },
 }
 
@@ -60,7 +60,7 @@ pub enum TransitionOutcome {
     Confirmed {
         issue_key: String,
         transition_id: String,
-        refreshed_issue: Option<ExternalWorkItem>,
+        refreshed_issue: Option<Box<ExternalWorkItem>>,
     },
     Rejected {
         message: String,
@@ -666,7 +666,8 @@ impl JiraServiceState {
             ProviderMutationOutcome::Confirmed { .. } => {
                 let refreshed = self
                     .find_issue_by_key(storage, profile_id, connection_id, &valid_key)
-                    .ok();
+                    .ok()
+                    .map(Box::new);
                 Ok(TransitionOutcome::Confirmed {
                     issue_key: valid_key,
                     transition_id: clean_tid.to_owned(),
@@ -789,7 +790,7 @@ impl JiraServiceState {
             storage.record_rejected_publication(&op_id)?;
             return Ok(PublishDraftOutcome::Conflict {
                 operation_id: op_id,
-                conflict: *conflict,
+                conflict,
             });
         }
 

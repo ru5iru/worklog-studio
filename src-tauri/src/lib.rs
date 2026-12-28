@@ -1986,38 +1986,41 @@ async fn jira_publish_draft(
         PublishDraftOutcome::Conflict {
             operation_id,
             conflict,
-        } => Ok(PublishDraftResultDto {
-            schema_version: 1,
-            outcome: "conflict",
-            operation_id,
-            message: conflict.summary.clone(),
-            receipt: None,
-            conflict: Some(PreflightConflictDto {
-                kind: conflict.kind.as_str(),
-                summary: conflict.summary,
-                base: WorklogBaselineDto {
-                    remote_worklog_id: conflict.base.remote_worklog_id,
-                    item_key: conflict.base.item_key,
-                    started_utc: conflict.base.started_utc,
-                    duration_secs: conflict.base.duration_secs,
-                    description: conflict.base.description,
-                },
-                local_desired: WorklogBaselineDto {
-                    remote_worklog_id: conflict.local_desired.remote_worklog_id,
-                    item_key: conflict.local_desired.item_key,
-                    started_utc: conflict.local_desired.started_utc,
-                    duration_secs: conflict.local_desired.duration_secs,
-                    description: conflict.local_desired.description,
-                },
-                latest_remote: conflict.latest_remote.map(|r| WorklogBaselineDto {
-                    remote_worklog_id: r.remote_worklog_id,
-                    item_key: r.item_key,
-                    started_utc: r.started_utc,
-                    duration_secs: r.duration_secs,
-                    description: r.description,
+        } => {
+            let conflict = *conflict;
+            Ok(PublishDraftResultDto {
+                schema_version: 1,
+                outcome: "conflict",
+                operation_id,
+                message: conflict.summary.clone(),
+                receipt: None,
+                conflict: Some(PreflightConflictDto {
+                    kind: conflict.kind.as_str(),
+                    summary: conflict.summary,
+                    base: WorklogBaselineDto {
+                        remote_worklog_id: conflict.base.remote_worklog_id,
+                        item_key: conflict.base.item_key,
+                        started_utc: conflict.base.started_utc,
+                        duration_secs: conflict.base.duration_secs,
+                        description: conflict.base.description,
+                    },
+                    local_desired: WorklogBaselineDto {
+                        remote_worklog_id: conflict.local_desired.remote_worklog_id,
+                        item_key: conflict.local_desired.item_key,
+                        started_utc: conflict.local_desired.started_utc,
+                        duration_secs: conflict.local_desired.duration_secs,
+                        description: conflict.local_desired.description,
+                    },
+                    latest_remote: conflict.latest_remote.map(|r| WorklogBaselineDto {
+                        remote_worklog_id: r.remote_worklog_id,
+                        item_key: r.item_key,
+                        started_utc: r.started_utc,
+                        duration_secs: r.duration_secs,
+                        description: r.description,
+                    }),
                 }),
-            }),
-        }),
+            })
+        }
     }
 }
 
@@ -2568,7 +2571,7 @@ async fn jira_execute_issue_transition(
             issue_key: issue_key.clone(),
             transition_id: transition_id.clone(),
             message: format!("Transitioned {issue_key} via transition {transition_id}."),
-            refreshed_issue: refreshed_issue.map(ExternalIssueDto::from),
+            refreshed_issue: refreshed_issue.map(|i| ExternalIssueDto::from(*i)),
         }),
         TransitionOutcome::Rejected { message } => Ok(TransitionResultDto {
             schema_version: 1,
