@@ -2485,8 +2485,9 @@
         "Run persistence/concurrency tests and document any intentional behavioral change for owner review."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: launch, quit, restore and timer recovery"
+      "status": "DONE",
+      "surface": "Desktop: launch, quit, restore and timer recovery",
+      "evidence": "docs/evidence/JWD-019.md"
     },
     {
       "id": "JWD-020",
@@ -2516,8 +2517,9 @@
         "Run full quality gate."
       ],
       "gate": "Owner accepts timer lifecycle behavior before worklog expansion.",
-      "status": "TODO",
-      "surface": "Desktop: main and floating timer"
+      "status": "DONE",
+      "surface": "Desktop: main and floating timer",
+      "evidence": "docs/evidence/JWD-020.md"
     },
     {
       "id": "JWD-026",
@@ -2552,8 +2554,9 @@
         "Assert observed peak concurrency and per-item intent counts."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Issues > Bulk log"
+      "status": "DONE",
+      "surface": "Desktop: Issues > Bulk log",
+      "evidence": "docs/evidence/JWD-026.md"
     },
     {
       "id": "JWD-027",
@@ -2583,8 +2586,9 @@
         "Check subsequent reopen uses fresh Jira options."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Issue inspector > Status"
+      "status": "DONE",
+      "surface": "Desktop: Issue inspector > Status",
+      "evidence": "docs/evidence/JWD-027.md"
     },
     {
       "id": "JWD-067",
@@ -2616,9 +2620,10 @@
         "Verify no rejected preflight case sends a provider mutation."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
-      "wiredBy": "JWD-068"
+      "wiredBy": "JWD-068",
+      "evidence": "docs/evidence/JWD-067.md"
     },
     {
       "id": "JWD-021",
@@ -2650,8 +2655,9 @@
         "Run estimate-boundary and unknown-response integration cases."
       ],
       "gate": null,
-      "status": "TODO",
-      "surface": "Desktop: Worklog details > Edit"
+      "status": "DONE",
+      "surface": "Desktop: Worklog details > Edit",
+      "evidence": "docs/evidence/JWD-021.md"
     },
     {
       "id": "JWD-022",
