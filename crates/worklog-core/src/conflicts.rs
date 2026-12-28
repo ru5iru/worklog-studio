@@ -50,9 +50,9 @@ pub fn preflight_compare_worklog(
     base: &WorklogBaseline,
     local_desired: &WorklogBaseline,
     latest_remote: Option<&RemoteWorklogItem>,
-) -> Result<(), PreflightConflict> {
+) -> Result<(), Box<PreflightConflict>> {
     let Some(remote) = latest_remote else {
-        return Err(PreflightConflict {
+        return Err(Box::new(PreflightConflict {
             kind: ConflictKind::RemoteDeleted,
             summary: format!(
                 "Remote worklog {} on {} was not found during preflight; concurrent deletion or permission change detected.",
@@ -61,7 +61,7 @@ pub fn preflight_compare_worklog(
             base: base.clone(),
             local_desired: local_desired.clone(),
             latest_remote: None,
-        });
+        }));
     };
 
     let remote_snap = WorklogBaseline {
@@ -76,7 +76,7 @@ pub fn preflight_compare_worklog(
         || remote.started_utc.trim() != base.started_utc.trim()
         || remote.description.trim() != base.description.trim()
     {
-        return Err(PreflightConflict {
+        return Err(Box::new(PreflightConflict {
             kind: ConflictKind::RemoteModified,
             summary: format!(
                 "Remote worklog {} on {} changed since staging (base {}s vs remote {}s).",
@@ -85,7 +85,7 @@ pub fn preflight_compare_worklog(
             base: base.clone(),
             local_desired: local_desired.clone(),
             latest_remote: Some(remote_snap),
-        });
+        }));
     }
 
     Ok(())
