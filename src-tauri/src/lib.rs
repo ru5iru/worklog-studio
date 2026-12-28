@@ -7,7 +7,9 @@ mod storage;
 
 use app_lock::WindowsUserConsentVerifier;
 use credentials::WindowsCredentialStore;
-use jira_service::{JiraServiceState, PublishDraftOutcome, TransitionOutcome};
+use jira_service::{
+    JiraServiceState, PublishDraftOutcome, SplitExecutionOutcome, TransitionOutcome,
+};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -496,6 +498,107 @@ fn emit_timer_update(app: &tauri::AppHandle, timer: Option<&ActiveTimerDto>, loc
     }
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct StageRemoteDeleteRequest {
+    profile_id: String,
+    connection_id: String,
+    issue_key: String,
+    remote_worklog_id: String,
+    base_started_utc: String,
+    base_duration_secs: u32,
+    base_description: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct UndoStagedChangeRequest {
+    profile_id: String,
+    local_id: String,
+    expected_revision: i64,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct DeletedUndoBufferDto {
+    connection_id: String,
+    item_key: String,
+    original_remote_id: String,
+    duration_secs: u32,
+    started_utc: String,
+    description: String,
+    session_only_notice: &'static str,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct StageSplitRequest {
+    profile_id: String,
+    connection_id: String,
+    issue_key: String,
+    remote_worklog_id: String,
+    base_started_utc: String,
+    base_duration_secs: u32,
+    base_description: String,
+    part1_duration_input: String,
+    part1_description: String,
+    part2_duration_input: String,
+    part2_description: String,
+    start_local_iso: String,
+    iana_zone: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct StageSplitResultDto {
+    schema_version: u32,
+    split_group_id: String,
+    part1: LocalWorklogDto,
+    part2: LocalWorklogDto,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ExecuteSplitGroupRequest {
+    profile_id: String,
+    connection_id: String,
+    issue_key: String,
+    part1_local_id: String,
+    part1_expected_revision: i64,
+    part1_approval_hash: String,
+    part2_local_id: String,
+    part2_expected_revision: i64,
+    part2_approval_hash: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct SplitExecutionResultDto {
+    schema_version: u32,
+    outcome: &'static str,
+    operation_id: String,
+    original_remote_id: Option<String>,
+    known_new_part_id: Option<String>,
+    message: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ResolveConflictReviseRequest {
+    profile_id: String,
+    local_id: String,
+    expected_revision: i64,
+    remote_worklog_id: String,
+    issue_key: String,
+    latest_remote_started_utc: String,
+    latest_remote_duration_secs: u32,
+    latest_remote_description: String,
+    duration_input: String,
+    start_local_iso: String,
+    iana_zone: String,
+    description: String,
+}
+
 /// Manages initialized SQLite storage or a sanitized startup recovery error.
 enum ManagedStorage {
     Ready(AppStorage),
@@ -648,6 +751,7 @@ struct LocalWorklogDto {
     target_issue_key: Option<String>,
     approval_hash: Option<String>,
     change_kind: Option<String>,
+    split_group_id: Option<String>,
     revision: i64,
     duration_secs: u32,
     start_utc: String,
@@ -680,6 +784,7 @@ impl From<LocalWorklogRecord> for LocalWorklogDto {
             target_issue_key: r.target_issue_key,
             approval_hash,
             change_kind: None,
+            split_group_id: None,
             revision: r.revision,
             duration_secs: r.duration_secs,
             start_utc: r.start_utc,
@@ -1499,9 +1604,12 @@ fn workspace_list_worklogs(
             items
                 .into_iter()
                 .map(|r| {
-                    let kind = kinds.get(&r.local_id).cloned();
+                    let meta = kinds.get(&r.local_id).cloned();
                     let mut dto = LocalWorklogDto::from(r);
-                    dto.change_kind = kind;
+                    if let Some((kind, split_gid)) = meta {
+                        dto.change_kind = Some(kind);
+                        dto.split_group_id = split_gid;
+                    }
                     dto
                 })
                 .collect()
@@ -2628,6 +2736,310 @@ fn workspace_stage_remote_edit(
     })
 }
 
+/// Stages a remote worklog deletion locally with captured baseline (zero provider call; JWD-022).
+#[tauri::command]
+fn workspace_stage_remote_delete(
+    window: tauri::Window,
+    payload: StageRemoteDeleteRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<LocalWorklogDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let base_json = serde_json::json!({
+        "remoteWorklogId": payload.remote_worklog_id,
+        "itemKey": payload.issue_key.trim().to_ascii_uppercase(),
+        "startedUtc": payload.base_started_utc,
+        "durationSecs": payload.base_duration_secs,
+        "description": payload.base_description,
+    })
+    .to_string();
+    with_ready_storage(&state, |storage| {
+        let rec = storage.stage_remote_worklog_delete(
+            &payload.profile_id,
+            &payload.connection_id,
+            &payload.issue_key,
+            &base_json,
+            payload.base_duration_secs,
+            &payload.base_started_utc,
+            &payload.base_description,
+        )?;
+        let mut dto = LocalWorklogDto::from(rec);
+        dto.change_kind = Some("delete".to_owned());
+        Ok(dto)
+    })
+}
+
+/// Cancels a staged pending change before send or keeps remote on conflict (JWD-022, JWD-068).
+#[tauri::command]
+fn workspace_undo_staged_change(
+    window: tauri::Window,
+    payload: UndoStagedChangeRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<bool, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        storage.undo_staged_pending_change(
+            &payload.profile_id,
+            &payload.local_id,
+            payload.expected_revision,
+        )?;
+        Ok(true)
+    })
+}
+
+/// Reads the transient session-only post-delete undo buffer if unexpired (cleared on lock/quit; JWD-022).
+#[tauri::command]
+fn jira_get_deleted_undo_buffer(
+    window: tauri::Window,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<Option<DeletedUndoBufferDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let mut guard = jira
+        .deleted_undo_buffer
+        .lock()
+        .map_err(|_| "Undo buffer lock poisoned.".to_owned())?;
+    if let Some(ref entry) = *guard {
+        if now_secs <= entry.expires_at_epoch_secs {
+            return Ok(Some(DeletedUndoBufferDto {
+                connection_id: entry.connection_id.clone(),
+                item_key: entry.item_key.clone(),
+                original_remote_id: entry.original_remote_id.clone(),
+                duration_secs: entry.duration_secs,
+                started_utc: entry.started_utc.clone(),
+                description: entry.description.clone(),
+                session_only_notice: "Transient session-only buffer (cleared on lock/quit; restart cannot recreate from a minimal receipt).",
+            }));
+        }
+    }
+    *guard = None;
+    Ok(None)
+}
+
+/// Recreates a NEW local draft from the transient post-delete undo buffer (requires later per-entry Publish; JWD-022).
+#[tauri::command]
+fn jira_recreate_from_undo_buffer(
+    window: tauri::Window,
+    payload: ListWorklogsRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<LocalWorklogDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let entry = {
+        let mut guard = jira
+            .deleted_undo_buffer
+            .lock()
+            .map_err(|_| "Undo buffer lock poisoned.".to_owned())?;
+        let taken = guard.take();
+        match taken {
+            Some(e) if now_secs <= e.expires_at_epoch_secs => e,
+            _ => {
+                return Err(
+                    "Deleted-content Undo buffer is empty or expired (cleared on lock/quit/restart)."
+                        .to_owned(),
+                );
+            }
+        }
+    };
+    let mins = (entry.duration_secs / 60).max(1);
+    let dur_input = format!("{mins}m");
+    with_ready_storage(&state, |storage| {
+        storage
+            .create_worklog_with_destination(
+                &payload.profile_id,
+                None,
+                None,
+                Some(&entry.connection_id),
+                Some(&entry.item_key),
+                &dur_input,
+                "2026-12-26T09:00",
+                "UTC",
+                &entry.description,
+            )
+            .map(LocalWorklogDto::from)
+    })
+}
+
+/// Stages a two-part split group locally after Rust sum validation (zero provider calls; JWD-024, JWD-025).
+#[tauri::command]
+fn workspace_stage_remote_split(
+    window: tauri::Window,
+    payload: StageSplitRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<StageSplitResultDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let base_json = serde_json::json!({
+        "remoteWorklogId": payload.remote_worklog_id,
+        "itemKey": payload.issue_key.trim().to_ascii_uppercase(),
+        "startedUtc": payload.base_started_utc,
+        "durationSecs": payload.base_duration_secs,
+        "description": payload.base_description,
+    })
+    .to_string();
+    with_ready_storage(&state, |storage| {
+        let (gid, p1, p2) = storage.stage_remote_worklog_split(
+            &payload.profile_id,
+            &payload.connection_id,
+            &payload.issue_key,
+            &base_json,
+            payload.base_duration_secs,
+            &payload.part1_duration_input,
+            &payload.part1_description,
+            &payload.part2_duration_input,
+            &payload.part2_description,
+            &payload.start_local_iso,
+            &payload.iana_zone,
+        )?;
+        let mut d1 = LocalWorklogDto::from(p1);
+        d1.change_kind = Some("split".to_owned());
+        d1.split_group_id = Some(gid.clone());
+        let mut d2 = LocalWorklogDto::from(p2);
+        d2.change_kind = Some("split".to_owned());
+        d2.split_group_id = Some(gid.clone());
+        Ok(StageSplitResultDto {
+            schema_version: 1,
+            split_group_id: gid,
+            part1: d1,
+            part2: d2,
+        })
+    })
+}
+
+/// Executes a two-part explicitly confirmed split group with per-step persistence (JWD-024, JWD-025).
+#[tauri::command]
+async fn jira_execute_split_group(
+    window: tauri::Window,
+    payload: ExecuteSplitGroupRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    jira: tauri::State<'_, JiraServiceState>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<SplitExecutionResultDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let res = with_ready_storage(&state, |storage| {
+        jira.execute_split_group(
+            storage,
+            &payload.profile_id,
+            &payload.connection_id,
+            &payload.issue_key,
+            &payload.part1_local_id,
+            payload.part1_expected_revision,
+            &payload.part1_approval_hash,
+            &payload.part2_local_id,
+            payload.part2_expected_revision,
+            &payload.part2_approval_hash,
+        )
+    })?;
+    match res {
+        SplitExecutionOutcome::Confirmed {
+            operation_id,
+            original_remote_id,
+            new_part_remote_id,
+            message,
+        } => Ok(SplitExecutionResultDto {
+            schema_version: 1,
+            outcome: "confirmed",
+            operation_id,
+            original_remote_id: Some(original_remote_id),
+            known_new_part_id: Some(new_part_remote_id),
+            message,
+        }),
+        SplitExecutionOutcome::PartialNeedsChecking {
+            operation_id,
+            known_new_part_id,
+            original_remote_id,
+            reason,
+        } => Ok(SplitExecutionResultDto {
+            schema_version: 1,
+            outcome: "partial_needs_checking",
+            operation_id,
+            original_remote_id: Some(original_remote_id),
+            known_new_part_id,
+            message: reason,
+        }),
+        SplitExecutionOutcome::Conflict {
+            operation_id,
+            conflict,
+        } => Ok(SplitExecutionResultDto {
+            schema_version: 1,
+            outcome: "conflict",
+            operation_id,
+            original_remote_id: Some(conflict.base.remote_worklog_id),
+            known_new_part_id: None,
+            message: conflict.summary,
+        }),
+        SplitExecutionOutcome::Rejected {
+            operation_id,
+            message,
+        } => Ok(SplitExecutionResultDto {
+            schema_version: 1,
+            outcome: "rejected",
+            operation_id,
+            original_remote_id: None,
+            known_new_part_id: None,
+            message,
+        }),
+    }
+}
+
+/// Resolves a detected conflict by revising local content and refreshing the accepted remote baseline (JWD-068).
+#[tauri::command]
+fn workspace_resolve_conflict_revise_local(
+    window: tauri::Window,
+    payload: ResolveConflictReviseRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<LocalWorklogDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let refreshed_base_json = serde_json::json!({
+        "remoteWorklogId": payload.remote_worklog_id,
+        "itemKey": payload.issue_key.trim().to_ascii_uppercase(),
+        "startedUtc": payload.latest_remote_started_utc,
+        "durationSecs": payload.latest_remote_duration_secs,
+        "description": payload.latest_remote_description,
+    })
+    .to_string();
+    with_ready_storage(&state, |storage| {
+        let rec = storage.resolve_conflict_revise_local(
+            &payload.profile_id,
+            &payload.local_id,
+            payload.expected_revision,
+            &refreshed_base_json,
+            &payload.duration_input,
+            &payload.start_local_iso,
+            &payload.iana_zone,
+            &payload.description,
+        )?;
+        let mut dto = LocalWorklogDto::from(rec);
+        dto.change_kind = Some("update".to_owned());
+        Ok(dto)
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -2857,7 +3269,14 @@ pub fn run() -> tauri::Result<()> {
             workspace_create_bulk_worklogs,
             jira_list_issue_transitions,
             jira_execute_issue_transition,
-            workspace_stage_remote_edit
+            workspace_stage_remote_edit,
+            workspace_stage_remote_delete,
+            workspace_undo_staged_change,
+            jira_get_deleted_undo_buffer,
+            jira_recreate_from_undo_buffer,
+            workspace_stage_remote_split,
+            jira_execute_split_group,
+            workspace_resolve_conflict_revise_local
         ])
         .run(tauri::generate_context!())
 }

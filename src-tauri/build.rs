@@ -63,6 +63,13 @@ fn main() {
             "jira_list_issue_transitions",
             "jira_execute_issue_transition",
             "workspace_stage_remote_edit",
+            "workspace_stage_remote_delete",
+            "workspace_undo_staged_change",
+            "jira_get_deleted_undo_buffer",
+            "jira_recreate_from_undo_buffer",
+            "workspace_stage_remote_split",
+            "jira_execute_split_group",
+            "workspace_resolve_conflict_revise_local",
         ]),
     ))
     .unwrap_or_else(|error| {

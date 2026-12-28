@@ -92,6 +92,7 @@ export interface LocalWorklog {
   targetIssueKey: string | null;
   approvalHash: string | null;
   changeKind: string | null;
+  splitGroupId: string | null;
   revision: number;
   durationSecs: number;
   startUtc: string;
@@ -261,6 +262,32 @@ export interface TransitionResult {
   transitionId: string;
   message: string;
   refreshedIssue: ExternalIssue | null;
+}
+
+export interface DeletedUndoBuffer {
+  connectionId: string;
+  itemKey: string;
+  originalRemoteId: string;
+  durationSecs: number;
+  startedUtc: string;
+  description: string;
+  sessionOnlyNotice: string;
+}
+
+export interface StageSplitResult {
+  schemaVersion: 1;
+  splitGroupId: string;
+  part1: LocalWorklog;
+  part2: LocalWorklog;
+}
+
+export interface SplitExecutionResult {
+  schemaVersion: 1;
+  outcome: "confirmed" | "partial_needs_checking" | "conflict" | "rejected";
+  operationId: string;
+  originalRemoteId: string | null;
+  knownNewPartId: string | null;
+  message: string;
 }
 
 export interface ReconciliationCheck {
@@ -494,6 +521,7 @@ export function parseLocalWorklog(value: unknown): LocalWorklog {
     targetIssueKey: typeof item.targetIssueKey === "string" ? item.targetIssueKey : null,
     approvalHash: typeof item.approvalHash === "string" ? item.approvalHash : null,
     changeKind: typeof item.changeKind === "string" ? item.changeKind : null,
+    splitGroupId: typeof item.splitGroupId === "string" ? item.splitGroupId : null,
   };
 }
 

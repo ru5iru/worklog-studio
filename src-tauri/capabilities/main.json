@@ -67,6 +67,13 @@
     "allow-workspace-create-bulk-worklogs",
     "allow-jira-list-issue-transitions",
     "allow-jira-execute-issue-transition",
-    "allow-workspace-stage-remote-edit"
+    "allow-workspace-stage-remote-edit",
+    "allow-workspace-stage-remote-delete",
+    "allow-workspace-undo-staged-change",
+    "allow-jira-get-deleted-undo-buffer",
+    "allow-jira-recreate-from-undo-buffer",
+    "allow-workspace-stage-remote-split",
+    "allow-jira-execute-split-group",
+    "allow-workspace-resolve-conflict-revise-local"
   ]
 }

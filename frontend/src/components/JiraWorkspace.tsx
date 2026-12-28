@@ -4,9 +4,12 @@ import {
   browseAssignedJiraIssues,
   connectJiraAccount,
   createBulkLocalWorklogs,
+  createLocalWorklog,
   executeJiraIssueTransition,
+  executeSplitGroup,
   fetchJiraIssueWorklogs,
   findJiraIssueByKey,
+  getDeletedUndoBuffer,
   listJiraConnections,
   listJiraIssueTransitions,
   listJiraReceiptsAndPending,
@@ -15,12 +18,18 @@ import {
   reconcileCheckCandidates,
   reconcileLinkConfirmed,
   reconcileMarkNotApplied,
+  recreateFromDeletedUndoBuffer,
+  resolveConflictReviseLocal,
+  stageRemoteWorklogDelete,
   stageRemoteWorklogEdit,
+  stageRemoteWorklogSplit,
   testJiraConnection,
+  undoStagedPendingChange,
   validateExternalJiraIssueUrl,
 } from "../bridge";
 import type {
   AssignedIssuesList,
+  DeletedUndoBuffer,
   ExternalIssue,
   IssueTransition,
   IssueWorklogs,
@@ -94,7 +103,33 @@ export function JiraWorkspace({
   const [stagingEditWl, setStagingEditWl] = useState<RemoteWorklog | null>(null);
   const [stageEditDur, setStageEditDur] = useState("45m");
   const [stageEditDesc, setStageEditDesc] = useState("");
-  const [lastConflict, setLastConflict] = useState<PreflightConflict | null>(null);
+  const [lastConflict, setLastConflict] = useState<{
+    localId: string;
+    revision: number;
+    connectionId: string;
+    conflict: PreflightConflict;
+  } | null>(null);
+  const [conflictReviseDur, setConflictReviseDur] = useState("45m");
+  const [conflictReviseDesc, setConflictReviseDesc] = useState("");
+  const [deletedUndo, setDeletedUndo] = useState<DeletedUndoBuffer | null>(null);
+
+  const [duplicatingWl, setDuplicatingWl] = useState<RemoteWorklog | null>(null);
+  const [dupDur, setDupDur] = useState("30m");
+  const [dupDesc, setDupDesc] = useState("");
+  const [dupClearDest, setDupClearDest] = useState(false);
+
+  const [splittingWl, setSplittingWl] = useState<RemoteWorklog | null>(null);
+  const [splitP1Dur, setSplitP1Dur] = useState("15m");
+  const [splitP1Desc, setSplitP1Desc] = useState("");
+  const [splitP2Dur, setSplitP2Dur] = useState("15m");
+  const [splitP2Desc, setSplitP2Desc] = useState("");
+  const [reviewSplitGroup, setReviewSplitGroup] = useState<{
+    groupId: string;
+    part1: LocalWorklog;
+    part2: LocalWorklog;
+  } | null>(null);
+  const [splitApprove1, setSplitApprove1] = useState(false);
+  const [splitApprove2, setSplitApprove2] = useState(false);
 
   const refreshConnections = useCallback(async () => {
     const [res, rec] = await Promise.all([
@@ -244,18 +279,31 @@ export function JiraWorkspace({
       });
       const publishedConn = reviewDraft.connectionId;
       const publishedKey = reviewDraft.targetIssueKey;
+      const publishedLocalId = reviewDraft.localId;
+      const publishedRev = reviewDraft.revision;
       setReviewDraft(null);
       setLastConflict(null);
       if (res.outcome === "confirmed") {
         setPublishMsg(res.message);
         try {
-          const refreshedWl = await fetchJiraIssueWorklogs(profileId, publishedConn, publishedKey);
+          const [refreshedWl, undoBuf] = await Promise.all([
+            fetchJiraIssueWorklogs(profileId, publishedConn, publishedKey),
+            getDeletedUndoBuffer(),
+          ]);
           setSessionWorklogs(refreshedWl);
+          setDeletedUndo(undoBuf);
         } catch {
           // Best-effort refresh of session worklogs after confirmed publish
         }
-      } else if (res.outcome === "conflict") {
-        setLastConflict(res.conflict);
+      } else if (res.outcome === "conflict" && res.conflict) {
+        setLastConflict({
+          localId: publishedLocalId,
+          revision: publishedRev,
+          connectionId: publishedConn,
+          conflict: res.conflict,
+        });
+        setConflictReviseDur(formatSecs(res.conflict.localDesired.durationSecs));
+        setConflictReviseDesc(res.conflict.localDesired.description);
         setPublishErr(`[conflict] ${res.message} (op=${res.operationId})`);
       } else {
         setPublishErr(`[${res.outcome}] ${res.message} (op=${res.operationId})`);
@@ -395,6 +443,172 @@ export function JiraWorkspace({
     }
   };
 
+  const onStageDelete = async (w: RemoteWorklog) => {
+    if (!sessionWorklogs) return;
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const staged = await stageRemoteWorklogDelete({
+        profileId,
+        connectionId: sessionWorklogs.connectionId,
+        issueKey: w.itemKey,
+        remoteWorklogId: w.remoteWorklogId,
+        baseStartedUtc: w.startedUtc,
+        baseDurationSecs: w.durationSecs,
+        baseDescription: w.description,
+      });
+      setPublishMsg(`Staged pending-delete ${staged.localId} for remote worklog ${w.remoteWorklogId} (0 provider calls).`);
+      onRefreshWorkspace();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onUndoStaged = async (localId: string, revision: number) => {
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      await undoStagedPendingChange(profileId, localId, revision);
+      setLastConflict(null);
+      setPublishMsg(`Undid staged pending change ${localId} locally (0 provider calls).`);
+      onRefreshWorkspace();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onRecreateDeleted = async () => {
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const recreated = await recreateFromDeletedUndoBuffer(profileId);
+      setDeletedUndo(null);
+      setPublishMsg(`Recreated local draft ${recreated.localId} from session Undo buffer (requires explicit Publish).`);
+      onRefreshWorkspace();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onSubmitDuplicate = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!duplicatingWl || !sessionWorklogs) return;
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const created = await createLocalWorklog({
+        profileId,
+        projectId: null,
+        taskId: null,
+        connectionId: dupClearDest ? null : sessionWorklogs.connectionId,
+        targetIssueKey: dupClearDest ? null : duplicatingWl.itemKey,
+        durationInput: dupDur,
+        startLocalIso: "2026-12-26T09:00",
+        ianaZone: "UTC",
+        description: dupDesc,
+      });
+      setDuplicatingWl(null);
+      setPublishMsg(`Duplicated into new local draft ${created.localId} (original untouched; 0 provider calls).`);
+      onRefreshWorkspace();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onSubmitStageSplit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!splittingWl || !sessionWorklogs) return;
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const res = await stageRemoteWorklogSplit({
+        profileId,
+        connectionId: sessionWorklogs.connectionId,
+        issueKey: splittingWl.itemKey,
+        remoteWorklogId: splittingWl.remoteWorklogId,
+        baseStartedUtc: splittingWl.startedUtc,
+        baseDurationSecs: splittingWl.durationSecs,
+        baseDescription: splittingWl.description,
+        part1DurationInput: splitP1Dur,
+        part1Description: splitP1Desc,
+        part2DurationInput: splitP2Dur,
+        part2Description: splitP2Desc,
+        startLocalIso: "2026-12-26T09:00",
+        ianaZone: "UTC",
+      });
+      setSplittingWl(null);
+      setPublishMsg(`Staged split group ${res.splitGroupId} (0 provider calls). Confirm both parts to execute.`);
+      onRefreshWorkspace();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onConfirmExecuteSplit = async () => {
+    if (!reviewSplitGroup || !splitApprove1 || !splitApprove2) return;
+    const { part1, part2 } = reviewSplitGroup;
+    if (!part1.connectionId || !part1.targetIssueKey || !part1.approvalHash || !part2.approvalHash) {
+      return;
+    }
+    setPublishBusy(true);
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const res = await executeSplitGroup({
+        profileId,
+        connectionId: part1.connectionId,
+        issueKey: part1.targetIssueKey,
+        part1LocalId: part1.localId,
+        part1ExpectedRevision: part1.revision,
+        part1ApprovalHash: part1.approvalHash,
+        part2LocalId: part2.localId,
+        part2ExpectedRevision: part2.revision,
+        part2ApprovalHash: part2.approvalHash,
+      });
+      setReviewSplitGroup(null);
+      if (res.outcome === "confirmed") {
+        setPublishMsg(`${res.message} (orig=${res.originalRemoteId}, new=${res.knownNewPartId})`);
+      } else {
+        setPublishErr(`[${res.outcome}] ${res.message} (op=${res.operationId}, newPart=${res.knownNewPartId ?? "unknown"})`);
+      }
+      onRefreshWorkspace();
+      await refreshConnections();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    } finally {
+      setPublishBusy(false);
+    }
+  };
+
+  const onResolveConflictRevise = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!lastConflict || !lastConflict.conflict.latestRemote) return;
+    setPublishErr("");
+    setPublishMsg("");
+    try {
+      const remote = lastConflict.conflict.latestRemote;
+      const updated = await resolveConflictReviseLocal({
+        profileId,
+        localId: lastConflict.localId,
+        expectedRevision: lastConflict.revision,
+        remoteWorklogId: remote.remoteWorklogId,
+        issueKey: remote.itemKey,
+        latestRemoteStartedUtc: remote.startedUtc,
+        latestRemoteDurationSecs: remote.durationSecs,
+        latestRemoteDescription: remote.description,
+        durationInput: conflictReviseDur,
+        startLocalIso: "2026-12-26T09:00",
+        ianaZone: "UTC",
+        description: conflictReviseDesc,
+      });
+      setLastConflict(null);
+      setPublishMsg(`Conflict resolved: refreshed baseline & updated ${updated.localId} (rev ${updated.revision}). Confirm to publish.`);
+      onRefreshWorkspace();
+    } catch (error: unknown) {
+      setPublishErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   const connById = new Map(connections.map((c) => [c.connectionId, c]));
   const worklogById = new Map(worklogs.map((w) => [w.localId, w]));
   const unknownOps = (receiptsData?.pendingOperations ?? []).filter((o) => o.state === "unknown");
@@ -403,7 +617,17 @@ export function JiraWorkspace({
     (sum, op) => sum + (worklogById.get(op.localId)?.durationSecs ?? 0),
     0,
   );
-  const boundDrafts = worklogs.filter((w) => w.connectionId && w.targetIssueKey && !unknownLocalIds.has(w.localId));
+  const splitGroupsMap = new Map<string, LocalWorklog[]>();
+  for (const w of worklogs) {
+    if (w.changeKind === "split" && w.splitGroupId && !unknownLocalIds.has(w.localId)) {
+      const arr = splitGroupsMap.get(w.splitGroupId) ?? [];
+      arr.push(w);
+      splitGroupsMap.set(w.splitGroupId, arr);
+    }
+  }
+  const boundDrafts = worklogs.filter(
+    (w) => w.connectionId && w.targetIssueKey && !unknownLocalIds.has(w.localId) && w.changeKind !== "split",
+  );
   const unboundDrafts = worklogs.filter((w) => !w.connectionId || !w.targetIssueKey);
 
   return (
@@ -568,17 +792,53 @@ export function JiraWorkspace({
                           {w.authorId === sessionWorklogs.verifiedUserId ? "verified-user" : `other-author:${w.authorId}`}
                         </span>{" "}
                         {w.authorId === sessionWorklogs.verifiedUserId && (
-                          <button
-                            type="button"
-                            data-stage-edit={w.remoteWorklogId}
-                            onClick={() => {
-                              setStagingEditWl(w);
-                              setStageEditDur(formatSecs(w.durationSecs));
-                              setStageEditDesc(w.description);
-                            }}
-                          >
-                            Stage edit
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              data-stage-edit={w.remoteWorklogId}
+                              onClick={() => {
+                                setStagingEditWl(w);
+                                setStageEditDur(formatSecs(w.durationSecs));
+                                setStageEditDesc(w.description);
+                              }}
+                            >
+                              Stage edit
+                            </button>{" "}
+                            <button
+                              type="button"
+                              data-stage-delete={w.remoteWorklogId}
+                              onClick={() => void onStageDelete(w)}
+                            >
+                              Stage delete
+                            </button>{" "}
+                            <button
+                              type="button"
+                              data-duplicate-wl={w.remoteWorklogId}
+                              onClick={() => {
+                                setDuplicatingWl(w);
+                                setDupDur(formatSecs(w.durationSecs));
+                                setDupDesc(w.description);
+                                setDupClearDest(false);
+                              }}
+                            >
+                              Duplicate…
+                            </button>{" "}
+                            <button
+                              type="button"
+                              data-split-wl={w.remoteWorklogId}
+                              onClick={() => {
+                                setSplittingWl(w);
+                                const half = Math.max(60, Math.floor(w.durationSecs / 2));
+                                const rem = Math.max(60, w.durationSecs - half);
+                                setSplitP1Dur(formatSecs(half));
+                                setSplitP1Desc(`${w.description} (part 1)`);
+                                setSplitP2Dur(formatSecs(rem));
+                                setSplitP2Desc(`${w.description} (part 2)`);
+                              }}
+                            >
+                              Split…
+                            </button>
+                          </>
                         )}
                       </li>
                     ))}
@@ -600,11 +860,52 @@ export function JiraWorkspace({
           {publishErr && <p id="publish-err" role="alert" className="detail">{publishErr}</p>}
           {lastConflict && (
             <div id="preflight-conflict-panel" className="plain-panel">
-              <strong>Preflight conflict ({lastConflict.kind})</strong>
-              <p className="detail">{lastConflict.summary}</p>
+              <strong>Preflight conflict ({lastConflict.conflict.kind}) — {connById.get(lastConflict.connectionId)?.safeName ?? lastConflict.connectionId}</strong>
+              <p className="detail">{lastConflict.conflict.summary}</p>
               <p className="detail mono">
-                base={lastConflict.base.durationSecs}s | desired={lastConflict.localDesired.durationSecs}s | remote={lastConflict.latestRemote ? `${lastConflict.latestRemote.durationSecs}s` : "deleted"}
+                base={lastConflict.conflict.base.durationSecs}s | desired={lastConflict.conflict.localDesired.durationSecs}s | remote={lastConflict.conflict.latestRemote ? `${lastConflict.conflict.latestRemote.durationSecs}s` : "deleted"}
               </p>
+              <div className="button-row">
+                <button
+                  id="conflict-keep-remote-btn"
+                  type="button"
+                  onClick={() => void onUndoStaged(lastConflict.localId, lastConflict.revision)}
+                >
+                  Keep remote (discard local)
+                </button>
+              </div>
+              {lastConflict.conflict.latestRemote && (
+                <form onSubmit={onResolveConflictRevise} className="button-row">
+                  <input
+                    id="conflict-revise-dur"
+                    type="text"
+                    value={conflictReviseDur}
+                    onChange={(e) => setConflictReviseDur(e.target.value)}
+                    aria-label="Revised duration"
+                  />
+                  <input
+                    id="conflict-revise-desc"
+                    type="text"
+                    value={conflictReviseDesc}
+                    onChange={(e) => setConflictReviseDesc(e.target.value)}
+                    aria-label="Revised description"
+                  />
+                  <button id="conflict-revise-btn" type="submit">
+                    Revise local &amp; refresh baseline
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          {deletedUndo && (
+            <div id="deleted-undo-banner" className="plain-panel">
+              <p className="detail">
+                Deleted {deletedUndo.originalRemoteId} ({formatSecs(deletedUndo.durationSecs)} on {deletedUndo.itemKey}). {deletedUndo.sessionOnlyNotice}
+              </p>
+              <button id="recreate-deleted-btn" type="button" onClick={() => void onRecreateDeleted()}>
+                Recreate as new local draft
+              </button>
             </div>
           )}
 
@@ -633,6 +934,7 @@ export function JiraWorkspace({
                   <li key={wl.localId}>
                     <strong className="mono">{wl.targetIssueKey}</strong> ({targetConn?.safeName ?? wl.connectionId}) —{" "}
                     {wl.changeKind === "update" && <span className="mono">[pending-update] </span>}
+                    {wl.changeKind === "delete" && <span className="mono">[pending-delete] </span>}
                     {formatSecs(wl.durationSecs)} | {wl.description || "(no description)"} |{" "}
                     <span className="mono">rev={wl.revision}</span>{" "}
                     <button
@@ -641,11 +943,46 @@ export function JiraWorkspace({
                       onClick={() => setReviewDraft(wl)}
                     >
                       Review &amp; Publish
-                    </button>
+                    </button>{" "}
+                    {(wl.changeKind === "update" || wl.changeKind === "delete") && (
+                      <button
+                        type="button"
+                        data-undo-staged={wl.localId}
+                        onClick={() => void onUndoStaged(wl.localId, wl.revision)}
+                      >
+                        Undo staged
+                      </button>
+                    )}
                   </li>
                 );
               })}
             </ul>
+          )}
+
+          {splitGroupsMap.size > 0 && (
+            <div id="split-groups-panel">
+              <h3>Ordered Split Groups (JWD-024 / JWD-025)</h3>
+              <ul id="split-groups-list">
+                {Array.from(splitGroupsMap.entries()).map(([gid, parts]) => (
+                  <li key={gid}>
+                    <span className="mono">{gid}</span> — {parts.map((p) => `${formatSecs(p.durationSecs)}`).join(" + ")}{" "}
+                    {parts.length === 2 && (
+                      <button
+                        type="button"
+                        data-review-split={gid}
+                        onClick={() => {
+                          setSplitApprove1(false);
+                          setSplitApprove2(false);
+                          setReviewSplitGroup({ groupId: gid, part1: parts[0], part2: parts[1] });
+                        }}
+                      >
+                        Review &amp; Execute Split
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {unboundDrafts.length > 0 && selectedConnId && (
@@ -887,6 +1224,109 @@ export function JiraWorkspace({
               <button id="stage-edit-save-btn" type="submit">Stage edit locally (0 provider calls)</button>
             </div>
           </form>
+        )}
+      </OverlayDialog>
+
+      <OverlayDialog
+        id="duplicate-wl-dialog"
+        title="Duplicate worklog into new local draft (JWD-023)"
+        open={duplicatingWl !== null}
+        onClose={() => setDuplicatingWl(null)}
+      >
+        {duplicatingWl && (
+          <form onSubmit={onSubmitDuplicate}>
+            <p className="detail">Original {duplicatingWl.remoteWorklogId} remains untouched. Saving creates a new local draft only.</p>
+            <label htmlFor="dup-dur">Duration</label>
+            <input id="dup-dur" type="text" value={dupDur} onChange={(e) => setDupDur(e.target.value)} />
+            <label htmlFor="dup-desc">Description</label>
+            <input id="dup-desc" type="text" value={dupDesc} onChange={(e) => setDupDesc(e.target.value)} />
+            <label className="detail">
+              <input
+                id="dup-clear-dest-chk"
+                type="checkbox"
+                checked={dupClearDest}
+                onChange={(e) => setDupClearDest(e.target.checked)}
+              />{" "}
+              Clear external destination (save as unbound local draft)
+            </label>
+            <div className="button-row">
+              <button type="button" onClick={() => setDuplicatingWl(null)}>Cancel</button>
+              <button id="dup-save-btn" type="submit">Save local duplicate</button>
+            </div>
+          </form>
+        )}
+      </OverlayDialog>
+
+      <OverlayDialog
+        id="stage-split-dialog"
+        title="Stage two-part worklog split (JWD-024 / JWD-025)"
+        open={splittingWl !== null}
+        onClose={() => setSplittingWl(null)}
+      >
+        {splittingWl && (
+          <form onSubmit={onSubmitStageSplit}>
+            <p className="detail mono">
+              Source: {splittingWl.remoteWorklogId} on {splittingWl.itemKey} ({formatSecs(splittingWl.durationSecs)}). Parts must sum exactly to source.
+            </p>
+            <label htmlFor="split-p1-dur">Part 1 duration (retains original remote ID)</label>
+            <input id="split-p1-dur" type="text" value={splitP1Dur} onChange={(e) => setSplitP1Dur(e.target.value)} />
+            <label htmlFor="split-p1-desc">Part 1 description</label>
+            <input id="split-p1-desc" type="text" value={splitP1Desc} onChange={(e) => setSplitP1Desc(e.target.value)} />
+            <label htmlFor="split-p2-dur">Part 2 duration (new remote worklog)</label>
+            <input id="split-p2-dur" type="text" value={splitP2Dur} onChange={(e) => setSplitP2Dur(e.target.value)} />
+            <label htmlFor="split-p2-desc">Part 2 description</label>
+            <input id="split-p2-desc" type="text" value={splitP2Desc} onChange={(e) => setSplitP2Desc(e.target.value)} />
+            <div className="button-row">
+              <button type="button" onClick={() => setSplittingWl(null)}>Cancel</button>
+              <button id="stage-split-save-btn" type="submit">Stage split locally (0 provider calls)</button>
+            </div>
+          </form>
+        )}
+      </OverlayDialog>
+
+      <OverlayDialog
+        id="split-confirm-dialog"
+        title="Confirm ordered split execution (JWD-024 / JWD-025)"
+        open={reviewSplitGroup !== null}
+        onClose={() => setReviewSplitGroup(null)}
+      >
+        {reviewSplitGroup && (
+          <div>
+            <p className="detail">
+              Both parts must be separately confirmed before Step 1 (POST second part, adjustEstimate=leave) and Step 2 (PUT original, adjustEstimate=leave).
+            </p>
+            <label className="detail">
+              <input
+                id="split-approve-part1"
+                type="checkbox"
+                checked={splitApprove1}
+                onChange={(e) => setSplitApprove1(e.target.checked)}
+              />{" "}
+              Confirm Part 1 (update original): {formatSecs(reviewSplitGroup.part1.durationSecs)} — {reviewSplitGroup.part1.description}
+            </label>
+            <label className="detail">
+              <input
+                id="split-approve-part2"
+                type="checkbox"
+                checked={splitApprove2}
+                onChange={(e) => setSplitApprove2(e.target.checked)}
+              />{" "}
+              Confirm Part 2 (create new): {formatSecs(reviewSplitGroup.part2.durationSecs)} — {reviewSplitGroup.part2.description}
+            </label>
+            <div className="button-row">
+              <button id="split-cancel-btn" type="button" onClick={() => setReviewSplitGroup(null)}>
+                Cancel (send neither step)
+              </button>
+              <button
+                id="split-execute-btn"
+                type="button"
+                disabled={publishBusy || !splitApprove1 || !splitApprove2}
+                onClick={onConfirmExecuteSplit}
+              >
+                {publishBusy ? "Executing split…" : "Confirm & Execute Split"}
+              </button>
+            </div>
+          </div>
         )}
       </OverlayDialog>
     </>
