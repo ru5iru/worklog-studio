@@ -1,3 +1,18 @@
+import {
+  Activity,
+  Briefcase,
+  CheckSquare,
+  Clock,
+  FolderKanban,
+  Layers,
+  Moon,
+  Pause,
+  Play,
+  Settings,
+  ShieldAlert,
+  Sun,
+  Monitor,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   closeDiagnosticChildWindow,
@@ -21,31 +36,46 @@ import {
   verifyDeniedIpcBoundaries,
 } from "./bridge";
 import { OverlayDialog } from "./components/OverlayDialog";
-import { PersonalWorkspace } from "./components/PersonalWorkspace";
+import { PersonalWorkspace, type WorkspaceSection } from "./components/PersonalWorkspace";
+import {
+  Banner,
+  Button,
+  KeyBadge,
+  Panel,
+  SegmentedControl,
+  StatusBadge,
+} from "./components/ui/Controls";
 import type {
   ActiveTimer,
   InstanceOwnershipStatus,
   SequenceSnapshot,
   StorageDiagnostics,
 } from "./contracts";
+import { useThemeController, type ThemePreference } from "./theme";
 
 function formatSequence(snap: SequenceSnapshot, events: number): string {
   return `seq=${snap.sequence} (by ${snap.lastUpdatedBy}) | child open=${snap.childIsOpen} (opens=${snap.childOpenCount}, closes=${snap.childCloseCount}) | events=${events}`;
 }
 
-function BrandHeader({ scopeLabel }: { scopeLabel: string }) {
+function formatClock(secs: number): string {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function BrandMark() {
   return (
-    <header className="brand-row">
-      <svg className="product-mark" viewBox="0 0 28 28" aria-hidden="true">
-        <path d="M5 4v20h18M10 18v-5m5 5V8m5 10V5" />
+    <span className="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 4v16h16M9 16v-4m4 4V8m4 8V5" />
       </svg>
-      <span className="product-name">Worklog Studio</span>
-      <span className="scope">{scopeLabel}</span>
-    </header>
+    </span>
   );
 }
 
 function ChildDiagnosticView() {
+  useThemeController("secondary");
   const native = hasNativeRuntime();
   const [seqStatus, setSeqStatus] = useState(native ? "Loading…" : "Browser preview");
   const [seqDetail, setSeqDetail] = useState(
@@ -110,46 +140,58 @@ function ChildDiagnosticView() {
   };
 
   return (
-    <>
-      <BrandHeader scopeLabel="Diagnostic Child (JWD-004)" />
-      <main className="child-main">
-        <h1>Secondary window diagnostics</h1>
-        <p className="subtitle">
-          Observes Rust-owned sequence state with restricted child capabilities (no credential or
-          window-management commands).
-        </p>
-        <section className="settings-row" aria-labelledby="child-seq-heading">
-          <div>
-            <h2 id="child-seq-heading">Shared Rust sequence</h2>
-            <p>Updated via Rust Tauri events without browser globals.</p>
-          </div>
-          <div className="diagnostic-panel">
-            <p id="child-seq-status" role="status" aria-live="polite">{seqStatus}</p>
-            <button id="child-seq-inc" type="button" disabled={busy} onClick={onIncrement}>
-              Increment from child
-            </button>
-            <p id="child-seq-detail" className="detail">{seqDetail}</p>
-          </div>
-        </section>
-        <section className="settings-row" aria-labelledby="child-acl-heading">
-          <div>
-            <h2 id="child-acl-heading">Child capability isolation</h2>
-            <p>Attempts a credential command that must be denied by Tauri ACL.</p>
-          </div>
-          <div className="diagnostic-panel">
-            <p id="child-acl-status" role="status" aria-live="polite">{aclStatus}</p>
-            <button id="child-cred-deny" type="button" disabled={busy} onClick={onCheckAcl}>
-              Verify credential command denied
-            </button>
-            <p id="child-acl-detail" className="detail">{aclDetail}</p>
-          </div>
-        </section>
+    <div className="app-shell">
+      <header className="navbar">
+        <span className="navbar-brand">
+          <BrandMark />
+          <span>Worklog Studio</span>
+        </span>
+        <StatusBadge tone="neutral">Developer diagnostic window</StatusBadge>
+      </header>
+      <main className="shell-main">
+        <div className="child-main">
+          <Panel
+            title="Shared Rust sequence"
+            subtitle="Updated via Rust Tauri events without browser globals."
+          >
+            <p id="child-seq-status" role="status" aria-live="polite">
+              {seqStatus}
+            </p>
+            <div className="btn-row">
+              <Button id="child-seq-inc" variant="primary" disabled={busy} onClick={onIncrement}>
+                Increment from child
+              </Button>
+            </div>
+            <p id="child-seq-detail" className="detail-text mono">
+              {seqDetail}
+            </p>
+          </Panel>
+          <Panel
+            title="Child capability isolation"
+            subtitle="Attempts a credential command that must be denied by Tauri ACL."
+          >
+            <p id="child-acl-status" role="status" aria-live="polite">
+              {aclStatus}
+            </p>
+            <div className="btn-row">
+              <Button id="child-cred-deny" disabled={busy} onClick={onCheckAcl}>
+                Verify credential command denied
+              </Button>
+            </div>
+            <p id="child-acl-detail" className="detail-text mono">
+              {aclDetail}
+            </p>
+          </Panel>
+        </div>
       </main>
-    </>
+      <footer className="statusbar">
+        <span>Restricted child window</span>
+      </footer>
+    </div>
   );
 }
 
-function MainDiagnosticView() {
+function DeveloperDiagnosticsPanel() {
   const native = hasNativeRuntime();
   const [rtStatus, setRtStatus] = useState(native ? "Not checked" : "Browser preview");
   const [rtDetail, setRtDetail] = useState(
@@ -177,7 +219,6 @@ function MainDiagnosticView() {
 
   const [overlayOpen, setOverlayOpen] = useState(false);
   const closeOverlay = useCallback(() => setOverlayOpen(false), []);
-  const [activeTab, setActiveTab] = useState<"workspace" | "diagnostics">("workspace");
 
   const [instStatus, setInstStatus] = useState(native ? "Not checked" : "Browser preview");
   const [instDetail, setInstDetail] = useState(
@@ -216,7 +257,9 @@ function MainDiagnosticView() {
         }
         const st = await readStorageDiagnostics();
         if (active) {
-          setStorageStatus(st.initialized ? `SQLite v${st.dbSchemaVersion} ready` : "Storage recovery required");
+          setStorageStatus(
+            st.initialized ? `SQLite v${st.dbSchemaVersion} ready` : "Storage recovery required",
+          );
           setStorageDetail(formatStorage(st));
         }
       } catch (error: unknown) {
@@ -231,49 +274,6 @@ function MainDiagnosticView() {
       unlistenFocus?.();
     };
   }, [native]);
-
-  const onRefreshInstance = async () => {
-    try {
-      const cur = await readInstanceOwnershipStatus();
-      setInstLocked(cur.locked);
-      setInstStatus(cur.locked ? "Primary (locked)" : "Primary instance");
-      setInstDetail(formatInstance(cur));
-    } catch (error: unknown) {
-      setInstStatus("Instance check failed");
-      setInstDetail(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const onToggleLock = async () => {
-    try {
-      const cur = await setDiagnosticLockState(!instLocked);
-      setInstLocked(cur.locked);
-      setInstStatus(cur.locked ? "Primary (locked)" : "Primary instance");
-      setInstDetail(formatInstance(cur));
-    } catch (error: unknown) {
-      setInstStatus("Lock toggle failed");
-      setInstDetail(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const onHideMain = async () => {
-    try {
-      await hideMainWindowForDiagnostic();
-    } catch (error: unknown) {
-      setInstDetail(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const onCheckStorage = async () => {
-    try {
-      const st = await readStorageDiagnostics();
-      setStorageStatus(st.initialized ? `SQLite v${st.dbSchemaVersion} ready` : "Storage recovery required");
-      setStorageDetail(formatStorage(st));
-    } catch (error: unknown) {
-      setStorageStatus("Storage diagnostic failed");
-      setStorageDetail(error instanceof Error ? error.message : String(error));
-    }
-  };
 
   useEffect(() => {
     if (!native) return;
@@ -309,7 +309,7 @@ function MainDiagnosticView() {
     try {
       const result = await readBootstrapInfo();
       setRtStatus("Rust runtime responded");
-      setRtDetail(`Starter version ${result.appVersion}. Jira functionality is not implemented.`);
+      setRtDetail(`Version ${result.appVersion}.`);
     } catch (error: unknown) {
       setRtStatus("Native runtime not verified");
       setRtDetail(error instanceof Error ? error.message : "The native runtime check failed.");
@@ -342,8 +342,13 @@ function MainDiagnosticView() {
     setCredDetail("");
     try {
       const result = await runCredentialDiagnosticProbe();
-      const ok = result.created && result.readMatched && result.replaced
-        && result.replacedReadMatched && result.deleted && result.confirmedAbsent;
+      const ok =
+        result.created &&
+        result.readMatched &&
+        result.replaced &&
+        result.replacedReadMatched &&
+        result.deleted &&
+        result.confirmedAbsent;
       setCredStatus(ok ? "Windows Credential Manager verified" : "Credential round-trip incomplete");
       setCredDetail(
         `Scope: ${result.targetScope} | create/read/replace/delete/absent: ${ok ? "PASS" : "FAIL"} | Unavailable store error: ${result.unavailableStoreError}`,
@@ -394,170 +399,167 @@ function MainDiagnosticView() {
     }
   };
 
+  const onRefreshInstance = async () => {
+    try {
+      const cur = await readInstanceOwnershipStatus();
+      setInstLocked(cur.locked);
+      setInstStatus(cur.locked ? "Primary (locked)" : "Primary instance");
+      setInstDetail(formatInstance(cur));
+    } catch (error: unknown) {
+      setInstStatus("Instance check failed");
+      setInstDetail(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onToggleLock = async () => {
+    try {
+      const cur = await setDiagnosticLockState(!instLocked);
+      setInstLocked(cur.locked);
+      setInstStatus(cur.locked ? "Primary (locked)" : "Primary instance");
+      setInstDetail(formatInstance(cur));
+    } catch (error: unknown) {
+      setInstStatus("Lock toggle failed");
+      setInstDetail(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onHideMain = async () => {
+    try {
+      await hideMainWindowForDiagnostic();
+    } catch (error: unknown) {
+      setInstDetail(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onCheckStorage = async () => {
+    try {
+      const st = await readStorageDiagnostics();
+      setStorageStatus(
+        st.initialized ? `SQLite v${st.dbSchemaVersion} ready` : "Storage recovery required",
+      );
+      setStorageDetail(formatStorage(st));
+    } catch (error: unknown) {
+      setStorageStatus("Storage diagnostic failed");
+      setStorageDetail(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   return (
-    <>
-      <BrandHeader scopeLabel="Offline personal workspace" />
-      <div className="workspace">
-        <aside aria-label="Workspace navigation">
-          <p className="aside-title">Worklog Studio</p>
-          <p>Offline-first local workspace backed by versioned SQLite and Rust validation.</p>
-          <div className="button-row">
-            <button
-              id="nav-workspace"
-              type="button"
-              onClick={() => setActiveTab("workspace")}
-            >
-              Personal workspace
-            </button>
-            <button
-              id="nav-diagnostics"
-              type="button"
-              onClick={() => setActiveTab("diagnostics")}
-            >
-              Diagnostics
-            </button>
+    <div className="page-pad" id="developer-diagnostics-view">
+      <Banner tone="info">
+        Developer diagnostics are separated from daily workspace routes. They inspect local Rust
+        runtime, IPC boundaries, SQLite health, and multi-window capabilities.
+      </Banner>
+      <div className="diag-grid">
+        <Panel title="Native runtime" subtitle="Verifies Rust desktop host availability.">
+          <p id="runtime-status" role="status" aria-live="polite">
+            {rtStatus}
+          </p>
+          <div className="btn-row">
+            <Button id="runtime-check" loading={rtBusy} onClick={onCheckRuntime}>
+              Check native runtime
+            </Button>
           </div>
-          <dl className="scope-list">
-            <dt>First target</dt><dd>Windows</dd>
-            <dt>Application core</dt><dd>Rust + SQLite</dd>
-            <dt>Presentation</dt><dd>React 19 + TS</dd>
-            <dt>Milestone</dt><dd className="mono">Phase 1</dd>
-          </dl>
-        </aside>
-        <main>
-          <div className="title-row">
-            <div>
-              <h1>{activeTab === "workspace" ? "Personal workspace" : "Startup diagnostics"}</h1>
-              <p className="subtitle">
-                {activeTab === "workspace"
-                  ? "Local-only personal profile, projects/tasks, and provider-independent worklog drafts."
-                  : "Honest React diagnostic view wired to the Rust native boundary with bundled assets and topmost-overlay keyboard focus management."}
-              </p>
-            </div>
-            <span className="baseline-label">Offline milestone</span>
+          <p id="runtime-detail" className="detail-text mono">
+            {rtDetail}
+          </p>
+        </Panel>
+
+        <Panel title="IPC boundary checks" subtitle="Validates denied payloads and commands.">
+          <p id="ipc-status" role="status" aria-live="polite">
+            {ipcStatus}
+          </p>
+          <div className="btn-row">
+            <Button id="ipc-deny-check" loading={ipcBusy} onClick={onCheckIpc}>
+              Verify denied IPC attempts
+            </Button>
           </div>
+          <p id="ipc-detail" className="detail-text mono">
+            {ipcDetail}
+          </p>
+        </Panel>
 
-          {activeTab === "workspace" ? (
-            <PersonalWorkspace />
-          ) : (
-            <>
+        <Panel
+          title="Credential store diagnostic"
+          subtitle="Synthetic pre-release round-trip without returning secrets."
+        >
+          <p id="cred-status" role="status" aria-live="polite">
+            {credStatus}
+          </p>
+          <div className="btn-row">
+            <Button id="cred-check" loading={credBusy} onClick={onCheckCreds}>
+              Run synthetic credential round-trip
+            </Button>
+          </div>
+          <p id="cred-detail" className="detail-text mono">
+            {credDetail}
+          </p>
+        </Panel>
 
-          <section className="settings-row" aria-labelledby="runtime-heading">
-            <div>
-              <h2 id="runtime-heading">Native runtime</h2>
-              <p>The desktop application answers this check. A browser preview cannot verify Rust.</p>
-            </div>
-            <div className="diagnostic-panel">
-              <p id="runtime-status" role="status" aria-live="polite">{rtStatus}</p>
-              <button id="runtime-check" type="button" disabled={rtBusy} onClick={onCheckRuntime}>
-                Check native runtime
-              </button>
-              <p id="runtime-detail" className="detail">{rtDetail}</p>
-            </div>
-          </section>
+        <Panel title="Secondary window lifecycle" subtitle="Shared Rust-owned sequence events.">
+          <p id="seq-status" role="status" aria-live="polite">
+            {seqStatus}
+          </p>
+          <div className="btn-row">
+            <Button id="child-open" disabled={winBusy} onClick={onOpenChild}>
+              Open child window
+            </Button>
+            <Button id="seq-inc" disabled={winBusy} onClick={onIncSeq}>
+              Increment sequence
+            </Button>
+            <Button id="child-close" disabled={winBusy} onClick={onCloseChild}>
+              Close child window
+            </Button>
+          </div>
+          <p id="seq-detail" className="detail-text mono">
+            {seqDetail}
+          </p>
+        </Panel>
 
-          <section className="settings-row" aria-labelledby="ipc-heading">
-            <div>
-              <h2 id="ipc-heading">IPC boundary checks</h2>
-              <p>Exercises valid Rust command validation alongside denied unexpected payloads and unauthorized commands.</p>
-            </div>
-            <div className="diagnostic-panel">
-              <p id="ipc-status" role="status" aria-live="polite">{ipcStatus}</p>
-              <button id="ipc-deny-check" type="button" disabled={ipcBusy} onClick={onCheckIpc}>
-                Verify denied IPC attempts
-              </button>
-              <p id="ipc-detail" className="detail">{ipcDetail}</p>
-            </div>
-          </section>
+        <Panel title="Overlay focus boundary" subtitle="Topmost Escape and focus restoration.">
+          <p id="overlay-status" role="status" aria-live="polite">
+            {overlayOpen ? "Overlay open" : "Overlay closed"}
+          </p>
+          <div className="btn-row">
+            <Button id="overlay-open" onClick={() => setOverlayOpen(true)}>
+              Open focus overlay
+            </Button>
+          </div>
+        </Panel>
 
-          <section className="settings-row" aria-labelledby="cred-heading">
-            <div>
-              <h2 id="cred-heading">Developer credential diagnostics</h2>
-              <p>Pre-release spike only (removed before release). Exercises synthetic create/read/replace/delete/cleanup in Windows Credential Manager without returning secrets.</p>
-            </div>
-            <div className="diagnostic-panel">
-              <p id="cred-status" role="status" aria-live="polite">{credStatus}</p>
-              <button id="cred-check" type="button" disabled={credBusy} onClick={onCheckCreds}>
-                Run synthetic credential round-trip
-              </button>
-              <p id="cred-detail" className="detail">{credDetail}</p>
-            </div>
-          </section>
+        <Panel title="Single-instance ownership" subtitle="OS mutex and focus routing.">
+          <p id="instance-status" role="status" aria-live="polite">
+            {instStatus}
+          </p>
+          <div className="btn-row">
+            <Button id="instance-refresh" onClick={onRefreshInstance}>
+              Refresh status
+            </Button>
+            <Button id="instance-lock-toggle" onClick={onToggleLock}>
+              {instLocked ? "Unlock diagnostic" : "Lock diagnostic"}
+            </Button>
+            <Button id="instance-hide" onClick={onHideMain}>
+              Hide main window
+            </Button>
+          </div>
+          <p id="instance-detail" className="detail-text mono">
+            {instDetail}
+          </p>
+        </Panel>
 
-          <section className="settings-row" aria-labelledby="win-heading">
-            <div>
-              <h2 id="win-heading">Two-window lifecycle diagnostics</h2>
-              <p>Opens a restricted secondary window sharing Rust-owned sequence state and event subscriptions.</p>
-            </div>
-            <div className="diagnostic-panel">
-              <p id="seq-status" role="status" aria-live="polite">{seqStatus}</p>
-              <div className="button-row">
-                <button id="child-open" type="button" disabled={winBusy} onClick={onOpenChild}>Open child window</button>
-                <button id="seq-inc" type="button" disabled={winBusy} onClick={onIncSeq}>Increment sequence</button>
-                <button id="child-close" type="button" disabled={winBusy} onClick={onCloseChild}>Close child window</button>
-              </div>
-              <p id="seq-detail" className="detail">{seqDetail}</p>
-            </div>
-          </section>
-
-          <section className="settings-row" aria-labelledby="focus-heading">
-            <div>
-              <h2 id="focus-heading">Overlay focus boundary</h2>
-              <p>Exercises the reusable topmost-overlay dialog, Escape dismissal, and trigger focus restoration.</p>
-            </div>
-            <div className="diagnostic-panel">
-              <p id="overlay-status" role="status" aria-live="polite">
-                {overlayOpen ? "Overlay open" : "Overlay closed"}
-              </p>
-              <button id="overlay-open" type="button" onClick={() => setOverlayOpen(true)}>
-                Open focus overlay
-              </button>
-            </div>
-          </section>
-
-          <section className="settings-row" aria-labelledby="instance-heading">
-            <div>
-              <h2 id="instance-heading">Single-instance ownership</h2>
-              <p>OS-kernel mutex and Named Pipe focus routing (JWD-089). Duplicate launches focus this window without unlocking.</p>
-            </div>
-            <div className="diagnostic-panel">
-              <p id="instance-status" role="status" aria-live="polite">{instStatus}</p>
-              <div className="button-row">
-                <button id="instance-refresh" type="button" onClick={onRefreshInstance}>Refresh status</button>
-                <button id="instance-lock-toggle" type="button" onClick={onToggleLock}>
-                  {instLocked ? "Unlock diagnostic" : "Lock diagnostic"}
-                </button>
-                <button id="instance-hide" type="button" onClick={onHideMain}>Hide main window</button>
-              </div>
-              <p id="instance-detail" className="detail">{instDetail}</p>
-            </div>
-          </section>
-
-          <section className="settings-row" aria-labelledby="storage-heading">
-            <div>
-              <h2 id="storage-heading">SQLite storage diagnostics</h2>
-              <p>Versioned local schema health only (JWD-007). Zero business data or published history tables.</p>
-            </div>
-            <div className="diagnostic-panel">
-              <p id="storage-status" role="status" aria-live="polite">{storageStatus}</p>
-              <button id="storage-check" type="button" onClick={onCheckStorage}>Inspect schema status</button>
-              <p id="storage-detail" className="detail">{storageDetail}</p>
-            </div>
-          </section>
-
-          <section className="settings-row" aria-labelledby="jira-heading">
-            <div>
-              <h2 id="jira-heading">Jira connection</h2>
-              <p>Setup, issues, worklogs and reporting will be added through the implementation roadmap.</p>
-            </div>
-            <div className="plain-panel">
-              <strong>Not implemented</strong>
-              <p>No account is connected. This foundation does not request or store real credentials.</p>
-            </div>
-          </section>
-            </>
-          )}
-        </main>
+        <Panel title="SQLite storage health" subtitle="Versioned local schema verification.">
+          <p id="storage-status" role="status" aria-live="polite">
+            {storageStatus}
+          </p>
+          <div className="btn-row">
+            <Button id="storage-check" onClick={onCheckStorage}>
+              Inspect schema status
+            </Button>
+          </div>
+          <p id="storage-detail" className="detail-text mono">
+            {storageDetail}
+          </p>
+        </Panel>
       </div>
 
       <OverlayDialog
@@ -565,14 +567,182 @@ function MainDiagnosticView() {
         title="Overlay focus contract"
         open={overlayOpen}
         onClose={closeOverlay}
+        footer={
+          <Button variant="primary" onClick={closeOverlay}>
+            Done
+          </Button>
+        }
       >
-        <p>Press Escape or activate Close to dismiss this topmost overlay and restore keyboard focus to the trigger button.</p>
+        <p>
+          Press Escape or activate Close to dismiss this topmost overlay and restore keyboard focus
+          to the trigger button.
+        </p>
       </OverlayDialog>
-    </>
+    </div>
+  );
+}
+
+function MainAppShell() {
+  const { preference, resolved, setPreference } = useThemeController("main");
+  const [section, setSection] = useState<WorkspaceSection | "diagnostics">("today");
+  const [statusMeta, setStatusMeta] = useState({
+    profileName: "Local workspace",
+    locked: false,
+    draftCount: 0,
+    dailyTotalText: "0m",
+  });
+
+  const themeOptions: Array<{ value: ThemePreference; label: string; id: string }> = [
+    { value: "dark", label: "Dark", id: "theme-dark-btn" },
+    { value: "light", label: "Light", id: "theme-light-btn" },
+    { value: "system", label: "System", id: "theme-system-btn" },
+  ];
+
+  const cycleTheme = () => {
+    const next: ThemePreference =
+      preference === "dark" ? "light" : preference === "light" ? "system" : "dark";
+    setPreference(next);
+  };
+
+  return (
+    <div className="app-shell">
+      <header className="navbar">
+        <span className="navbar-brand">
+          <BrandMark />
+          <span className="brand-label">Worklog Studio</span>
+        </span>
+
+        <nav className="navbar-nav" aria-label="Workspace sections">
+          <button
+            id="nav-today"
+            type="button"
+            className={`nav-item ${section === "today" ? "active" : ""}`}
+            aria-current={section === "today" ? "page" : undefined}
+            onClick={() => setSection("today")}
+          >
+            <Clock aria-hidden="true" />
+            <span>Today &amp; Entries</span>
+          </button>
+          <button
+            id="nav-projects"
+            type="button"
+            className={`nav-item ${section === "projects" ? "active" : ""}`}
+            aria-current={section === "projects" ? "page" : undefined}
+            onClick={() => setSection("projects")}
+          >
+            <FolderKanban aria-hidden="true" />
+            <span>Projects</span>
+          </button>
+          <button
+            id="nav-issues"
+            type="button"
+            className={`nav-item ${section === "issues" ? "active" : ""}`}
+            aria-current={section === "issues" ? "page" : undefined}
+            onClick={() => setSection("issues")}
+          >
+            <Briefcase aria-hidden="true" />
+            <span>Issues</span>
+          </button>
+          <button
+            id="nav-pending"
+            type="button"
+            className={`nav-item ${section === "pending" ? "active" : ""}`}
+            aria-current={section === "pending" ? "page" : undefined}
+            onClick={() => setSection("pending")}
+          >
+            <Layers aria-hidden="true" />
+            <span>Pending</span>
+          </button>
+          <button
+            id="nav-settings"
+            type="button"
+            className={`nav-item ${section === "settings" ? "active" : ""}`}
+            aria-current={section === "settings" ? "page" : undefined}
+            onClick={() => setSection("settings")}
+          >
+            <Settings aria-hidden="true" />
+            <span>Settings</span>
+          </button>
+        </nav>
+
+        <div className="navbar-spacer" />
+
+        <div className="navbar-tools">
+          <Button
+            id="theme-cycle-btn"
+            variant="ghost"
+            size="sm"
+            onClick={cycleTheme}
+            title={`Theme: ${preference} (session-only; restart persistence in Settings later)`}
+            aria-label={`Switch theme (current: ${preference})`}
+          >
+            {preference === "dark" ? (
+              <Moon aria-hidden="true" />
+            ) : preference === "light" ? (
+              <Sun aria-hidden="true" />
+            ) : (
+              <Monitor aria-hidden="true" />
+            )}
+            <span className="statusbar-optional">{preference}</span>
+          </Button>
+          <Button
+            id="nav-diagnostics"
+            variant={section === "diagnostics" ? "primary" : "ghost"}
+            size="sm"
+            iconOnly
+            onClick={() =>
+              setSection((prev) => (prev === "diagnostics" ? "today" : "diagnostics"))
+            }
+            title="Developer diagnostics"
+            aria-label="Developer diagnostics"
+          >
+            <Activity aria-hidden="true" />
+          </Button>
+        </div>
+      </header>
+
+      <main className="shell-main">
+        {section === "diagnostics" ? (
+          <DeveloperDiagnosticsPanel />
+        ) : (
+          <PersonalWorkspace
+            activeSection={section}
+            onNavigateSection={(next) => setSection(next)}
+            themePreference={preference}
+            resolvedTheme={resolved}
+            themeOptions={themeOptions}
+            onChangeTheme={setPreference}
+            onStatusMetaChange={setStatusMeta}
+          />
+        )}
+      </main>
+
+      <footer className="statusbar" aria-label="Workspace status">
+        <span>
+          <span
+            className={`statusbar-dot ${statusMeta.locked ? "locked" : ""}`}
+            aria-hidden="true"
+          />
+          <strong>{statusMeta.profileName}</strong>
+        </span>
+        <span className="mono">
+          Today: <strong>{statusMeta.dailyTotalText}</strong>
+        </span>
+        <span className="mono statusbar-optional">
+          Drafts: <strong>{statusMeta.draftCount}</strong>
+        </span>
+        <span className="statusbar-spacer" />
+        <span className="statusbar-optional">Summary &amp; exports: upcoming</span>
+        <span className="mono" id="statusbar-theme">
+          Theme: {resolved} ({preference})
+        </span>
+      </footer>
+    </div>
   );
 }
 
 function FloatingTimerView() {
+  const { resolved } = useThemeController("secondary");
   const native = hasNativeRuntime();
   const profileId = new URLSearchParams(window.location.search).get("profileId") ?? "";
   const [timer, setTimer] = useState<ActiveTimer | null>(null);
@@ -589,12 +759,12 @@ function FloatingTimerView() {
         unlisten = await subscribeTimerUpdates((next) => {
           if (!active) return;
           setTimer(next);
-          setStatusMsg(next ? `State: ${next.state} (rev ${next.revision})` : "No active timer");
+          setStatusMsg(next ? `${next.state}` : "No active timer");
         });
         const initial = await getActiveTimer(profileId);
         if (active) {
           setTimer(initial);
-          setStatusMsg(initial ? `State: ${initial.state} (rev ${initial.revision})` : "No active timer");
+          setStatusMsg(initial ? `${initial.state}` : "No active timer");
         }
       } catch (err: unknown) {
         if (active) setStatusMsg(err instanceof Error ? err.message : String(err));
@@ -612,7 +782,7 @@ function FloatingTimerView() {
     try {
       const next = await pauseTimerSession(profileId);
       setTimer(next);
-      setStatusMsg(`State: ${next.state} (rev ${next.revision})`);
+      setStatusMsg(next.state);
     } catch (err: unknown) {
       setStatusMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -626,7 +796,7 @@ function FloatingTimerView() {
     try {
       const next = await resumeTimerSession(profileId);
       setTimer(next);
-      setStatusMsg(`State: ${next.state} (rev ${next.revision})`);
+      setStatusMsg(next.state);
     } catch (err: unknown) {
       setStatusMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -643,30 +813,83 @@ function FloatingTimerView() {
     }
   };
 
+  const isPaused = timer?.state === "paused";
+  const isRunning = timer?.state === "running";
+
   return (
-    <>
-      <BrandHeader scopeLabel="Floating Timer (JWD-018)" />
-      <main className="child-main">
-        <p id="floating-timer-status" role="status" className="mono">{statusMsg}</p>
-        {timer && (
-          <p id="floating-timer-detail" className="detail mono">
-            {timer.sessionId} | elapsed={timer.elapsedWorkSecs}s | pauses={timer.pauseCount} | target={timer.targetIssueKey ?? "local"}
+    <div className="floating-timer-shell" data-paused={isPaused ? "true" : "false"} data-theme={resolved}>
+      <header className="floating-timer-header">
+        <span className="navbar-brand">
+          <BrandMark />
+          <span>Floating Timer</span>
+        </span>
+        <StatusBadge tone={isRunning ? "accent" : isPaused ? "warn" : "neutral"}>
+          <span id="floating-timer-status" role="status">
+            {statusMsg}
+          </span>
+        </StatusBadge>
+      </header>
+
+      <main className="floating-timer-body">
+        <div className="floating-timer-row">
+          <div>
+            <KeyBadge>{timer?.targetIssueKey ?? "Local draft"}</KeyBadge>
+            <div
+              id="floating-timer-elapsed"
+              className="timer-elapsed-lg"
+              data-paused={isPaused ? "true" : "false"}
+            >
+              {timer ? formatClock(timer.elapsedWorkSecs) : "00:00:00"}
+            </div>
+            {timer && (
+              <p id="floating-timer-detail" className="detail-text mono">
+                {timer.description || "Untitled session"} | pauses={timer.pauseCount}
+              </p>
+            )}
+          </div>
+
+          <div className="btn-row">
+            <button
+              id="floating-pause-btn"
+              type="button"
+              className="tc-pause-circle"
+              disabled={busy || !isRunning}
+              onClick={onPause}
+              aria-label="Pause timer"
+              title="Pause timer"
+            >
+              <Pause size={16} aria-hidden="true" />
+            </button>
+            <button
+              id="floating-resume-btn"
+              type="button"
+              className="tc-pause-circle"
+              disabled={busy || !isPaused}
+              onClick={onResume}
+              aria-label="Resume timer"
+              title="Resume timer"
+            >
+              <Play size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="btn-row">
+          <Button id="floating-acl-btn" variant="ghost" size="sm" onClick={onVerifyDenied}>
+            <ShieldAlert size={14} aria-hidden="true" />
+            <span>Verify child ACL</span>
+          </Button>
+          <span className="detail-text mono" id="floating-theme-label">
+            Theme: {resolved}
+          </span>
+        </div>
+        {aclMsg && (
+          <p id="floating-acl-msg" className="detail-text mono">
+            {aclMsg}
           </p>
         )}
-        <div className="button-row">
-          <button id="floating-pause-btn" type="button" disabled={busy || !timer || timer.state !== "running"} onClick={onPause}>
-            Pause
-          </button>
-          <button id="floating-resume-btn" type="button" disabled={busy || !timer || timer.state !== "paused"} onClick={onResume}>
-            Resume
-          </button>
-          <button id="floating-acl-btn" type="button" onClick={onVerifyDenied}>
-            Verify child ACL
-          </button>
-        </div>
-        {aclMsg && <p id="floating-acl-msg" className="detail">{aclMsg}</p>}
       </main>
-    </>
+    </div>
   );
 }
 
@@ -674,5 +897,7 @@ export function App() {
   const view = new URLSearchParams(window.location.search).get("view");
   if (view === "child") return <ChildDiagnosticView />;
   if (view === "floating-timer") return <FloatingTimerView />;
-  return <MainDiagnosticView />;
+  return <MainAppShell />;
 }
+
+export type { CheckSquare, SegmentedControl };

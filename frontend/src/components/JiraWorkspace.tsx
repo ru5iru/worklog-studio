@@ -53,6 +53,7 @@ function formatSecs(secs: number): string {
 interface JiraWorkspaceProps {
   profileId: string;
   worklogs: LocalWorklog[];
+  mode?: "issues" | "pending";
   onRefreshWorkspace: () => void;
   onPrefillFromIssue: (connectionId: string, issueKey: string) => void;
 }
