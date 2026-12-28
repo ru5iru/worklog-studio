@@ -2,7 +2,7 @@
 
 `docs/TASKS.json` is canonical for task content and state. This rendering has no duplicate status column.
 
-The owner-confirmed Worklog Studio revision retains historical JWD IDs. File order is dependency order, not numeric order. All product tasks remain TODO at delivery. Use brownfield validation; later tasks are not selected automatically.
+The owner-confirmed Worklog Studio revisions retain historical JWD IDs. File order is dependency order, not numeric order. TASKS.json owns current task statuses; completed records are preserved. Use brownfield validation; later tasks are not selected automatically.
 
 Run `python tools/render_roadmap.py --write` after an approved plan change. One task per invocation; prerequisites require accepted integration, not candidate-branch DONE.
 
@@ -1660,10 +1660,137 @@ Verification:
 
 ## 5 - On-demand Summary and export
 
+### JWD-126 - Adopt reference color, typography and window theme tokens
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-028
+- Requirements: NFR-021, NFR-006, NFR-014
+- Surface: Desktop: main and floating-window theme presentation
+- Deliverable: Reference-aligned semantic tokens, locally bundled typefaces and coordinated dark/light/system presentation for existing main and floating views.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Implement docs/STYLE_GUIDE.md tokens from the pinned effective React source, replacing provisional light teal/black styling without changing business rules or reopening DONE work.
+- Review/pin and bundle JetBrains Mono alongside existing IBM Plex Sans; migrate current monospace uses and remove unused assets only after all views are checked. Update lockfile/notices and run dependency/security review; no remote font assets.
+- Support dark/light/system rendering, semantic interaction/state tokens and identical themes in main/overlays/floating views. Theme changes cannot recreate the native timer or issue provider requests.
+- Keep durable preferences behind native APIs. JWD-043 owns restart-persistent theme/density; any temporary session-only theme choice is labelled and recorded as a stand-in removed by JWD-043.
+
+Verification:
+
+- Run relevant component/contract and existing behavior regressions, typecheck/production build and applicable repository/security checks. Require exact-candidate native CI and a real Windows artifact exercise; browser snapshots alone do not prove native acceptance.
+- Inspect computed colors and actually loaded fonts in both themes and main/floating windows; exercise theme/system-theme changes, focus and validation states using synthetic local data.
+
+### JWD-127 - Establish reference-styled reusable React controls
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-126
+- Requirements: NFR-021, NFR-006, NFR-014
+- Surface: Desktop: quick entry and shared confirmation controls
+- Deliverable: Shared presentation controls, surfaces, overlays and feedback wired into existing quick-entry/dialog paths.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Follow STYLE_GUIDE.md geometry/states for default/primary/ghost/icon/destructive buttons, labelled fields/help/error, tabs/filters, key/status badges, panels and feedback. Keep account/target labels meaningful.
+- Retain topmost overlay ownership, focus containment/restoration and app-managed confirmations. Primitives own no networking, SQL, credentials, publication approvals or business calculation.
+- Review/pin a locally bundled Lucide-family icon package or licensed subset, notices and lockfile under existing security policy; no CDN scripts, emoji action icons or unnecessary component framework.
+- Use deterministic fixtures for component states and wire at least quick entry and a real confirmation to shared primitives. Any gallery is development/test-only; update the guide from actual choices.
+
+Verification:
+
+- Run relevant component/contract and existing behavior regressions, typecheck/production build and applicable repository/security checks. Require exact-candidate native CI and a real Windows artifact exercise; browser snapshots alone do not prove native acceptance.
+- Use keyboard-only entry and a nested dialog; verify hover/focus/disabled/loading/error/selected states in both themes and accessible destructive/status feedback.
+
+### JWD-128 - Apply the reference workspace shell and local-work wireframes
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-127
+- Requirements: NFR-021, NFR-006, NFR-014
+- Surface: Desktop: product navigation, local workspace and entry forms
+- Deliverable: Reference-aligned product navigation and local profile/project/task/entry views using shared controls.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Adapt reference navigation/toolbars/status bar, compact rows/key badges and entry forms to local-first Today/Entries, Projects/Tasks and optional providers; preserve Worklog Studio identity and zero-provider usefulness.
+- Replace the diagnostic sidebar/inset-sheet product template, separate developer diagnostics and remove task IDs/schema revisions/diagnostic jargon from normal product flows. Do not hide account/publication/source state or add inert navigation.
+- Preserve profile/lock, hierarchy, unassigned entry, save/list/daily total, edit and restart semantics; retain input/selection/focus through validation/navigation. Save locally still sends zero provider mutations.
+- Keep detail access reachable at the native minimum 720px width and high DPI; use accessible drawers/overflow as needed. Absent Summary/tools remain clearly pending.
+
+Verification:
+
+- Run relevant component/contract and existing behavior regressions, typecheck/production build and applicable repository/security checks. Require exact-candidate native CI and a real Windows artifact exercise; browser snapshots alone do not prove native acceptance.
+- Compare reference shell/entry controls in both themes; exercise offline unassigned/project/task saves, navigation, restart and resize without changing stored data contracts.
+
+### JWD-129 - Apply reference styles to issues and publication workflows
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-128
+- Requirements: NFR-021, NFR-006, NFR-014
+- Surface: Desktop: Issues, inspector, connections and Pending changes
+- Deliverable: Reference-derived Issues filters/list/inspector plus coherent multi-connection review, conflict and recovery surfaces.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Reuse assigned-list toolbar/filter/sort/density, aligned rows/status/urgency/progress and inspector/quick-entry wireframes. Preserve complete assigned-query membership and connection-scoped selection.
+- Compose connection chooser, Pending changes, conflicts, Needs checking, duplicate/delete/undo/bulk and split review from shared primitives; no single-account assumptions or task-ID product headings.
+- Keep each entry/retry confirmation bound to exact changes/revision/account/target; separately approve both split entries before either request. Never introduce blanket approval, write retries or implicit remote Save.
+- Use text plus semantic cues for incomplete/empty/error/unknown states; preserve local/base/latest distinctions, original split ID, verified-author scope and read-only recovery. Compact inspector/drawer/actions remain keyboard reachable.
+
+Verification:
+
+- Run relevant component/contract and existing behavior regressions, typecheck/production build and applicable repository/security checks. Require exact-candidate native CI and a real Windows artifact exercise; browser snapshots alone do not prove native acceptance.
+- Compare reference issue/inspector/review states, then exercise multi-account and synthetic conflict/unknown/split cases on Windows; assert zero sends on navigation, staging, cancel and theme change.
+
+### JWD-130 - Apply reference timer styles across native windows
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-129
+- Requirements: NFR-021, NFR-006, NFR-014
+- Surface: Desktop: timer chip, floating timer and lifecycle dialogs
+- Deliverable: Compact reference-derived timer chip, floating view and lifecycle review dialogs using shared themes/controls.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- Use reference elapsed typography, blue running emphasis, paused state and controls in main/floating views; update presentation without changing the single Rust-owned session.
+- Use shared dialogs for review/save/discard/switch, sleep decisions and Save locally and quit/Pause and quit/Cancel, retaining cancel/failure safety and local-save-only semantics.
+- Preserve close-to-tray, second-launch focus and lock-safe visibility. Native tray/menu chrome follows Windows conventions; webview components retain the shared design.
+- Record accessibility/OS adaptations against the source; differing native window decorations need no pixel clone.
+
+Verification:
+
+- Run relevant component/contract and existing behavior regressions, typecheck/production build and applicable repository/security checks. Require exact-candidate native CI and a real Windows artifact exercise; browser snapshots alone do not prove native acceptance.
+- Exercise one session through start/pause/resume/review/cancel/save, main/floating theme changes, resize/lock/tray and active Quit choices; compare Rust-provided elapsed values.
+
+### JWD-131 - Verify the implemented reference-style adoption before Summary
+
+- Release / kind: MVP / test
+- Dependencies: JWD-130
+- Requirements: NFR-021, NFR-006, NFR-014
+- Surface: Desktop: all currently implemented product screens and both timer windows
+- Deliverable: Reviewed synthetic visual/component comparisons and real Windows keyboard/window evidence for restyled implemented screens.
+- Gate: Owner reviews reference-style and native regression evidence before dependent Summary work; no unreviewed golden refresh or reopening DONE tasks.
+
+Acceptance:
+
+- Record exact reference/Studio commits, themes, viewport/DPI and intended adaptations in deterministic synthetic fixtures/captures; compare tokens/fonts/components and reusable structure, not identical whole-product pixels.
+- Cover both themes at 1440x900, 1120x760 and native minimum 720x540, plus Windows scaling, reduced motion, keyboard, overflow and main/floating theme propagation in STYLE_GUIDE.md.
+- Exercise all implemented local, issue/inspector, publish/conflict/unknown and timer surfaces/states. Re-run their synthetic behavior acceptance: unchanged provider calls, local-save boundaries, approvals, identity scope and timer state.
+- Establish maintained comparisons and focused regression checks; baseline changes need review, never automatic approval. Future UI tasks extend captures/states; absent Summary/tools/backups/mobile are not verified here.
+- Update DESIGN.md/style mappings/current-state evidence and preserve historical task records. Any unresolved material style or behavior regression fails this gate; other release/remote gates remain unchanged.
+
+Verification:
+
+- Run relevant component/contract and existing behavior regressions, typecheck/production build and applicable repository/security checks. Require exact-candidate native CI and a real Windows artifact exercise; browser snapshots alone do not prove native acceptance.
+- Perform the actual Windows walkthrough and document comparisons/mismatch dispositions, keyboard/high-DPI findings and exact native artifact identity.
+
 ### JWD-030 - Load complete requested history ranges on demand
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-007, JWD-008, JWD-028, JWD-066, JWD-107
+- Dependencies: JWD-007, JWD-008, JWD-028, JWD-066, JWD-107, JWD-131
 - Requirements: NFR-004, FR-013, FR-020, FR-027, NFR-013, FR-038, FR-039, NFR-015
 - Surface: internal
 - Deliverable: Rust range/month loading into bounded session memory with complete coverage, progress, last-refresh time and generation-safe invalidation.
@@ -1687,7 +1814,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-029, JWD-030, JWD-088
-- Requirements: FR-013, FR-014, NFR-004, NFR-006, FR-039, FR-038, FR-040, NFR-014, NFR-015
+- Requirements: FR-013, FR-014, NFR-004, NFR-006, FR-039, FR-038, FR-040, NFR-014, NFR-015, NFR-021
 - Surface: Desktop: Summary > List
 - Deliverable: React Summary combining durable unpublished work and on-demand in-memory Jira records, with explicit scope/completeness and last-refresh state.
 - Gate: Standard owner review and required checks.
@@ -1699,17 +1826,19 @@ Acceptance:
 - Show complete combined totals only for successfully fetched coverage. Jira failure/offline mode shows Local entries only; Jira history unavailable, with unpublished/local-only entries still usable.
 - Preserve focus while loading, filtering and retrying; refresh makes zero mutations. Existing Jira edits/deletions appear on the next successful on-demand read.
 - Record representative production UI/resource measurements; no full ledger is repeatedly copied through IPC for display ticks.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise period selection, query filtering and per-month retry in the real desktop app.
 - Verify displayed totals against synthetic fixtures.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-032 - Display the weekly grid with logging entry points
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-014, FR-004
+- Requirements: FR-014, FR-004, NFR-021
 - Surface: Desktop: Summary > Week
 - Deliverable: A keyboard-accessible seven-local-date worklog grid using Rust-provided dates and totals.
 - Gate: Standard owner review and required checks.
@@ -1720,17 +1849,19 @@ Acceptance:
 - A grid date opens the shared logging form and uses the selected local day.
 - Cell/issue details retain edit, duplicate, split and delete actions.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise week navigation and cell creation across a DST week.
 - Check keyboard selection and actions against the shared worklog flow.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-033 - Display project totals for the selected range
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-014
+- Requirements: FR-014, NFR-021
 - Surface: Desktop: Summary > Projects
 - Deliverable: A project grouping view driven by Rust aggregation and shared range selection.
 - Gate: Standard owner review and required checks.
@@ -1741,17 +1872,19 @@ Acceptance:
 - Missing project data is explicit and grouping is deterministic.
 - An empty range displays a real zero/empty state without fake data.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Use project view with mixed projects, missing metadata and empty fixtures.
 - Assert shown totals sum to the backend selected-period total.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-034 - Display the independent three-month heatmap
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-015
+- Requirements: FR-015, NFR-021
 - Surface: Desktop: Summary > Heatmap
 - Deliverable: A three-month heatmap using Rust day summaries, target thresholds and distinct-issue counts.
 - Gate: Standard owner review and required checks.
@@ -1763,17 +1896,19 @@ Acceptance:
 - Zero, missing and failed-load states remain distinguishable.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
 - Request the independent heatmap window on demand into bounded memory; do not turn navigation into persistent history import or background polling.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise month navigation, both modes, day details and failed-load retry.
 - Compare all threshold edges to fixtures.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-035 - Display report rows with Jira-wide estimate totals
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-015
+- Requirements: FR-015, NFR-021
 - Surface: Desktop: Summary > Report
 - Deliverable: Estimate report with explicit distinction between selected-period row membership and Jira-wide issue totals.
 - Gate: Standard owner review and required checks.
@@ -1785,17 +1920,19 @@ Acceptance:
 - No frontend calculation substitutes selected-period hours for Jira-wide totals.
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
 - Provider-wide totals require a successful on-demand read; unavailable totals are labelled unavailable rather than inferred from local drafts.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise report with issue totals larger than selected-period worklogs.
 - Verify labels and zero-estimate handling through the UI.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-036 - Export selected-period CSV through Rust and a native dialog
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-031
-- Requirements: FR-016, NFR-003, FR-039
+- Requirements: FR-016, NFR-003, FR-039, NFR-021
 - Surface: Desktop: Summary > Export CSV
 - Deliverable: Rust CSV serialization and a user-selected native save flow.
 - Gate: Standard owner review and required checks.
@@ -1808,17 +1945,19 @@ Acceptance:
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
 - Offer explicitly labelled local-only export when Jira coverage is unavailable. Scope/state/source fields and filename distinguish it from a complete combined export; exclude unresolved amounts from verified totals or label them explicitly.
 - CSV is an intentional user-directed persistent export and may include fetched history; this does not authorize SQL caching or automatic backup of that history.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Save CSV from Summary, inspect selected fixtures and cancellation behavior.
 - Test quotes/newlines/formula-leading values, denied path input and file errors.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-037 - Walk through Summary scopes and exports
 
 - Release / kind: MVP / test
 - Dependencies: JWD-032, JWD-033, JWD-034, JWD-035, JWD-036
-- Requirements: FR-013, FR-014, FR-015, FR-016, NFR-007, FR-038, FR-039, NFR-015
+- Requirements: FR-013, FR-014, FR-015, FR-016, NFR-007, FR-038, FR-039, NFR-015, NFR-021
 - Surface: Desktop: Summary and saved CSV
 - Deliverable: Phase 4 evidence for S6 using real date controls, view switching and exported files.
 - Gate: Owner accepts metrics/scoping and actual export behavior.
@@ -1831,11 +1970,13 @@ Acceptance:
 - Include local work and connection filters where applicable; preserve explicit provider-wide scope for external estimates and do not duplicate linked records.
 - Walk online combined reports, offline local-only reports/CSV, remote edits/deletions, partial coverage and unknown identities without permanent history rows.
 - Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Walk S6 on the native artifact, including partial-load recovery.
 - Run full quality gate and record the exported file checksum.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ## 6 - Personal tools, backups and data lifecycle
 
@@ -1843,7 +1984,7 @@ Verification:
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-037
-- Requirements: FR-017, NFR-008, FR-023, FR-027
+- Requirements: FR-017, NFR-008, FR-023, FR-027, NFR-021
 - Surface: Desktop: Issue inspector > Notes
 - Deliverable: Profile-owned local project/task notes and connection-scoped external-item notes, with durable save/error states.
 - Gate: Standard owner review and required checks.
@@ -1853,17 +1994,19 @@ Acceptance:
 - Notes survive restart and do not leak across accounts.
 - Input limits and transaction failures are enforced by Rust.
 - Dirty state and save failure are visible without losing typed text.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Edit/reopen notes through the desktop; restart and switch synthetic accounts.
 - Inject storage failures and inspect recovery.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-039 - Exchange notes through selected native files
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-038
-- Requirements: FR-017, NFR-003
+- Requirements: FR-017, NFR-003, NFR-021
 - Surface: Desktop: Notes > Import, Export and Link file
 - Deliverable: Native notes import/export and explicit linked-file update behavior matching the reference format.
 - Gate: Standard owner review and required checks.
@@ -1875,17 +2018,19 @@ Acceptance:
 - No arbitrary frontend path access or automatic browser profile reads are introduced.
 - Bind legacy issue-key notes files to an explicitly selected connection; never merge equal keys from different accounts. Version any local-ID-aware notes extension separately.
 - Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Import fixtures/reference-notes.txt, export and reimport through native dialogs.
 - Exercise malformed input, missing linked file, denied writes and cancellation.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-040 - Create and apply reusable worklog templates
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-037
-- Requirements: FR-018, FR-023, FR-024, FR-025
+- Requirements: FR-018, FR-023, FR-024, FR-025, NFR-021
 - Surface: Desktop: Templates
 - Deliverable: Rust template CRUD plus apply-to-reviewed-log workflow.
 - Gate: Standard owner review and required checks.
@@ -1895,17 +2040,19 @@ Acceptance:
 - Create/update templates for local/unassigned or externally linked work using the shared validator.
 - Applying a template opens review without saving or publishing; missing external items resolve only within their verified connection.
 - Deletion/cancellation preserves unrelated records and the active timer; templates survive restart.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Create/apply/edit/delete a synthetic template through the UI.
 - Verify stale/missing issue and lookup failure handling.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-041 - Reopen recent issues through the issue service
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-037
-- Requirements: FR-018, FR-023, FR-027
+- Requirements: FR-018, FR-023, FR-027, NFR-021
 - Surface: Desktop: Issues > Recent issues
 - Deliverable: Bounded, deduplicated recent issue history with Rust-owned persistence and lookup.
 - Gate: Standard owner review and required checks.
@@ -1915,17 +2062,19 @@ Acceptance:
 - Keep bounded, deduplicated recent local tasks and external items with explicit connection identity.
 - A successful local draft save updates recency; cancellation does not publish or change unrelated recents.
 - Resolve external cache misses within the correct connection; offline local shortcuts remain keyboard reachable.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Log/reopen/restart with fixtures and verify recency order.
 - Exercise missing issue and account switch.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-042 - Expose existing actions through a command palette
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-040, JWD-041
-- Requirements: FR-018, NFR-006
+- Requirements: FR-018, NFR-006, NFR-021
 - Surface: Desktop: command palette
 - Deliverable: A keyboard palette invoking existing Rust-backed lookup/log/template actions.
 - Gate: Standard owner review and required checks.
@@ -1936,17 +2085,19 @@ Acceptance:
 - Empty/error results are labelled and keyboard focus remains contained/restored.
 - Palette actions preserve the exact timer review/logging workflows.
 - Expose local quick-entry/project/task actions and connection-qualified external items; applying actions never bypasses local review or explicitly selected publication.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Use only the keyboard for lookup and logging via the palette.
 - Verify nested-overlay Escape ownership and cancellation.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-043 - Persist reporting and display preferences
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-037
-- Requirements: FR-019
+- Requirements: FR-019, NFR-021
 - Surface: Desktop: Settings > Preferences
 - Deliverable: Native settings commands for IANA timezone, daily target, weekend streak and display preferences.
 - Gate: Standard owner review and required checks.
@@ -1956,17 +2107,20 @@ Acceptance:
 - Invalid values are rejected in Rust and previous valid preferences remain intact.
 - Changes propagate to windows and recompute reports using one native rule set.
 - Preferences survive restart. Reporting timezone/daily target/weekend rule are profile-wide; connection-specific API metadata cannot redefine the combined personal calendar.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
+- Persist dark/light/system theme and density through native preferences, update main/floating windows and remove JWD-126 session-only stand-ins; restart uses the saved choice without webview storage.
 
 Verification:
 
 - Change each preference in Settings and inspect corresponding UI behavior after restart.
 - Test timezone boundary and target validation failures.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-070 - Create encrypted automatic local backups
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-069, JWD-108
-- Requirements: FR-031, NFR-008, NFR-012, FR-043, FR-037, FR-038
+- Requirements: FR-031, NFR-008, NFR-012, FR-043, FR-037, FR-038, NFR-021
 - Surface: Desktop: Settings -> Backups -> Automatic local backups
 - Deliverable: Encrypted automatic local recovery snapshots with daily default, configurable frequency including Never, and configurable retention defaulting to three successful backups.
 - Gate: Standard owner review and required checks.
@@ -1981,17 +2135,19 @@ Acceptance:
 - Disclose device-key recovery limits and that older encrypted snapshots can retain draft content until retention rotates them, even after active-database publication cleanup.
 - Serialize only allowed logical records from a consistent snapshot; raw free-page/WAL remnants of completed payloads cannot enter a new backup. Prove exclusion with synthetic marker data without leaving plaintext artifacts.
 - Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise backup status, disk-full, locked-key and interrupted-write scenarios.
 - Decrypt/inspect a synthetic snapshot through the established-library integration harness; verify durable local records and absence of transient history. Native restore UI is accepted in JWD-072.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-071 - Export password-protected portable backups
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-070
-- Requirements: FR-032, NFR-012
+- Requirements: FR-032, NFR-012, NFR-021
 - Surface: Desktop: Settings -> Backups -> Export encrypted backup
 - Deliverable: Native-dialog export of a versioned encrypted workspace archive using a separately entered backup password.
 - Gate: Standard owner review and required checks.
@@ -2003,17 +2159,19 @@ Acceptance:
 - Show success only after encryption finalization and durable file completion; cancelled/failed exports leave no successful-looking artifact.
 - Manual export remains available with automatic frequency Never and excludes memory-only Jira history. Older exported drafts are not evidence that their remote work was never published.
 - Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Export synthetic data, inspect that payload metadata/content are encrypted, and restore on a clean test profile.
 - Test cancellation, unwritable paths and interrupted output.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-072 - Validate and safely restore encrypted backups
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-071, JWD-108
-- Requirements: FR-033, NFR-008, NFR-012
+- Requirements: FR-033, NFR-008, NFR-012, NFR-021
 - Surface: Desktop: Settings -> Backups -> Restore and review
 - Deliverable: Password/decryption validation, import preview and recoverable workspace replacement without automatic remote writes.
 - Gate: Standard owner review and required checks.
@@ -2026,17 +2184,19 @@ Acceptance:
 - Never is not silently overridden: offer an explicitly approved one-off encrypted recovery copy before replacement, or cancel safely if no approved recovery point is available.
 - Restore provider-bound pending drafts into a held Needs checking state until remote reconciliation, including apparently unsent drafts from a snapshot predating later publication.
 - Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Walk same-device and clean-profile restores plus every rejection path.
 - Record zero outbound mutations during export/restore/reconnection.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-044 - Disconnect connections and erase local data without losing unrelated work
 
 - Release / kind: MVP / feature
 - Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-061, JWD-072, JWD-108
-- Requirements: FR-020, NFR-003, NFR-004, NFR-008, FR-021, FR-027, FR-031, FR-033, NFR-013
+- Requirements: FR-020, NFR-003, NFR-004, NFR-008, FR-021, FR-027, FR-031, FR-033, NFR-013, NFR-021
 - Surface: Desktop: Settings > Disconnect and Erase local data
 - Deliverable: Distinct disconnect/erase workflows, credential cleanup and generation-safe cross-window invalidation.
 - Gate: Standard owner review and required checks.
@@ -2047,17 +2207,19 @@ Acceptance:
 - Explain pending/Needs checking operations before removal; never retarget saved changes to another identity or delete remote records.
 - Explicit local erasure handles owned data/backups/keys according to BACKUP_RECOVERY, reports partial cleanup, and preserves manual backup/CSV/notes exports.
 - Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise S8 with pending network requests and a floating timer.
 - Restart and inspect only application-owned records; verify synthetic other-account isolation.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-045 - Verify keyboard focus, overlays and feedback across screens
 
 - Release / kind: MVP / test
 - Dependencies: JWD-039, JWD-042, JWD-044
-- Requirements: NFR-006
+- Requirements: NFR-006, NFR-021
 - Surface: Desktop: all MVP screens
 - Deliverable: Accessible navigation and consistent focus-managed confirmation/error feedback.
 - Gate: Standard owner review and required checks.
@@ -2067,17 +2229,20 @@ Acceptance:
 - Nested overlays route Escape to the topmost and restore the correct focus.
 - All controls have names, visible focus and keyboard activation at supported window sizes.
 - Destructive actions use app dialogs; transient failures remain visible without blocking browser dialogs.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
+- Reconcile all MVP shared component styles and reference-derived screens, including contrast, compact/roomier density, overflow and theme propagation; retain JWD-131 focus regressions.
 
 Verification:
 
 - Walk keyboard-only setup/issues/logging/timer/summary/settings with a screen reader spot check.
 - Capture focus, resize, high-DPI and reduced-motion findings.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-046 - Walk through personal tools and account lifecycle
 
 - Release / kind: MVP / test
 - Dependencies: JWD-045, JWD-070, JWD-071, JWD-072
-- Requirements: FR-017, FR-018, FR-019, FR-020, NFR-006, NFR-007, FR-031, FR-032, FR-033, NFR-012
+- Requirements: FR-017, FR-018, FR-019, FR-020, NFR-006, NFR-007, FR-031, FR-032, FR-033, NFR-012, NFR-021
 - Surface: Desktop: personal tools and account lifecycle
 - Deliverable: Phase 5 evidence for S7 and S8 with local files and restarted application state.
 - Gate: Owner accepts the complete reference workflow before release preparation.
@@ -2088,11 +2253,13 @@ Acceptance:
 - Verify disconnect versus erase and late-request boundaries.
 - Update product instructions and evidence from actual behavior.
 - Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Walk S7/S8 in the built Windows app.
 - Run full quality gate and sanitized file checks.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ## 7 - Public Windows release readiness
 
@@ -2206,7 +2373,7 @@ Verification:
 
 - Release / kind: MVP / release
 - Dependencies: JWD-047, JWD-048, JWD-073, JWD-112, JWD-123, JWD-124
-- Requirements: NFR-002, NFR-007, NFR-011
+- Requirements: NFR-002, NFR-007, NFR-011, NFR-021
 - Surface: Windows: NSIS installer and installed application
 - Deliverable: Product icon/identifier, NSIS configuration and clean-machine install/upgrade/uninstall evidence.
 - Gate: Owner accepts the API-token distribution evidence from JWD-073, product license, final identifiers and installer/signing plan before a public candidate. No hosted auth service or OAuth may be silently added.
@@ -2219,11 +2386,13 @@ Acceptance:
 - Update the packaging command/configuration deliberately to produce NSIS; the starter desktop:build --no-bundle command alone cannot produce installer evidence.
 - Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
 - Exercise actual artifact integrity/authenticity under the owner-selected signing/distribution policy and protect signing access; a colocated plain hash alone does not authenticate a download. JWD-122 binds final component/provenance evidence after the actual candidate exists.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - bun run desktop:build
 - Install/upgrade/uninstall the NSIS artifact on a clean Windows test system and inspect retained data.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-122 - Generate release component inventory and provenance
 
@@ -2273,7 +2442,7 @@ Verification:
 
 - Release / kind: MVP / test
 - Dependencies: JWD-049, JWD-122, JWD-125
-- Requirements: NFR-004, NFR-005, NFR-006, NFR-007, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, NFR-010, NFR-011, NFR-012, NFR-013, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-045, NFR-014, NFR-015
+- Requirements: NFR-004, NFR-005, NFR-006, NFR-007, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, NFR-010, NFR-011, NFR-012, NFR-013, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-045, NFR-014, NFR-015, NFR-021
 - Surface: Windows release candidate and authorized Jira sandbox
 - Deliverable: Scenario-complete native acceptance and separately authorized live Jira compatibility evidence.
 - Gate: Unverified live compatibility cannot be declared PASS or silently waived.
@@ -2285,17 +2454,19 @@ Acceptance:
 - No test-only webview automation backend ships in production; record actual resource measurements and disposition of unmet performance targets.
 - Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
 - Require exact final component/provenance/integrity evidence, security-test/finding disposition, no expired blocking exceptions and ready disclosure/support/incident procedures. Re-sign/rebuild changes require renewed artifact-bound verification.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Execute the native E2E suite and manual high-DPI/keyboard/sleep scenarios.
 - Run the owner-approved sandbox script and record redacted IDs/outcomes; otherwise mark live compatibility NOT RUN.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-051 - Walk through final release readiness and hand off
 
 - Release / kind: MVP / release
 - Dependencies: JWD-050, JWD-122, JWD-123, JWD-124, JWD-125
-- Requirements: NFR-007, NFR-008, NFR-011
+- Requirements: NFR-007, NFR-008, NFR-011, NFR-021
 - Surface: Windows: installed release candidate and release checklist
 - Deliverable: A release-readiness report, recovery instructions and owner-reviewed exact artifact hashes.
 - Gate: Owner controls release approval and distribution; this task alone does not authorize publishing.
@@ -2307,11 +2478,13 @@ Acceptance:
 - Remote publishing/updater/signing are performed only under separate explicit authorization.
 - Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
 - Require exact final component/provenance/integrity evidence, security-test/finding disposition, no expired blocking exceptions and ready disclosure/support/incident procedures. Re-sign/rebuild changes require renewed artifact-bound verification.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Walk the complete installed-app journey from an empty profile.
 - Run all configured quality checks, verify archive contents and record artifact checksums.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ## 8 - Optional desktop and authentication expansion
 
@@ -2339,7 +2512,7 @@ Verification:
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-051
-- Requirements: LFR-002
+- Requirements: LFR-002, NFR-021
 - Surface: Desktop: Setup > approved authentication mode
 - Deliverable: A separate authentication adapter with provider registration, host policy and expiry/reconnection UX.
 - Gate: Owner approves provider registration and any required hosted authentication boundary before implementation; local-only data remains the default.
@@ -2349,17 +2522,19 @@ Acceptance:
 - Provider requirements and credential lifecycle are verified with current official documentation.
 - Redirect/token/scoped gateway behavior does not broaden arbitrary destination access.
 - Existing supported token mode remains functional.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise the selected flow in an explicitly authorized provider sandbox.
 - Run auth expiry/cancellation/account isolation tests.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-054 - Import selected browser-data exports
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-051
-- Requirements: LFR-003
+- Requirements: LFR-003, NFR-021
 - Surface: Desktop: Settings > Import reference-app export
 - Deliverable: A bounded preview/import flow for documented user-selected local-tool exports.
 - Gate: Standard owner review and required checks.
@@ -2369,17 +2544,19 @@ Acceptance:
 - No browser profile, stored token or unrelated filesystem data is read.
 - Preview reports conflicts and imported account scope before confirmation.
 - Cancellation/import failure leaves the local database unchanged.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise synthetic export files through native import and preview.
 - Test malformed/oversized/cross-account inputs and rollback.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-055 - Verify macOS and Linux platform adapters and packages
 
 - Release / kind: LATER / release
 - Dependencies: JWD-051
-- Requirements: LFR-004, NFR-002
+- Requirements: LFR-004, NFR-002, NFR-021
 - Surface: macOS/Linux: installed application
 - Deliverable: Platform credential/file/window adapters and independently verified packages.
 - Gate: Owner selects actual supported platforms and authorizes signing/notarization/publication separately.
@@ -2389,17 +2566,19 @@ Acceptance:
 - The existing Rust core is reused and OS behavior is isolated to adapters.
 - Native timer, credential, export, accessibility and update/recovery behavior are verified per target OS.
 - Unsigned/unnotarized artifacts and unsupported environments are disclosed.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Run OS-specific builds and real installed-app acceptance scenarios.
 - Record each platform/architecture result independently.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-056 - Add optional global shortcuts and launch-at-login
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-051
-- Requirements: LFR-009
+- Requirements: LFR-009, NFR-021
 - Surface: Desktop: Settings > Desktop integration and tray
 - Deliverable: Explicit desktop convenience settings behind OS adapters.
 - Gate: Standard owner review and required checks.
@@ -2409,17 +2588,19 @@ Acceptance:
 - MVP tray close/quit behavior already exists through JWD-074 and is retained.
 - No startup registration or global shortcut is enabled without explicit user choice.
 - Disabling/uninstalling removes only owned registrations.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise opt-in/disable/conflict/uninstall paths on Windows.
 - Verify main/floating/tray timer state convergence.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-057 - Walk through the owner-selected expansion scope
 
 - Release / kind: LATER / test
 - Dependencies: JWD-052, JWD-053, JWD-054, JWD-055, JWD-056
-- Requirements: LFR-008, LFR-002, LFR-003, LFR-004, LFR-009
+- Requirements: LFR-008, LFR-002, LFR-003, LFR-004, LFR-009, NFR-021
 - Surface: Installed application: owner-selected expansion scenarios
 - Deliverable: Scenario evidence only for explicitly selected and accepted optional features.
 - Gate: Optional scope requires explicit owner selection/replanning; do not execute phase 7 by default.
@@ -2429,11 +2610,13 @@ Acceptance:
 - Owner replans dependencies before this task if only a subset of optional work is selected.
 - Each enabled feature is used through its actual entry point on its supported platform.
 - Deferred work remains honestly deferred and never acquires fabricated completion.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Run the agreed optional scenarios and platform gates.
 - Update requirements, compatibility matrix and release notes together.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ## 9 - Android application (later)
 
@@ -2482,7 +2665,7 @@ Verification:
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-075
-- Requirements: LFR-006, FR-021, FR-023, FR-024, NFR-009
+- Requirements: LFR-006, FR-021, FR-023, FR-024, NFR-009, NFR-021
 - Surface: Android: workspace -> Quick entry -> local save
 - Deliverable: Android profile/storage/credential adapters and a touch-first local-entry vertical slice.
 - Gate: Standard owner review and required checks.
@@ -2492,17 +2675,19 @@ Acceptance:
 - Create and reopen a device-local profile with zero providers.
 - Create local projects/tasks and unassigned drafts offline through the shared Rust use cases.
 - Verify OS storage, interruption recovery, touch navigation and screen-reader labels.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise first launch, local save and restart on Android.
 - Run shared domain tests and platform storage/lock checks.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-077 - Adapt timer lifecycle and controls for Android
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-076, JWD-019
-- Requirements: LFR-006, FR-011, FR-012, NFR-009
+- Requirements: LFR-006, FR-011, FR-012, NFR-009, NFR-021
 - Surface: Android: Timer and lifecycle recovery
 - Deliverable: Mobile timer controls and lifecycle recovery using the shared persistent session model.
 - Gate: Standard owner review and required checks.
@@ -2512,17 +2697,19 @@ Acceptance:
 - Start/pause/review/save local time without assuming continuous webview/background execution.
 - Handle OS suspension, process termination and clock discontinuities without duplicate sessions or lost pause state.
 - Use platform-appropriate notifications/controls and permissions; do not promise desktop floating-window/tray behavior.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise background/foreground, lock, OS termination and restart on Android.
 - Verify no publication occurs from timer recovery.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-078 - Connect providers and publish reviewed work on Android
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-077, JWD-065, JWD-068
-- Requirements: LFR-006, FR-025, FR-026, FR-027, FR-030, FR-037, FR-038, FR-039, FR-040, FR-041
+- Requirements: LFR-006, FR-025, FR-026, FR-027, FR-030, FR-037, FR-038, FR-039, FR-040, FR-041, NFR-021
 - Surface: Android: Connections -> Work -> Pending changes
 - Deliverable: Mobile connection, issue lookup and pending-change/conflict review through existing Rust provider contracts.
 - Gate: Standard owner review and required checks.
@@ -2533,17 +2720,19 @@ Acceptance:
 - Review and publish selected work; editing/importing never silently sends mutations.
 - Resolve conflicts and unknown outcomes with the same service semantics and separate per-device local state.
 - Preserve per-entry confirmations, confirmed-payload cleanup/minimal receipts, Needs checking recovery and on-demand memory-only history with labelled offline local-only reporting.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Walk connect/find/save/publish/conflict using a synthetic provider on Android.
 - Run provider/IPC isolation and revision tests.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-079 - Exchange encrypted backups and files on Android
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-078, JWD-072
-- Requirements: LFR-006, FR-031, FR-032, FR-033
+- Requirements: LFR-006, FR-031, FR-032, FR-033, NFR-021
 - Surface: Android: Settings -> Backups; Notes / CSV export
 - Deliverable: Mobile document-picker/secure-storage integration for established backup, restore, notes and CSV contracts.
 - Gate: Standard owner review and required checks.
@@ -2553,17 +2742,19 @@ Acceptance:
 - Export/restore portable encrypted data using the same supported schema and backup password.
 - Reconnect accounts after restore and retain zero automatic mutation behavior.
 - Handle platform file permissions, cancellation and interrupted output without data loss.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exchange a synthetic password-protected backup between Windows and Android.
 - Test wrong passwords, permissions and cancellation through native file selection.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-080 - Walk through Android feature parity and release readiness
 
 - Release / kind: LATER / release
 - Dependencies: JWD-079, JWD-046, JWD-050
-- Requirements: LFR-006, NFR-007, NFR-009, NFR-011
+- Requirements: LFR-006, NFR-007, NFR-009, NFR-011, NFR-021
 - Surface: Android: installed candidate scenario walkthrough
 - Deliverable: Observed mobile parity matrix and a reviewed Android release candidate with remaining platform differences disclosed.
 - Gate: Owner reviews target-specific parity, distribution and recovery evidence before publication.
@@ -2573,11 +2764,13 @@ Acceptance:
 - Exercise every applicable reference and local-first scenario, including Summary, templates, notes, shortcuts equivalents and accessibility.
 - Resolve missing mobile surfaces before acceptance; shared unit tests alone are insufficient.
 - Review platform distribution/signing/provider requirements and local-data behavior; publishing needs separate owner authorization.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Use a clean Android install for the full scenario walkthrough and upgrade/restore rehearsal.
 - Record artifact hashes, target versions and actual PASS/FAIL/NOT RUN.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ## 10 - iOS application (later)
 
@@ -2626,7 +2819,7 @@ Verification:
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-081
-- Requirements: LFR-007, FR-021, FR-023, FR-024, NFR-009
+- Requirements: LFR-007, FR-021, FR-023, FR-024, NFR-009, NFR-021
 - Surface: iOS: workspace -> Quick entry -> local save
 - Deliverable: iOS profile/storage/credential adapters and a touch-first local-entry vertical slice.
 - Gate: Standard owner review and required checks.
@@ -2636,17 +2829,19 @@ Acceptance:
 - Create and reopen a device-local profile with zero providers.
 - Create local projects/tasks and unassigned drafts offline through the shared Rust use cases.
 - Verify OS storage, interruption recovery, touch navigation and screen-reader labels.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise first launch, local save and restart on iOS.
 - Run shared domain tests and platform storage/lock checks.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-083 - Adapt timer lifecycle and controls for iOS
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-082, JWD-019
-- Requirements: LFR-007, FR-011, FR-012, NFR-009
+- Requirements: LFR-007, FR-011, FR-012, NFR-009, NFR-021
 - Surface: iOS: Timer and lifecycle recovery
 - Deliverable: Mobile timer controls and lifecycle recovery using the shared persistent session model.
 - Gate: Standard owner review and required checks.
@@ -2656,17 +2851,19 @@ Acceptance:
 - Start/pause/review/save local time without assuming continuous webview/background execution.
 - Handle OS suspension, process termination and clock discontinuities without duplicate sessions or lost pause state.
 - Use platform-appropriate notifications/controls and permissions; do not promise desktop floating-window/tray behavior.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exercise background/foreground, lock, OS termination and restart on iOS.
 - Verify no publication occurs from timer recovery.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-084 - Connect providers and publish reviewed work on iOS
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-083, JWD-065, JWD-068
-- Requirements: LFR-007, FR-025, FR-026, FR-027, FR-030, FR-037, FR-038, FR-039, FR-040, FR-041
+- Requirements: LFR-007, FR-025, FR-026, FR-027, FR-030, FR-037, FR-038, FR-039, FR-040, FR-041, NFR-021
 - Surface: iOS: Connections -> Work -> Pending changes
 - Deliverable: Mobile connection, issue lookup and pending-change/conflict review through existing Rust provider contracts.
 - Gate: Standard owner review and required checks.
@@ -2677,17 +2874,19 @@ Acceptance:
 - Review and publish selected work; editing/importing never silently sends mutations.
 - Resolve conflicts and unknown outcomes with the same service semantics and separate per-device local state.
 - Preserve per-entry confirmations, confirmed-payload cleanup/minimal receipts, Needs checking recovery and on-demand memory-only history with labelled offline local-only reporting.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Walk connect/find/save/publish/conflict using a synthetic provider on iOS.
 - Run provider/IPC isolation and revision tests.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-085 - Exchange encrypted backups and files on iOS
 
 - Release / kind: LATER / feature
 - Dependencies: JWD-084, JWD-072
-- Requirements: LFR-007, FR-031, FR-032, FR-033
+- Requirements: LFR-007, FR-031, FR-032, FR-033, NFR-021
 - Surface: iOS: Settings -> Backups; Notes / CSV export
 - Deliverable: Mobile document-picker/secure-storage integration for established backup, restore, notes and CSV contracts.
 - Gate: Standard owner review and required checks.
@@ -2697,17 +2896,19 @@ Acceptance:
 - Export/restore portable encrypted data using the same supported schema and backup password.
 - Reconnect accounts after restore and retain zero automatic mutation behavior.
 - Handle platform file permissions, cancellation and interrupted output without data loss.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Exchange a synthetic password-protected backup between Windows and iOS.
 - Test wrong passwords, permissions and cancellation through native file selection.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
 ### JWD-086 - Walk through iOS feature parity and release readiness
 
 - Release / kind: LATER / release
 - Dependencies: JWD-085, JWD-046, JWD-050
-- Requirements: LFR-007, NFR-007, NFR-009, NFR-011
+- Requirements: LFR-007, NFR-007, NFR-009, NFR-011, NFR-021
 - Surface: iOS: installed candidate scenario walkthrough
 - Deliverable: Observed mobile parity matrix and a reviewed iOS release candidate with remaining platform differences disclosed.
 - Gate: Owner reviews target-specific parity, distribution and recovery evidence before publication.
@@ -2717,8 +2918,10 @@ Acceptance:
 - Exercise every applicable reference and local-first scenario, including Summary, templates, notes, shortcuts equivalents and accessibility.
 - Resolve missing mobile surfaces before acceptance; shared unit tests alone are insufficient.
 - Review platform distribution/signing/provider requirements and local-data behavior; publishing needs separate owner authorization.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 
 Verification:
 
 - Use a clean iOS install for the full scenario walkthrough and upgrade/restore rehearsal.
 - Record artifact hashes, target versions and actual PASS/FAIL/NOT RUN.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.

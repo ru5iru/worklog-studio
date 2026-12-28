@@ -1,18 +1,18 @@
 # Diagram design and maintenance plan
 
-Date: 2026-12-24. Owner request: identify the diagrams Worklog Studio needs and add their creation to the roadmap. This is a design backlog, not a completed diagram pack or product implementation. Input: accepted commit 87cf482. All new tasks are TODO.
+Date: 2026-12-24. Owner request: identify the diagrams Worklog Studio needs and add their creation to the roadmap. This records the original design-backlog scope at accepted commit 87cf482, when new tasks began TODO. Current authored/reviewed/implemented scope is in diagrams/README.md, its catalog and TASKS.json; CURRENT_STATE.md records application progress.
 
 ## Scope and sequence
 
 Use the approved requirements, architecture, data lifecycle, IPC/provider contracts, reference parity and ADRs as the design inputs. Preserve the offline-first milestone, temporary Jira history, minimal receipts, individual publication confirmations and Needs checking behavior. A diagram that exposes a contradiction must record and resolve it against those contracts; it cannot silently change scope.
 
-JWD-093 establishes the authoring workflow. JWD-094 through JWD-110 create the target design views below. JWD-111 reviews the complete Windows design baseline before JWD-058 starts product modeling. These documentation tasks need neither Rust nor a live Jira account. Native readiness JWD-001 retains no diagram prerequisite, so feasibility is independent rather than evidence supposedly supplied by a drawing. The later approved SSDLC revision places JWD-115 first to define [security criteria](SECURITY_REQUIREMENTS.md); that candidate needs owner acceptance before dependent work. JWD-093 still owns the diagram workflow.
+JWD-093 establishes the authoring workflow. JWD-094 through JWD-110 create the target design views below. JWD-111 reviews the complete Windows design baseline before JWD-058 starts product modeling. These documentation tasks need neither Rust nor a live Jira account. Native readiness JWD-001 retains no diagram prerequisite, so feasibility is independent rather than evidence supposedly supplied by a drawing. The later approved SSDLC revision places JWD-115 first to define [security criteria](SECURITY_REQUIREMENTS.md); that original planning candidate required owner acceptance before dependent work, subsequently recorded in accepted history. This is sequencing history, not a claim that completed JWD-115 or later tasks are still pending. JWD-093 still owns the diagram workflow.
 
 Design precedes implementation; observed behavior is reconciled during each implementation task and phase walkthrough. JWD-112 checks the implemented Windows views before the installer candidate JWD-049. Android/iOS have separate later design tasks JWD-113/JWD-114 before their platform spikes. Windows release does not depend on later platform diagrams.
 
 ## Required view inventory
 
-Each row is a maintained diagram group, potentially several focused diagrams. These are planned output names under docs/diagrams/, not links to artifacts that already exist. JWD-093 creates the actual index/catalog and assigns stable diagram IDs. The numbered groups make the intended coverage explicit without treating every diagram as a separate administrative task.
+Each row is a maintained diagram group, potentially several focused diagrams. These were planned output names at authoring time; the actual current index/catalog is under docs/diagrams/. JWD-093 established its authoring conventions and stable IDs. The numbered groups make the intended coverage explicit without treating every diagram as a separate administrative task.
 
 | Group / task | Diagram views and planned output | Questions and required coverage | First consumers |
 | --- | --- | --- | --- |

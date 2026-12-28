@@ -1,6 +1,6 @@
 # Worklog Studio specification
 
-Status: agreed product requirements amended by the 2026-12-23 critique decisions and the authorized 2026-12-24 diagram/SSDLC planning updates. This is a plan, not implemented product behavior. Begin with the [concise brief](REQUIREMENTS_BRIEF.md).
+Purpose: define approved product behavior and acceptance. Update when: the owner changes scope or acceptance. Includes the 2026-12-28 reference-style direction; [CURRENT_STATE.md](CURRENT_STATE.md) distinguishes implemented features from planned work. Begin with the [concise brief](REQUIREMENTS_BRIEF.md).
 
 ## Outcome and users
 
@@ -8,7 +8,7 @@ An independently distributed Windows 11 x64 personal worklog tool with a useful 
 
 ## Current behavior contract
 
-- React + TypeScript is selected for product UI, implemented later by JWD-087. The actual starter remains vanilla diagnostics; no React packages were added by planning.
+- React + TypeScript product presentation is implemented (JWD-087); Rust remains authoritative. NFR-021 requires reference screen/wireframe and visual adoption under [STYLE_GUIDE.md](STYLE_GUIDE.md); JWD-126 through JWD-131 apply this without reopening accepted features.
 - First usable internal milestone: offline entry -> saved list/daily total -> restart. JWD-090 is accepted before Jira integration work. This changes delivery order, not the full public release scope.
 - Local-only/unpublished work and active unresolved changes stay in SQLite. After confirmed publication, an atomic local transaction saves a minimal receipt/associations and removes completed worklog, pending and operation payloads.
 - Read existing Jira history on demand into bounded session memory. Trigger on report opening, explicit refresh and affected confirmed publication; show last refresh time. No permanent history import or periodic/tray history polling.
@@ -38,7 +38,7 @@ An independently distributed Windows 11 x64 personal worklog tool with a useful 
 | S10 | First launch offline -> local projects/unassigned entry -> list/daily total -> restart/lock | Useful local milestone before Jira; accurate persisted values and measured native baseline |
 | S11 | Daily/Never/configurable three-copy backup -> export/restore | Correct settings, last-good retention, no secrets/transient history, old-draft hold and zero automatic sends |
 
-Every phase ends with a real native walkthrough, not merely module tests or renderer mocks. Full [reference parity](REFERENCE_PARITY.md) is required before public Windows release.
+Every phase ends with a real native walkthrough, not merely module tests or renderer mocks. Full [reference parity](REFERENCE_PARITY.md) is required before public Windows release. Visual scenario S12 compares reference-derived components/layouts in both themes and confirms new local/provider/recovery views use the same system, including native resize/DPI/keyboard and main/floating behavior under [STYLE_GUIDE.md](STYLE_GUIDE.md). JWD-131 covers implemented surfaces; later UI tasks extend it.
 
 ## Stable requirement history
 
@@ -112,6 +112,7 @@ Original descriptions/releases remain byte-for-byte in the tracker. FR-036 is re
 | NFR-018 | Protect the engineering pipeline and continuously check source, secrets and direct/transitive dependencies using compatible versioned tools, reviewed findings and time-bound exceptions. |
 | NFR-019 | Provide release-specific component inventory, source/build provenance, retained integrity evidence and owner-reviewed authenticity verification for distributed Windows artifacts. |
 | NFR-020 | Maintain vulnerability reporting and supported-version policy, severity-based triage/remediation and rehearsed incident/manual-security-update procedures without adding application telemetry or an automatic update service. |
+| NFR-021 | Adopt the canonical Jira Time Tracker React UI as the reusable-screen wireframe and visual baseline, preserving its coordinated dark/light colors, typography, component styles and interaction states while adapting layouts for Worklog Studio features and retaining Rust business authority. |
 
 ## Active later requirements
 

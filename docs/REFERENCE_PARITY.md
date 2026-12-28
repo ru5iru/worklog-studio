@@ -1,6 +1,6 @@
 # First-release reference parity checklist
 
-Canonical reference: React src/ in jira-time-tracker at bc99b2b13779082dd39c276c3737d266677c5f9d. This is source-level inventory, not new live verification. All rows remain planned and required for the full public Windows release. Storage/publication adaptations below are owner-approved.
+Canonical reference: React src/ in jira-time-tracker at bc99b2b13779082dd39c276c3737d266677c5f9d. This is source-level inventory, not new live verification. All rows remain required for the full public Windows release; TASKS.json/CURRENT_STATE.md distinguish completed and pending functional work. The 2026-12-28 visual requirement is additive and does not reopen DONE tasks. Storage/publication adaptations below are owner-approved.
 
 | Workflow | Worklog Studio adaptation | Task owners |
 | --- | --- | --- |
@@ -25,3 +25,8 @@ Canonical reference: React src/ in jira-time-tracker at bc99b2b13779082dd39c276c
 Additional first-release behavior remains local projects/tasks/unassigned work, multiple connections, explicit conflict review, encrypted portable recovery and measured native milestones. Functional parity does not require a permanently imported/published local ledger: FR-036 is retired in favor of FR-037 through FR-039.
 
 Frozen standalone-only drag rescheduling and inline grid duration editing are not part of this baseline. Preserve intentional behaviors, not parser/cache bugs. Existing fixtures/browser tests are references; native implementations need their own evidence.
+
+
+## Visual and wireframe parity
+
+NFR-021 adds source colors/themes, typography, components and reusable screen structures. [STYLE_GUIDE.md](STYLE_GUIDE.md) owns the visual contract; [DESIGN.md](DESIGN.md) maps source screens to tasks. JWD-126 through JWD-131 restyle implemented features; remaining Summary/tools/settings/backups use that system and extend comparisons. New local/multiple-account/pending/conflict/recovery views need no identical source screen. Retain Rust authority and approved workflow differences. Source inspection is not a new screenshot/native PASS.

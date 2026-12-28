@@ -40,3 +40,10 @@
 - Add NFR-017 through NFR-020 and extend existing design/security/installer/acceptance consumers while preserving earlier task IDs/statuses, requirements and dependency edges.
 - Start real native abuse/input testing in the offline milestone and extend coverage alongside later provider/file/backup features; bind release evidence after actual installer creation.
 - Total 125 TODO tasks (105 MVP, 20 later), with continuing maintenance responsibilities and unchanged product/manual-download scope. No application, workflow, dependency, security tool or remote setting is changed by this revision.
+
+
+## 2026-12-28 - Reference-style adoption plan
+
+- Document canonical React-derived dark/light palettes, type, geometry, components, screen wireframes and visual/native comparison acceptance.
+- Add NFR-021 and six TODO migration/verification tasks before Summary; extend future UI acceptance while preserving all prior statuses and completed task objects.
+- Reconcile active current-state/design/developer docs with implemented phase-4 source/evidence and retain exact pre-style snapshots. No product styling, feature or dependency is implemented by this revision.

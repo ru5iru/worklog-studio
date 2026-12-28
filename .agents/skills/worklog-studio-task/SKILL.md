@@ -41,7 +41,7 @@ Read docs/REQUIREMENTS_BRIEF.md, DATA_MODEL.md, PROVIDER_API.md, BACKUP_RECOVERY
 - Default encrypted backups Daily and three successful automatic copies; expose frequency/retention including Never. Manual export stays available. Restore holds provider-bound drafts for reconciliation.
 - Keep token mode initially; JWD-073 independently assesses standalone desktop applicability before public release without invented approval/prohibition or silent OAuth/helper substitution.
 - Android/iOS remain later. Use portable core/OS adapters and real native evidence.
-- Historical IDs/text/evidence stay intact. FR-036 is retired. New task IDs exceed JWD-125; file/dependency order is authoritative.
+- Historical IDs/text/evidence stay intact. FR-036 is retired. New task IDs exceed JWD-131; file/dependency order is authoritative.
 
 Validate with python tools/check_repository.py . --brownfield. For a planning-only revision, compare against its actual pre-change tracker with --previous-plan; the original-name snapshot also requires --allow-project-rename. Do not use planning-only history comparison during task execution, where status advancement is legitimate. No roadmap task was completed by the historical planning revisions.
 
@@ -54,3 +54,8 @@ Read docs/DIAGRAM_PLAN.md and relevant diagram groups before dependent work. Kee
 Follow docs/SSDLC_PLAN.md and the applicable JWD-115 through JWD-125 controls. Maintain security requirement/threat/mitigation/test traceability in affected changes. Extend the real JWD-121 corpus as native/provider/file/restore features appear; no test claims absent behavior. Dependency/source/secret checks and release evidence use exact compatible tools/artifacts, reviewed findings and valid expiring exceptions. JWD-047/049/050/051 retain their real review/install/acceptance surfaces. Initial setup does not finish ongoing disclosure, advisory, triage or incident work; no live external security action is implied.
 
 Read docs/DEPENDENCY_SECURITY.md for the live Cargo/Bun gate in bun run check, metadata disclosure limits, freshness and exact exception rules. Native CI also runs bun run check:dependency-probes against isolated metadata-only locks. Unknown scopes/sources, stale data, tool failures and due exceptions remain failures. Repeat actual checks on dependency changes and releases; the owner's seven-day maintenance responsibility creates no implicit scheduler.
+
+
+## Reference visual contract
+
+Before UI tasks, read docs/STYLE_GUIDE.md and DESIGN.md: canonical Jira Time Tracker React is the visual and reusable-screen wireframe baseline, extended for local work and multiple connections. Preserve native/business behavior and accepted DONE history. Execute JWD-126 through JWD-131 in dependency order before Summary; later screens extend shared components and visual/native acceptance. Bundle assets, review dependencies, keep diagnostics out of product copy and never auto-bless mismatches. Durable theme/density preferences remain JWD-043.

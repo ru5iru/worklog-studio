@@ -5,12 +5,12 @@
 - **Native diagnostic commands (`JWD-002`–`JWD-004`):** `bootstrap_info`, `diagnostic_ipc_probe`, `dev_credential_roundtrip_probe` (main only; remove before `JWD-049`), and `diagnostic_sequence_*` / `open_diagnostic_child_window` / `close_diagnostic_child_window` (main vs restricted `diagnostic-child` capability).
 - **Portable Rust core contracts & ports (`JWD-006`):** Defined in [crates/worklog-core/src/contracts.rs](../crates/worklog-core/src/contracts.rs) and [crates/worklog-core/src/ports.rs](../crates/worklog-core/src/ports.rs) with zero Tauri, DOM, SQLite, or provider JSON dependencies.
   - **Validation limits:** `MAX_NAME_LEN = 120`, `MAX_DESCRIPTION_LEN = 4_000`, `MAX_PAGE_LIMIT = 200`, `MAX_ERROR_MESSAGE_LEN = 256`, `MAX_ID_LEN = 96`, `MAX_WORKLOG_DURATION_SECS = 2_678_400` (31 days).
-  - **Concrete callers:** Future React UI (`JWD-087`) calls Tauri command handlers in `src-tauri`; Tauri handlers invoke `worklog-core` use cases; core use cases call `ClockPort`, `IdGeneratorPort`, `ProfileRepository`, `WorklogRepository`, `ConnectionRepository`, `CredentialStore`, and `BackupPort` implemented by native adapters (`JWD-007`+).
-  - **Error sanitization:** `AppError` pairs every canonical `AppErrorCode` with actionable `ErrorGuidance`, optional `OperationId`, bounded single-line text, and automatic redaction of `Bearer`/`Basic`/`Authorization:` secret headers. No product commands below are implemented yet.
+  - **Concrete callers:** React UI (implemented in `JWD-087`) calls Tauri command handlers in `src-tauri`; Tauri handlers invoke `worklog-core` use cases; core use cases call `ClockPort`, `IdGeneratorPort`, `ProfileRepository`, `WorklogRepository`, `ConnectionRepository`, `CredentialStore`, and `BackupPort` implemented by native adapters (`JWD-007`+).
+  - **Error sanitization:** `AppError` pairs every canonical `AppErrorCode` with actionable `ErrorGuidance`, optional `OperationId`, bounded single-line text, and automatic redaction of `Bearer`/`Basic`/`Authorization:` secret headers. Implementation now covers the local/Jira/timer/maintenance subset; see [CURRENT_STATE.md](CURRENT_STATE.md), [bridge.ts](../frontend/src/bridge.ts), [contracts.ts](../frontend/src/contracts.ts) and native handlers. Later Summary/tools/backup commands remain task-owned; this summary does not change any DTO or command behavior.
 
-## Planned commands
+## Product command contracts and implementation coverage
 
-Finalize bounded DTOs in JWD-006/JWD-059; these are use cases, never generic HTTP/SQL/path/shell authority.
+JWD-006/JWD-059 established the core/provider boundaries; implementing tasks own concrete bounded DTOs. The table includes implemented and future use cases; TASKS.json and source define coverage. These contracts never grant generic HTTP/SQL/path/shell authority. Visual adoption uses the existing bridge, adding a narrow reviewed preference interface only if its implementing task actually needs one.
 
 | Group | Native behavior |
 | --- | --- |

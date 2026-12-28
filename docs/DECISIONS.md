@@ -123,3 +123,14 @@ At SSDLC planning time the tracker had 125 TODO tasks (105 MVP, 20 later), 74 re
 | D-074 | Use GitHub Windows CI for actual MSVC build/tests, then verify and run its exact private starter artifact on the standard-user client; require both exact-candidate workflows | Explicitly approved by owner; [ADR-0011](adr/0011-ci-build-and-local-runtime.md). No administrator access; no compiler PASS claimed locally. One-day bounded artifact exception, no release/signing/settings change; existing integration approval dates unchanged. |
 | D-075 | Parallelize `native-readiness.yml` into three read-only jobs (`windows-native-test`, `windows-native-clippy`, `windows-native-build`) with zero shared caches, and add ordered `--tasks ID1,ID2,...` batch mode to `tools/check_integration.py` | Explicitly approved by owner on 2026-12-26; preserves per-task Conventional Commits, per-task `docs/evidence/<ID>.md` records, exact-tip hosted CI, and `contents:read` least privilege while reducing multi-task CI wall-clock time. |
 | D-076 | Review history/logs/artifacts and prepare a public integration policy; keep private approval active while disclosure, public-artifact and hosted-protection decisions are pending | Preparation requested by owner on 2026-12-27; [ADR-0013](adr/0013-public-repository-transition.md) and [review](evidence/PUBLIC_VISIBILITY_REVIEW.md). Visibility/settings changes, public binary transfer and history cleanup are not authorized by preparation. |
+
+
+## 2026-12-28 - Reference visual and wireframe adoption
+
+| ID | Decision | Status / source |
+| --- | --- | --- |
+| D-077 | Treat canonical Jira Time Tracker React at bc99b2b as functional reference and reusable-screen wireframe/visual baseline; preserve colors/themes, typography and components while adapting local/multiple-connection flows | Confirmed owner request to assess both apps, document the guide and revise the plan; NFR-021, [STYLE_GUIDE.md](STYLE_GUIDE.md). Extends D-001 and supersedes D-012's framed-sheet direction for future product UI. |
+| D-078 | Preserve every existing status and non-TODO object; add JWD-126 through JWD-131 before JWD-030 and require future UI style acceptance | Confirmed owner constraint; [change inventory](REPLANNING_CHANGES.md). No task is reopened, superseded or completed by planning. |
+| D-079 | Bundle type/icons and migrate presentation incrementally on existing Rust services; verify with deterministic comparisons and actual native theme/keyboard/DPI evidence | Engineering plan under owner visual direction; versions/compatibility reviewed in JWD-126/127, not installed/invented now. Accessibility/native OS affordances may adapt geometry. |
+
+STYLE_GUIDE is the single home for visual tokens/components; DESIGN owns screen adaptations. No new ADR is needed because runtime/data/provider architecture is unchanged. Preserve snapshots and acceptance records; see CURRENT_STATE and REPOSITORY_ANALYSIS for present findings.

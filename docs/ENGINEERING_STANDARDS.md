@@ -8,7 +8,7 @@ Keep `worklog-core` free of Tauri/OS dependencies. Use checked integer seconds, 
 
 ## Webview
 
-Use React + TypeScript strict mode for product UI, semantic labelled controls and context-safe rendering for untrusted data, predictable keyboard/focus behavior and explicit loading/empty/error states. UI may own focus, field text and overlay state. Authoritative validation, filters/aggregates/date selection, timer accounting, credential access, HTTP/SQL/filesystem and export content belong in Rust. No CDN scripts/fonts; bundle local assets. No arbitrary URL/SQL/path/command IPC bridges.
+Use [STYLE_GUIDE.md](STYLE_GUIDE.md) and [DESIGN.md](DESIGN.md) as the visual/wireframe contract. New UI shares tokens/components and extends synthetic comparisons plus native interaction evidence; document accessibility adaptations and retain Rust business authority. Use React + TypeScript strict mode for product UI, semantic labelled controls and context-safe rendering for untrusted data, predictable keyboard/focus behavior and explicit loading/empty/error states. UI may own focus, field text and overlay state. Authoritative validation, filters/aggregates/date selection, timer accounting, credential access, HTTP/SQL/filesystem and export content belong in Rust. No CDN scripts/fonts; bundle local assets. No arbitrary URL/SQL/path/command IPC bridges.
 
 ## Dependencies and reproducibility
 

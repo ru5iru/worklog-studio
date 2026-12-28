@@ -2,7 +2,7 @@
 
 Date: 2026-12-25. Established by JWD-093 under [DIAGRAM_PLAN.md](../DIAGRAM_PLAN.md); baseline-reviewed by `JWD-111` ([DESIGN_BASELINE_REVIEW.md](DESIGN_BASELINE_REVIEW.md)).
 
-**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). All seventeen Windows MVP design groups (`DIAG-G01` through `DIAG-G17`) are now **`reviewed`** under `JWD-111` ([DESIGN_BASELINE_REVIEW.md](DESIGN_BASELINE_REVIEW.md)); all product tasks remain unimplemented. Later mobile groups (`DIAG-L01`, `DIAG-L02`) remain **`later`**. No fake completed application views exist.
+**Current state:** Conventions, machine-readable [catalog](catalog.json), [requirement coverage matrix](COVERAGE_MATRIX.md), local rendering toolchain, and synthetic [tooling examples](examples/README.md) are established (JWD-093). All seventeen Windows MVP design groups (`DIAG-G01` through `DIAG-G17`) are now **`reviewed`** under `JWD-111` ([DESIGN_BASELINE_REVIEW.md](DESIGN_BASELINE_REVIEW.md)); the diagram review is not product acceptance. Several product phases are now implemented: see [CURRENT_STATE.md](../CURRENT_STATE.md) and actual task records; unexercised release/backup/mobile scope remains pending. Later mobile groups (`DIAG-L01`, `DIAG-L02`) remain **`later`**. No fake completed application views exist.
 
 ## Stable IDs and status lifecycle
 

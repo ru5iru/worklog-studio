@@ -1,5 +1,7 @@
 # Security and privacy
 
+Purpose: retain security/privacy invariants while distinguishing implemented controls from remaining release scope. Update when: boundaries or actual task evidence change. Reference-style migration must preserve these controls; visual state is never an authorization decision.
+
 ## Assets and trust boundaries
 
 Protect local unpublished work/projects/tasks, active pending/conflict/Needs checking payloads, minimal receipts/associations, user tools, timer state, provider credentials and backup keys/passwords. Fetched Jira history is sensitive transient data. Boundaries are React -> typed native IPC -> trusted use cases -> OS/SQLite/provider/file adapters, plus main/floating/tray and installed packages.
@@ -29,7 +31,7 @@ Backups default Daily with latest three successful automatic copies, configurabl
 
 ## Verification and release applicability
 
-JWD-002/003/061 cover native IPC, secrets and lock; JWD-087 React; JWD-089 process ownership; JWD-013 per-entry claim/cleanup; JWD-091/092 unknown identity recovery; JWD-030 transient ranges; JWD-069 through JWD-072 backup correctness; JWD-044 invalidation; JWD-047 production capability/dependency review. All remain TODO.
+JWD-002/003/061 cover native IPC, secrets and lock; JWD-087 React; JWD-089 process ownership; JWD-013 per-entry claim/cleanup; JWD-091/092 unknown identity recovery; JWD-030 transient ranges; JWD-069 through JWD-072 backup correctness; JWD-044 invalidation; JWD-047 production capability/dependency review. These tasks now have mixed completed/pending states: consult TASKS.json and CURRENT_STATE.md. This scope overview does not override their actual records or establish new security acceptance.
 
 The standalone tool has no planned Marketplace listing. Broader REST token-guidance applicability is assessed in [AUTH_APPLICABILITY.md](AUTH_APPLICABILITY.md) (`JWD-073`) as a public-release check, not a native/offline development prerequisite or established vendor approval/prohibition. No silent OAuth/hosted-helper addition. Live runtime tests need an owner-authorized disposable sandbox; no credentials, vendor contact, signing or publication are performed by this planning revision.
 
@@ -39,9 +41,9 @@ The standalone tool has no planned Marketplace listing. Broader REST token-guida
 
 ## Secure development lifecycle
 
-[SECURITY_REQUIREMENTS.md](SECURITY_REQUIREMENTS.md) provides the JWD-115 control/evidence matrix and proposed acceptance rules, with [local candidate evidence](evidence/JWD-115.md). [SSDLC_PLAN.md](SSDLC_PLAN.md) defines JWD-116 threat assessment and JWD-117 through JWD-121 early engineering/check/test gates. JWD-124 tracks contextual severity, root cause, verification and expiring risk decisions. JWD-123 defines owner-approved disclosure/support policy, JWD-122 artifact-specific SBOM/provenance, and JWD-125 a synthetic incident/manual-patch rehearsal. The operational/runtime tasks remain unaccepted; the requirements document does not establish an active security tool, product control or reporting channel. Consult TASKS.json for actual task state. Existing JWD-047/049/050/051 remain real security/installer/release evidence gates. Full policy, tool compatibility and owner decisions are task outputs; no cryptographic primitive design/analysis, paid service, app telemetry, live incident action or auto-updater is implied.
+[SECURITY_REQUIREMENTS.md](SECURITY_REQUIREMENTS.md) provides the JWD-115 control/evidence matrix and proposed acceptance rules, with [local candidate evidence](evidence/JWD-115.md). [SSDLC_PLAN.md](SSDLC_PLAN.md) defines JWD-116 threat assessment and JWD-117 through JWD-121 early engineering/check/test gates. JWD-124 tracks contextual severity, root cause, verification and expiring risk decisions. JWD-123 defines owner-approved disclosure/support policy, JWD-122 artifact-specific SBOM/provenance, and JWD-125 a synthetic incident/manual-patch rehearsal. Completed control/runtime/support tasks have their own evidence; remaining release/runtime scope is still task-owned. A requirements document alone does not establish implementation, a live reporting channel or current security assurance. Consult TASKS.json for actual task state. Existing JWD-047/049/050/051 remain real security/installer/release evidence gates. Full policy, tool compatibility and owner decisions are task outputs; no cryptographic primitive design/analysis, paid service, app telemetry, live incident action or auto-updater is implied.
 
-JWD-117 provides [engineering-security controls](ENGINEERING_SECURITY.md): pinned read-only workflows, policy/negative tests and exact-commit integration evidence. Remote main currently lacks hosted protection; the owner explicitly accepted the scoped free alternative on 2026-12-24, with review due 2027-01-17 and expiry 2027-01-24. Recheck its approval/scope/dates before integration; administrator bypass remains possible. These controls do not substitute for later secret/source/dependency scans or native security acceptance.
+JWD-117 provides [engineering-security controls](ENGINEERING_SECURITY.md): pinned read-only workflows, policy/negative tests and exact-commit integration evidence. The original private free-alternative approval dated 2026-12-24 is historical. Consult PUBLIC_REPOSITORY_TRANSITION.md, GIT_WORKFLOW.md and the live integration-policy scope before relying on any executable path; no hosted setting/protection was reverified by this style-plan update. Retain original review/expiry dates and owner approval requirements; administrator bypass remains possible. These controls do not substitute for later secret/source/dependency scans or native security acceptance.
 
 ## Vulnerability handling execution
 

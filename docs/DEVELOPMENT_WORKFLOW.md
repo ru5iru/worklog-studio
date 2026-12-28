@@ -12,7 +12,7 @@ State: `TODO -> IN_PROGRESS -> DONE` or `IN_PROGRESS -> BLOCKED`; a blocked task
 
 1. State objective, inputs/outputs, dependencies, exclusions, risks and exact acceptance checks.
 2. Create a short-lived task branch from accepted main; create the engineering record and mark IN_PROGRESS.
-3. Implement one coherent outcome, its necessary tests and affected documentation. Authoritative runtime behavior belongs in Rust; planned React presentation/IPC stays narrow.
+3. Implement one coherent outcome, its necessary tests and affected documentation. Authoritative runtime behavior belongs in Rust; implemented React presentation/IPC stays narrow.
 4. Run task checks and global gates. Exercise the declared surface with real input and observed output. An internal task names its wiredBy task and does not pretend a UI path exists.
 5. Complete learning record: implementation references, best practices, alternatives, patterns/absence, failure modes, exact tests, transferable lesson, stand-ins and documents affected.
 6. Mark local DONE only when acceptance passes; otherwise record BLOCKED/IN_PROGRESS and unblock action. Run the plan/evidence validators.
@@ -31,7 +31,7 @@ An owner may authorize a consecutive same-phase batch. Each task still gets its 
 
 ## Planning revisions and milestone order
 
-The critique revision preserved the original 86 IDs and added JWD-087 through JWD-092. The diagram revision preserves all 92 prior task IDs/statuses and adds JWD-093 through JWD-114. The SSDLC revision preserves those 114 IDs/statuses and adds JWD-115 through JWD-125. The planning revision introduced 125 TODO tasks: 105 MVP in phases 0-7 and 20 later in phases 8-10. Current execution state is in TASKS.json; JWD-115 is the first security-documentation candidate. FR-036 is retired explicitly; original requirement text/releases remain.
+The critique revision preserved the original 86 IDs and added JWD-087 through JWD-092. The diagram revision preserves all 92 prior task IDs/statuses and adds JWD-093 through JWD-114. The SSDLC revision preserves those 114 IDs/statuses and adds JWD-115 through JWD-125. The planning revision introduced 125 TODO tasks: 105 MVP in phases 0-7 and 20 later in phases 8-10. That is historical planning state. Current execution state is in TASKS.json and CURRENT_STATE.md; the 2026-12-28 style revision adds JWD-126 through JWD-131 as TODO before new Summary work. FR-036 is retired explicitly; original requirement text/releases remain.
 
 JWD-001/005 own real native/backup readiness. Phase 1 implements React (JWD-087), single-instance startup before storage (JWD-089), durable local work and saved list/daily total; JWD-090 accepts that offline milestone. Jira contract/transport/publication follow. JWD-066 supplies transient worklog reads before JWD-065; JWD-091/092 guided recovery precedes JWD-015.
 
@@ -58,3 +58,8 @@ Use [SSDLC_PLAN.md](SSDLC_PLAN.md). Establish JWD-115 security criteria and JWD-
 ## Dependency changes and advisory evidence
 
 `bun run check` now includes the live locked Cargo/npm advisory gate. Read [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md) before adding/updating packages or accepting a scan: review exact provenance/license, public-source/scope disclosure, full graph coverage, actual source freshness and finding disposition. Native CI also runs `bun run check:dependency-probes` with isolated metadata-only locks. Preserve normal frozen/locked installs, record real updates/findings and repeat actual native checks where affected. Weekly review under JWD-124 remains owner-directed and recorded in security/FINDINGS.md; no scheduler or automatic upgrade is introduced.
+
+
+## UI adoption and preserved planning history
+
+Read STYLE_GUIDE.md and DESIGN.md before UI tasks; add source-derived component/screen checks and preserve accepted behavior. Do not reopen DONE tasks: JWD-126 through JWD-131 own visual migration, then future UI consumers extend it. For this planning revision compare with docs/history/2026-12-28-pre-ui-style-TASKS.json. Every old status and non-TODO object must match; later task execution uses brownfield validation without --previous-plan.

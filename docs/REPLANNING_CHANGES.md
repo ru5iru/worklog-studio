@@ -1,5 +1,11 @@
 # Replanning changes
 
+Purpose: retain dated planning changes and identify the latest approved direction. Update when: an owner-authorized plan revision changes scope/dependencies.
+
+## Historical SSDLC revision (2026-12-24)
+
+The following SSDLC section retains its capture-time TODO counts, next-task references and limits. Current state is in CURRENT_STATE.md; the later reference-style section below records the 2026-12-28 revision.
+
 Date: 2026-12-24. Input: 2040a628bc368780a39b3b676c46eb8b49793370 on the pushed diagram-plan branch; local main is 87cf482. Owner approved the eleven proposed SSDLC tasks and extensions to existing design/security/release tasks. Branch: docs/plan-ssdlc, stacked on docs/plan-design-diagrams; no integration is claimed. Scope: lifecycle/task/documentation revision and verification only.
 
 ## New tasks
@@ -37,3 +43,17 @@ All 114 prior IDs/statuses, 70 requirement objects and previous dependency/accep
 Archive: [pre-SSDLC tracker](history/2026-12-24-pre-ssdlc-TASKS.json), independently captured before edits and compared with 2040a62. Application/tool/configuration hashes are checked against a separate temporary baseline. Prior [diagram evidence](evidence/DIAGRAM_PLANNING_VERIFICATION.md) and all historical records remain unchanged.
 
 See [current verification](evidence/SSDLC_PLANNING_VERIFICATION.md). No application, tool/test, workflow, manifest, lockfile, fixture or CI change is part of this revision. No commit/push/merge, remote settings change, live provider/security test, tool installation, signing or publication is performed. Next task after owner integration: JWD-115; stop at this reviewable plan.
+
+
+## 2026-12-28 - Reference visual and wireframe adoption
+
+Owner request: assess both applications, document the style guide first, update the plan/related docs and preserve completed task status. Inspected accepted Studio main c055428 and canonical reference bc99b2b. The guide was written before changing TASKS.json.
+
+- Add NFR-021 without changing any of the 74 existing requirement objects.
+- Add six TODO tasks in phase 5 before JWD-030: JWD-126 tokens/themes/type; JWD-127 primitives/icons; JWD-128 shell/local screens; JWD-129 issue/publication/conflict/recovery views; JWD-130 main/floating timer and lifecycle UI; JWD-131 reference-style/native regression acceptance.
+- Add JWD-131 as a prerequisite of TODO JWD-030. No completed dependency is changed; old Summary dependencies remain and the graph stays sequential/topological.
+- Add style acceptance/verification to 37 existing TODO UI/phase/release/mobile tasks. JWD-043 explicitly owns durable theme/density and removes session-only JWD-126 stand-ins; JWD-045 consolidates full-MVP visual/accessibility consistency. No implementation, asset download or package choice is performed.
+- Preserve all 125 old IDs/statuses and all 77 non-TODO task objects exactly; all six additions remain TODO. Totals: 131 tasks, 77 DONE/54 TODO, 111 MVP/20 LATER, 75 requirements. No task is reopened, superseded, deleted or completed.
+- STYLE_GUIDE owns reference tokens/components/acceptance; DESIGN owns exact source-screen adaptations. Update active requirements/architecture/parity/testing/agent/start/status/gap docs and README, preserving historical task evidence. Archive exact pre-style tracker and DESIGN. The documentation renderer receives only a stale all-TODO prose correction; rendering logic and application behavior stay unchanged.
+
+[Pre-style tracker](history/2026-12-28-pre-ui-style-TASKS.json), [pre-style design](history/2026-12-28-pre-ui-style-DESIGN.md) and [verification](evidence/UI_STYLE_PLANNING_VERIFICATION.md) establish the boundary. No new diagrams are required because domain/data/interaction contracts are unchanged. Future actual routing changes update their diagram sources/renders in-task. No remote Git/settings, credentials/provider writes, signing or release work is authorized/performed by this update. JWD-126 is next only after owner acceptance/integration.

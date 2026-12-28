@@ -32,9 +32,9 @@ Accessed on 2026-12-23. Official documentation/registry facts are researched, no
 
 Python stdlib repository checker/tests are adapted from the explicitly invoked MIT-licensed project-architect skill; provenance is retained in tools/NOTICE.md. No Python runtime ships in the desktop app. The generated product's own license remains unselected.
 
-## Planned dependencies, not currently installed product features
+## Dependency selection policy
 
-Tokio/reqwest (bounded native networking), rusqlite with reviewed SQLite linkage/features (local data), a reviewed Rust OS-credential adapter, an IANA timezone/date library, native dialog/window helpers and native E2E tooling are selected/locked only in the tasks that need them. Their current latest versions are not a promise of compatibility with the eventual locked graph. Do not add unused crates simply to match a diagram.
+Existing native packages are recorded in the actual dependency table and lockfiles. Add any further adapter/helper only in the task that needs it, with reviewed compatibility and licensing. A latest upstream version is not a promise of compatibility with the locked graph; do not add unused crates merely to match a diagram.
 
 ## Sources and decisions
 
@@ -65,7 +65,9 @@ Full font licenses are bundled in `frontend/public/notices/` and copied into fro
 
 See [RESEARCH_NOTES.md](RESEARCH_NOTES.md) for dated primary-source mobile, authentication, Windows verification and backup-format observations. No product network/encryption/mobile crates were added or resolved in this planning revision. Exact existing dependency pins stay unchanged; the text Bun lock's workspace name follows the approved rename. Public API-token support is a release feasibility question, not established by a successful mock request.
 
-## Critique revision: selected but not installed
+## Historical critique revision (2026-12-23): then selected, not installed
+
+The following two paragraphs record that planning snapshot, before JWD-087/JWD-089 implementation. They do not describe current packages; use the actual dependency table/lockfiles and CURRENT_STATE.md.
 
 React + TypeScript/Vite is the owner-selected product frontend (JWD-087). The actual diagnostic remains vanilla and package.json/bun.lock are unchanged. Resolve reviewed exact React/renderer/build-plugin versions, license inventory and compatible type definitions only during JWD-087; no latest-version or benchmark promise is made here.
 
@@ -73,7 +75,9 @@ Single-instance startup JWD-089 may use the reviewed official Tauri mechanism or
 
 JWD-073 is now a standalone desktop release applicability check rather than an assumption that Marketplace policy applies or an upstream native-development gate. See current RESEARCH_NOTES.md and RELEASE.md; earlier source observations are not vendor approval.
 
-## Planned diagram tooling
+## Historical pre-JWD-093 tooling plan
+
+The next paragraph records the original plan. JWD-093 has since established the pinned toolchain documented below and in diagrams/README.md.
 
 JWD-093 will verify exact official free PlantUML/Mermaid rendering distributions, licenses, local commands and any supporting runtime/layout requirements before adoption. These are documentation tools only; this revision installs none and changes no manifests/lockfiles. Sources and version compatibility are recorded in [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md). No paid renderer or hosted upload is required.
 
@@ -104,3 +108,8 @@ The JWD-001 native walkthrough temporarily uses official Apache-2.0 @playwright/
 Official cargo-audit 0.23.0 (released 2026-11-10; RustSec source commit e3cf3703ed640854af152d019c976ae78211aa22) is Apache-2.0 OR MIT. Source, CLI and both license texts were inspected at that commit on 2026-12-25. The Windows x64 ZIP is pinned to aafeb61206730029601a72e669a12231f8674427e6248d02f6cb382cb36d56b4 and cargo-audit.exe to da6176c4ff085a66c3c56053d373b9599f72dabad90fc8e318f0f054929cbb5a in [dependency-scanner.json](../tools/dependency-scanner.json). The verified tool runs from ignored output without a system/global installation or product dependency. Existing Bun 1.4.4 supplies lock parsing, semver and npm audit; no new npm/Cargo dependency or production lock change is required.
 
 RustSec advisory-db defaults to CC0-1.0, with individually labelled imported CC-BY-4.0 advisories; database files are fetched temporarily, not redistributed here. npm advisory data stays within the scoped live check. Reports retain source/commit/timestamps and safe IDs/links, with unsupported OS/runtime/embedded-code coverage explicit. [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md) records metadata sharing, policy, compatible real probes and ongoing review; a source pin is not a full audit of the scanner's own compiled internals.
+
+
+## Planned reference visual assets (2026-12-28)
+
+[STYLE_GUIDE.md](STYLE_GUIDE.md) selects existing IBM Plex Sans plus JetBrains Mono and Lucide-family outlines as target assets. Studio currently bundles IBM Plex Mono; documentation does not replace it. JWD-126/127 review actual packages/subsets, versions, licenses/notices, lockfile and security checks before bundling. No remote font transport, new package or license approval is introduced by this plan. Final branding remains JWD-049.
