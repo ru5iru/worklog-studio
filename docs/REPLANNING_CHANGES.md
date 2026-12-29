@@ -69,3 +69,16 @@ Owner request: add tasks/reference-document corrections for the review findings 
 - Update STYLE_GUIDE/DESIGN, current inventory/findings/gaps, specification/architecture/interface-coverage note, test strategy/parity, decisions/instructions and README; regenerate IMPLEMENTATION_ROADMAP. No product source/test/tool/CI/dependency/diagram implementation change. Actual flow changes update affected diagrams in the implementing task.
 
 The [pre-correction tracker](history/2026-12-29-pre-ui-ux-TASKS.json) is byte-equal the accepted base and independently captured temporary baseline. [Verification](evidence/UI_UX_REPLANNING_VERIFICATION.md) records history/scope/structural results and native limits. Preserve every earlier history/evidence record. No commit, push, merge, live account action, dependency installation or hosted setting change is part of this request.
+
+## 2026-12-29 - Separate Windows HTML prototype task set
+
+Owner selected HTML prototypes and requested all screens identified/planned before any further development. Input is accepted clean main fd11b91, including the prior corrective plan merged through PR #9. This new branch is docs/plan-windows-html-prototype and changes planning/documents only.
+
+- Add NFR-022 without changing any of the 75 old requirement objects.
+- Add 12 TODO tasks JWD-139..150: offline shell/catalogue; launch/lock; Today/projects/entries; timer/floating/lifecycle; connections; Issues/notes; maintenance staging; Pending/recovery; Summary/CSV; tools; settings/backups/OS proxies; independent review and explicit exact-artifact owner approval.
+- PROTOTYPE_PLAN inventories 54 review surfaces (not separate pages), all 44 active MVP FRs, applicable state/keyboard/viewport coverage and S1..S12 journeys. No HTML/prototype/source asset is created now.
+- Insert the prototype task set before the first pending product task. All 43 old TODOs gain JWD-150 as a prerequisite; statuses, old prerequisites and all other fields remain identical. All 95 DONE objects remain exact. Keep existing phase labels; optional/later scope remains later.
+- JWD-150 requires explicit owner approval and implementation-delta alignment. Any needed future implementation follow-ups use new IDs above 150 and stay gated; a green build, merge or planning approval is not design approval. Product/native/security/release gates remain in force.
+- Totals: 150 tasks, 95 DONE/55 TODO, 130 MVP/20 LATER and 76 requirements. First eligible after plan acceptance/integration: JWD-139. Update relevant specification/requirements, design/style/architecture, state/gaps/analysis, testing/parity, decisions/agent prompts/README and generated roadmap.
+
+The [pre-prototype tracker](history/2026-12-29-pre-html-prototype-TASKS.json) preserves the accepted input and independent temporary snapshot. [Verification](evidence/HTML_PROTOTYPE_PLANNING_VERIFICATION.md) records checks and limits. No task execution, commit/push/merge, provider operation, dependency/tool/CI change, actual diagram-status advancement or prototype/design/native acceptance is part of this planning request.

@@ -5,7 +5,7 @@ Update when: an integrated phase or approved roadmap revision changes this inven
 
 ## Inspection baseline: 2026-12-29
 
-Inspected clean Worklog Studio main `7bcdf16b7db79bfb4bc846cdfa81e639ae21428c` and clean canonical Jira Time Tracker React main `bc99b2b13779082dd39c276c3737d266677c5f9d`. The authorized corrective plan is on `docs/plan-ui-ux-corrections`; it is not committed/integrated. No provider or hosted-state call is part of this revision.
+Input is clean Worklog Studio main `fd11b91c9d298f2dcfb134067ee851b715fda003`, including the corrective plan merged through PR #9. Canonical Jira Time Tracker React reference remains `bc99b2b13779082dd39c276c3737d266677c5f9d`. The new HTML prototype planning revision is on `docs/plan-windows-html-prototype`, not committed/integrated. No provider or hosted-state call is part of this revision.
 
 | Capability | Observed state at inspected base |
 | --- | --- |
@@ -15,15 +15,16 @@ Inspected clean Worklog Studio main `7bcdf16b7db79bfb4bc846cdfa81e639ae21428c` a
 | Timer/maintenance | Shared main/floating timer/lifecycle and edit/delete/undo/duplicate/split/bulk/conflicts/transitions have task evidence through JWD-028. The owner reports the floating timer is oversized; source configures 360x220 client default/300x180 minimum |
 | Presentation | JWD-126..131 are DONE: all 28 reference Dark/Light HSL values match; bundled IBM Plex Sans/JetBrains Mono/Lucide, shared controls and compact shell are present. Historical native evidence is recorded in JWD-131. Source review still finds focus, keyboard, contrast and layout defects; style adoption is not proof of complete accessibility |
 | Reporting/tools | JWD-030..037 Summary/export and JWD-038..041 notes/file exchange/templates/recents are DONE with native evidence recorded against f95ace1. No frontend source changes separate that candidate from the inspected base. Palette JWD-042 and durable display/reporting preferences JWD-043 remain TODO; theme/density are session-only until then |
-| Corrective UX | New TODO JWD-132..138 address findings RA-020..026: modal focus, current date/zone and readable timestamps, dirty notes, keyboard/drawer, contrast, compact floating timer and Today hierarchy. These are planned, not implemented fixes |
+| Corrective UX | Existing TODO JWD-132..138 address RA-020..026 and remain unimplemented; they now wait for the owner-approved complete HTML design baseline |
+| Prototype design | New TODO JWD-139..150 plans the full Windows MVP: 54 review surfaces and all 44 active functional requirements. No HTML/wireframes exist or are approved yet. JWD-150 requires explicit owner approval of the exact artifact and implementation-delta review before development resumes |
 | Backup/release/platforms | Backup-format feasibility JWD-069 is DONE. User-facing automatic/export/restore, installer/release and later platform acceptance remain pending |
 | Security/design | Existing records retain their actual scope. This audit does not refresh hosted policy, dependency advisories, security/release acceptance or diagram implementation status |
 
 ## Tracker and next work
 
-Before this revision: 131 tasks, 95 DONE/36 TODO, 111 MVP/20 LATER, 75 requirements. Add seven TODO tasks JWD-132..138: 138 tasks, 95 DONE/43 TODO, 118 MVP/20 LATER; all requirement objects remain unchanged. All 131 original statuses and all 95 completed task objects are preserved exactly. Existing TODO JWD-042/043/045/046/050 receive additive dependencies/acceptance.
+Before this revision: 138 tasks, 95 DONE/43 TODO, 118 MVP/20 LATER and 75 requirements. Add NFR-022 and 12 TODO prototype tasks JWD-139..150: 150 tasks, 95 DONE/55 TODO, 130 MVP/20 LATER, 76 requirements. All 138 old statuses, all 95 DONE objects and all 75 prior requirements remain identical. All 43 old TODO tasks gain only the JWD-150 prerequisite; none is reopened, superseded, deleted or completed.
 
-After owner acceptance/integration of this plan, JWD-132 is the first eligible MVP task in file order. JWD-045 consolidates the corrective native matrix, JWD-046 the personal-tools journey and JWD-050 final-artifact regression. [Change inventory](REPLANNING_CHANGES.md) and [planning verification](evidence/UI_UX_REPLANNING_VERIFICATION.md) record this revision; no roadmap task is implemented here.
+After plan acceptance/integration, JWD-139 is the first eligible task. Existing development waits for the exact-design approval gate JWD-150 and accepted integration. [PROTOTYPE_PLAN.md](PROTOTYPE_PLAN.md) owns screen/state inventory, journeys and future artifact scope. [Change inventory](REPLANNING_CHANGES.md) and [planning verification](evidence/HTML_PROTOTYPE_PLANNING_VERIFICATION.md) record this docs-only revision. No prototype or roadmap task is implemented here; JWD-045/046/050 still require real native acceptance later.
 
 ## Evidence limits
 

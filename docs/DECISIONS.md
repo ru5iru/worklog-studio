@@ -145,3 +145,14 @@ STYLE_GUIDE is the single home for visual tokens/components; DESIGN owns screen 
 | D-083 | Use native current date/zone defaults and explicit Summary-to-entry zone context; protect dirty notes with Save/Discard/Cancel; keep template management and secondary timer actions on demand | Engineering plan for the accepted findings. Existing Rust services remain authoritative; JWD-043 still owns durable preferences. No autosend/autosync or published-history storage added |
 
 JWD-045/046 and release JWD-050 consolidate actual regression evidence; do not add a duplicate acceptance milestone or rewrite historical DONE evidence. No new ADR is needed because runtime/provider/data authority is unchanged; any implementing task that actually changes a public/IPC/data contract documents and reviews that change in-task.
+
+## 2026-12-29 - HTML prototype before further development
+
+| ID | Decision | Status / source |
+| --- | --- | --- |
+| D-084 | Inventory the complete Windows MVP and plan standalone HTML wireframes/clickable prototypes before further development | Confirmed owner request; NFR-022 and PROTOTYPE_PLAN. This authorizes planning, not artifact creation or final design approval |
+| D-085 | Keep synthetic offline HTML review assets separate from application entry/build, native bridge and Rust business authority; show OS behavior as labelled simulations | Engineering plan implementing the selected format; no new runtime stack, service or dependency selected |
+| D-086 | Add JWD-139..150 before all existing TODO work, with explicit exact-artifact owner approval at JWD-150; preserve all 138 statuses and 95 completed objects | Confirmed sequencing direction. All 43 prior TODOs gain the gate; optional/later tasks retain their release scope |
+| D-087 | Review wireframes then styled flows one workflow at a time, resolve open interaction choices, and align the implementation delta before closing the gate | Engineering review protocol; merging HTML or passing checks is not owner approval. New follow-ups use IDs above 150 and do not reopen DONE work |
+
+No prototype or accepted screen layout exists as a result of this planning revision. PROTOTYPE_PLAN owns inventory/future artifact and review scope, STYLE_GUIDE the visual language, and TASKS.json status/dependencies. Native/platform/provider/security acceptance remains with implementing tasks; later mobile/OAuth/provider scope is not approved by the Windows prototype.

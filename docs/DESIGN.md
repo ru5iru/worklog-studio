@@ -57,3 +57,19 @@ The current style is adopted; these source-backed interaction gaps and the owner
 The proposed floating target is a small single widget, not a second dashboard. Reuse the reference timer vocabulary within the existing native permission boundary. Preserve notes/data when collapsing or navigating; do not rely on unmounting to discard edits. Rust retains date/time conversion, validation, persistence and all timer rules.
 
 Implementation updates affected G16 (navigation/focus), G13 timer/lifecycle or other actual diagram groups where the flow changes, including sources/renders/catalog. This planning revision changes no diagram implementation status or runtime flow. Completed JWD-126..131 and JWD-030..041 evidence remains historical acceptance; the new corrections need their own evidence.
+
+## Prototype task set before further development
+
+The owner selected HTML and requires screen/flow finalization first. [PROTOTYPE_PLAN.md](PROTOTYPE_PLAN.md) owns all 54 review-surface IDs, state coverage and cross-flow review. JWD-139..150 is a separate, dependency-ordered prototype task set within phase 6; it precedes every existing TODO, including the corrections above. Completed tasks retain their exact objects/evidence.
+
+Prototype assets will live under `prototypes/windows/`, separate from application entry points and business services. They use the established reference style and precomputed fixtures, with explicit OS simulations and proposed accessibility corrections. Review wireframes before styled flows; record decisions one workflow at a time. No new palette/stack/provider/account model is selected here.
+
+| Prototype workflow | Existing implementation consumers after JWD-150 approval |
+| --- | --- |
+| Shell, startup/local work and timer (JWD-139..142) | Corrective JWD-132/133/135/136/137/138; new additive layout follow-ups only if approved baseline needs them |
+| Connections, Issues/notes, maintenance and Pending (JWD-143..146) | JWD-132/133/134/135/136/044/045; previously DONE behavior remains the safety contract |
+| Summary and tools (JWD-147/148) | JWD-133/135/136/138/042/043/045 |
+| Settings/backups/privacy/OS handoffs (JWD-149) | JWD-043/070/071/072/044/045/046/048/049/050 |
+| Whole-design review and implementation delta (JWD-150) | All existing 43 TODO tasks; update future mappings, with new IDs above 150 for any uncovered approved changes |
+
+Only explicit owner approval of an exact reviewed artifact closes the design gate. Merge/CI or this planning request does not approve its screens. Before closing JWD-150, reconcile the implementation delta rather than assuming every new layout fits an old correction. Approved interaction changes update affected design diagrams; native verification status never advances because an HTML mock-up works.

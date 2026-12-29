@@ -34,3 +34,7 @@ NFR-021 adds source colors/themes, typography, components and reusable screen st
 ## Additive corrective owners (2026-12-29)
 
 The initial visual adoption and Summary/tools task records remain unchanged. JWD-132..138 address current findings: stable review editing, native calendar/zone handoff, dirty-note protection, keyboard inspector access, accessible color pairings, compact floating timer and focused daily/template workflows. See DESIGN/STYLE_GUIDE for the targets and REPOSITORY_ANALYSIS for evidence. The reference is a style/wireframe baseline; incidental focus/contrast defects and developer diagnostics are not parity requirements. JWD-045/046/050 verify the corrections through the actual Windows surfaces before release.
+
+## Prototype-first coverage
+
+NFR-022/JWD-139..150 adds the complete Windows screen/state/flow review before remaining development. PROTOTYPE_PLAN maps all 44 active MVP FRs and scenarios to HTML review surfaces; FR-036 stays retired. The reference remains the visual/behavioral basis, while account/local/publication adaptations and native limits remain explicit. Prototype approval cannot replace actual native parity evidence or reopen DONE tasks.

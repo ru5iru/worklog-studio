@@ -49,6 +49,7 @@ flowchart LR
   P4 --> P10
   P5 --> P6
   P6 --> P7
+  P6 --> P8
   P6 --> P9
   P6 --> P10
   P7 --> P8
@@ -2071,10 +2072,289 @@ Verification:
 - Exercise missing issue and account switch.
 - Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
+### JWD-139 - Build the offline HTML prototype shell and review catalogue
+
+- Release / kind: MVP / setup
+- Dependencies: JWD-131, JWD-041, JWD-111
+- Requirements: NFR-006, NFR-021, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-001, UI-054
+- Deliverable: A locally runnable linked HTML review artifact for UI-001, UI-054 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Create prototypes/windows/index.html, local shared components/assets and a linked UI-001..054 catalogue. Deliver UI-001/UI-054 with deep-link review locations and scenario reset; unbuilt surfaces stay explicitly planned.
+- Open locally without a build/install/Tauri server or CDN. Bundle permitted font/icon assets/notices. Propose measured contrast-safe semantic text pairings and one recommended shell wireframe while retaining the reference visual language.
+- Create the coverage/review ledger structure; record unresolved layout/flow choices and the slash-versus-Ctrl+K inconsistency between JWD-042 and G16 for owner resolution before final approval.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-140 - Prototype first launch, lock and startup recovery
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-139
+- Requirements: FR-021, FR-022, FR-024, FR-042, FR-045, NFR-008, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-002, UI-003, UI-004
+- Deliverable: A locally runnable linked HTML review artifact for UI-002, UI-003, UI-004 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-002..004: offline first profile and useful local workspace, optional provider setup later, validation/failure; no hosted signup or local profile picker.
+- Show storage/migration recovery and OS lock verification success/cancel/failure as fixtures. Hide sensitive content in locked snapshots and communicate active-timer continuity without actual native calls.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-141 - Prototype Today, projects and saved local entries
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-140
+- Requirements: FR-004, FR-005, FR-006, FR-023, FR-024, FR-025, FR-029, FR-037, FR-039, FR-045, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-005, UI-006, UI-007, UI-008, UI-009, UI-010
+- Deliverable: A locally runnable linked HTML review artifact for UI-005, UI-006, UI-007, UI-008, UI-009, UI-010 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-005..010: Quick Entry and saved daily work prominent, local project/optional task management, unassigned work and a one-destination selector.
+- Walk entry validation/save/edit/removal/undo and binding with truthful local/publication copy. Use precomputed current/midnight/DST snapshots; no JavaScript business clock/conversion/aggregation engine.
+- Review information hierarchy before JWD-138; keep full template management out of the default daily flow and preserve drafted inputs when navigating.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-142 - Prototype timer lifecycle and compact floating window
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-141
+- Requirements: FR-011, FR-012, FR-017, FR-034, FR-035, FR-042, FR-044, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-011, UI-012, UI-013, UI-014, UI-015, UI-016
+- Deliverable: A locally runnable linked HTML review artifact for UI-011, UI-012, UI-013, UI-014, UI-015, UI-016 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-011..016 with one simulated session across main/floating states, local-save/failure/cancel/switch/discard and all three active-timer Quit choices.
+- Review STYLE_GUIDE compact floating targets with running/paused/long-duration/no-session/error fixtures and one Pause/Resume; separate logical content from browser/native decoration and remove developer diagnostics.
+- Model floating/tray/second-launch/OS behavior as labelled previews/storyboards. Any optional browser pop-out is user-triggered with a blocked-popup fallback; it is not always-on-top/native proof.
+- Compose dirty-note and active-timer Quit decisions; main close-to-tray retains edits without an unnecessary discard prompt. Sleep choices appear only for an unresolved gap.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-143 - Prototype multiple Jira connections and disconnect
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-142
+- Requirements: FR-001, FR-020, FR-027, FR-028, NFR-013, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-017, UI-018, UI-019
+- Deliverable: A locally runnable linked HTML review artifact for UI-017, UI-018, UI-019 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-017..019 with two Jira accounts/sites, identity/capability verification, invalid token/timeout and selected-account disconnect retaining other accounts and unpublished/unknown data.
+- Use sample masked credentials and simulated verification; no real token lookup/input, outbound request, OAuth or pretend future-provider integration. Keep provider-neutral structure and Jira API-token-only MVP scope.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-144 - Prototype Issues, inspector and protected notes
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-143
+- Requirements: FR-002, FR-003, FR-004, FR-005, FR-010, FR-011, FR-017, FR-027, FR-029, FR-038, NFR-006, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026
+- Deliverable: A locally runnable linked HTML review artifact for UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-020..026: assigned-list controls, separately scoped direct lookup, keyboard selection, responsive inspector, on-demand worklogs and separate transition confirmation.
+- Use same-key different-account notes and Save/Discard/Cancel/failure/late-read/refresh fixtures; mock file exchange and linked-file disclosure including overwrite/cancel/validation errors.
+- Exercise sustained typing and nested drawer/dialog Tab/Escape/restoration with unique active fields. Navigation neither publishes nor drops dirty content.
+- Link selected issue/account to Log locally (UI-006) and Start/Switch timer (UI-011/012). Simulate Open in Jira with an account-specific validated destination, invalid/unavailable destination, cancelled handoff and launch failure; never navigate externally or contact Jira.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-145 - Prototype edit, duplicate, split and bulk staging
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-144
+- Requirements: FR-005, FR-006, FR-007, FR-008, FR-009, FR-026, FR-029, FR-041, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-030, UI-031, UI-032, UI-033
+- Deliverable: A locally runnable linked HTML review artifact for UI-030, UI-031, UI-032, UI-033 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-030..033: editable source-prefilled review, intended start/zone/estimate preservation, explicit delete/Undo effects, split original-ID/total/timing semantics and per-row bulk validation.
+- Navigate precomputed local-stage success/error outcomes and visible date/zone review without implementing domain rules. Hand drafts to Pending; no direct/real publication or blanket approval.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-146 - Prototype Pending, exact approvals and recovery
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-145
+- Requirements: FR-008, FR-009, FR-025, FR-026, FR-030, FR-037, FR-040, FR-041, FR-042, NFR-005, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-034, UI-035, UI-036, UI-037, UI-038, UI-039
+- Deliverable: A locally runnable linked HTML review artifact for UI-034, UI-035, UI-036, UI-037, UI-038, UI-039 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-034..039 with exact per-entry/retry confirmation, stale/changed approval rejection and separately approved split parts before ordered execution.
+- Walk known rejection/conflict/partial split/unknown-after-send/local-cleanup-failure/restored-held fixtures; retain recovery paths and separate unresolved amounts without blind resend or destructive compensation.
+- Guided checking uses labelled supported sample identity/manual evidence and explicit link/not-applied/unresolved decisions. Confirmed results show minimal receipts, never a permanent full published-worklog mirror.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-147 - Prototype all Summary views and CSV scopes
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-146
+- Requirements: FR-004, FR-005, FR-013, FR-014, FR-015, FR-016, FR-026, FR-038, FR-039, FR-040, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-040, UI-041, UI-042, UI-043, UI-044, UI-045, UI-046
+- Deliverable: A locally runnable linked HTML review artifact for UI-040, UI-041, UI-042, UI-043, UI-044, UI-045, UI-046 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-040..046: range/KPIs, List/Week/Projects, independent Heatmap/day detail, explicitly Jira-wide estimates and combined/local-only CSV/save proxy.
+- Use coherent precomputed DTO-shaped fixtures for totals/ranges/source/account/coverage/last-refresh/unknown labels. Week-to-Quick-Entry carries the same selected local date and IANA zone.
+- Show offline/incomplete/empty/no-results/year-boundary/DST cases without implementing aggregation, paging, CSV serialization or timezone business rules.
+- Wire Summary creation/local-entry editing to UI-006 and fetched-entry editing to local staging through UI-030/Pending. Review save/stage, cancel and failure returns that preserve period, zone, account, filter and source context; explain read-only/unavailable actions. Reuse existing maintenance surfaces without live mutation.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-148 - Prototype templates, recents and command palette
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-147
+- Requirements: FR-018, FR-019, NFR-006, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-027, UI-028, UI-029
+- Deliverable: A locally runnable linked HTML review artifact for UI-027, UI-028, UI-029 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-027..029 linked to Today/Issues: on-demand template create/remove, compact Apply, bounded account-qualified recents and keyboard palette using shared review/cancel behavior.
+- Resolve the slash-versus-Ctrl+K discrepancy with the owner, record the chosen shortcut/editor/overlay exclusions and align the approved navigation contract; do not silently introduce both.
+- Apply/reopen only prefills or navigates; preserve dirty data and account identity. Show missing/disconnected/empty/error results and contextually named icon controls.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-149 - Prototype settings, backups, privacy and OS handoffs
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-148
+- Requirements: FR-019, FR-020, FR-031, FR-032, FR-033, FR-043, NFR-002, NFR-008, NFR-010, NFR-011, NFR-012, NFR-019, NFR-020, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; UI-047, UI-048, UI-049, UI-050, UI-051, UI-052, UI-053
+- Deliverable: A locally runnable linked HTML review artifact for UI-047, UI-048, UI-049, UI-050, UI-051, UI-052, UI-053 with wireframes, styled scenarios and review evidence.
+- Gate: Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.
+
+Acceptance:
+
+- Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.
+- Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.
+- Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.
+- Deliver UI-047..053: preference validation/restart snapshots and theme/density propagation with one profile calendar and compact floating composition.
+- Model Daily/Never/three-copy defaults, configurable retention, portable password-confirmed export and safe restore preview/recovery-copy consent, validation/interruption failure, disconnected identities/held drafts. Mock files/password outcomes only; no cryptography or filesystem implementation.
+- Show disconnect versus erasure, owned data/backups/keys versus preserved user exports, timer/unknown guards and partial cleanup. Never retains manual export; restore never resumes a timer or replays sends automatically.
+- Provide license/privacy/help/manual-update access and labelled installer/Windows trust/upgrade recovery storyboards. Keep undecided contact/signing/release values pending; no invented endorsement, telemetry or automatic updater.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+
+### JWD-150 - Review and obtain owner approval of the HTML design baseline
+
+- Release / kind: MVP / test
+- Dependencies: JWD-149
+- Requirements: NFR-006, NFR-016, NFR-021, NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html; complete inventory and explicit owner approval
+- Deliverable: A locally runnable linked HTML review artifact for all 54 Windows review surfaces with wireframes, styled scenarios and review evidence.
+- Gate: Explicit owner approval of the exact reviewed artifact and required review evidence is mandatory before DONE; existing development waits for accepted integration of this gate.
+
+Acceptance:
+
+- Complete a linked surface/state/requirement/cross-flow manifest for UI-001..054, all 44 active MVP FRs and S1..S12, with reasons for inapplicable states. S0 and actual native acceptance remain separate.
+- Independently review real browser-rendered flows, captures, keyboard/overlay/contrast/resize and all RA-020..026 responses. Resolve blocking findings and open scope/shortcut/navigation choices; review the compact floating composition specifically with the owner.
+- Record explicit owner approval of the exact prototype revision/tree/artifact hashes, covered states and dated decisions in prototypes/windows/review.md and baseline.json. Silence, green checks, a merge or this planning request is not design approval.
+- Mark this task DONE only after explicit approval and real review evidence; require accepted-main integration before existing TODO work resumes. Future changes to approved screens/flows require explicit review of deviations.
+- Update DESIGN/STYLE_GUIDE, implementation mappings and affected G16/G13/G14/G15 sources/renders/catalog where approved flows actually change, retaining historical DONE evidence and native verification distinctions.
+- Later mobile, OAuth and provider expansion retain their own owner-selected designs. The Windows baseline does not approve new scope or satisfy native/provider/storage/security/performance/release gates.
+- Before closing the gate, reconcile approved screens/states against the existing implementation backlog and record an owner-reviewed implementation delta. Add narrowly scoped TODO follow-ups with new IDs above JWD-150 if needed, or refine existing TODO scope; every new implementation task depends on JWD-150. Never reopen DONE tasks or implement product changes to finish prototype review.
+
+Verification:
+
+- Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.
+- Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
+- Walk S1..S12 end to end and independently reconcile every screen/active functional requirement, explicit owner decision, artifact hash and implementation consumer. No product task is implemented or advanced by prototype acceptance.
+
 ### JWD-132 - Keep modal editing focus stable across rerenders
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-131
+- Dependencies: JWD-131, JWD-150
 - Requirements: NFR-006, NFR-021, FR-005, FR-007, FR-008, FR-011
 - Surface: Desktop: shared dialogs and timer/edit/duplicate/split review
 - Deliverable: Stable shared modal lifecycle: editing and background timer updates retain the active field, selection and topmost focus ownership.
@@ -2096,7 +2376,7 @@ Verification:
 ### JWD-133 - Preserve date and timezone context across worklog flows
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-037, JWD-041, JWD-028, JWD-132
+- Dependencies: JWD-037, JWD-041, JWD-028, JWD-132, JWD-150
 - Requirements: FR-004, FR-013, FR-014, FR-015, FR-019, NFR-001, NFR-006, FR-005, FR-007, FR-008, FR-009
 - Surface: Desktop: Quick Entry, daily totals, Summary/Heatmap and edit/duplicate/split/bulk/conflict staging
 - Deliverable: Native current calendar defaults and explicit timezone/source-instant context across entry, reports and maintenance staging, with readable timestamps.
@@ -2121,7 +2401,7 @@ Verification:
 ### JWD-134 - Protect unsaved issue notes when changing context
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-041, JWD-132
+- Dependencies: JWD-041, JWD-132, JWD-150
 - Requirements: FR-017, NFR-006, NFR-013
 - Surface: Desktop: issue notes, navigation and note file replacement
 - Deliverable: An explicit Save/Discard/Cancel guard for dirty notes before changing or replacing their issue/connection context.
@@ -2144,7 +2424,7 @@ Verification:
 ### JWD-135 - Make issue selection and inspector drawers keyboard accessible
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-129, JWD-132
+- Dependencies: JWD-129, JWD-132, JWD-150
 - Requirements: FR-002, FR-003, FR-018, NFR-006, NFR-021
 - Surface: Desktop: Issues list, inspector/drawer, tabs and icon-only tools
 - Deliverable: Keyboard-operable issue selection, shared accessible inspector drawer lifecycle and named icon actions.
@@ -2167,7 +2447,7 @@ Verification:
 ### JWD-136 - Correct text contrast while retaining reference themes
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-131, JWD-037, JWD-041
+- Dependencies: JWD-131, JWD-037, JWD-041, JWD-150
 - Requirements: NFR-006, NFR-021
 - Surface: Desktop: shared theme tokens and text/action states across windows
 - Deliverable: Accessible semantic text/surface pairings for both themes, preserving the reference blue/neutral identity.
@@ -2189,7 +2469,7 @@ Verification:
 ### JWD-137 - Reduce the floating timer to a compact desktop widget
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-130, JWD-135, JWD-136
+- Dependencies: JWD-130, JWD-135, JWD-136, JWD-150
 - Requirements: FR-011, FR-012, NFR-001, NFR-002, NFR-006, NFR-021
 - Surface: Windows: actual floating timer native window and shared timer presentation
 - Deliverable: A compact native floating timer with measured window bounds and a minimal reference-styled presentation.
@@ -2212,7 +2492,7 @@ Verification:
 ### JWD-138 - Keep daily entry and timer actions prominent
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-041, JWD-133, JWD-135, JWD-136, JWD-137
+- Dependencies: JWD-041, JWD-133, JWD-135, JWD-136, JWD-137, JWD-150
 - Requirements: FR-004, FR-011, FR-018, NFR-006, NFR-021
 - Surface: Desktop: Today & Entries, main timer actions and template management
 - Deliverable: A focused Today & Entries composition with concise timer actions and on-demand template management.
@@ -2235,7 +2515,7 @@ Verification:
 ### JWD-042 - Expose existing actions through a command palette
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-040, JWD-041, JWD-132, JWD-135, JWD-133, JWD-134
+- Dependencies: JWD-040, JWD-041, JWD-132, JWD-135, JWD-133, JWD-134, JWD-150
 - Requirements: FR-018, NFR-006, NFR-021
 - Surface: Desktop: command palette
 - Deliverable: A keyboard palette invoking existing Rust-backed lookup/log/template actions.
@@ -2259,7 +2539,7 @@ Verification:
 ### JWD-043 - Persist reporting and display preferences
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-037, JWD-133, JWD-137
+- Dependencies: JWD-037, JWD-133, JWD-137, JWD-150
 - Requirements: FR-019, NFR-021
 - Surface: Desktop: Settings > Preferences
 - Deliverable: Native settings commands for IANA timezone, daily target, weekend streak and display preferences.
@@ -2283,7 +2563,7 @@ Verification:
 ### JWD-070 - Create encrypted automatic local backups
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-069, JWD-108
+- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-069, JWD-108, JWD-150
 - Requirements: FR-031, NFR-008, NFR-012, FR-043, FR-037, FR-038, NFR-021
 - Surface: Desktop: Settings -> Backups -> Automatic local backups
 - Deliverable: Encrypted automatic local recovery snapshots with daily default, configurable frequency including Never, and configurable retention defaulting to three successful backups.
@@ -2310,7 +2590,7 @@ Verification:
 ### JWD-071 - Export password-protected portable backups
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-070
+- Dependencies: JWD-070, JWD-150
 - Requirements: FR-032, NFR-012, NFR-021
 - Surface: Desktop: Settings -> Backups -> Export encrypted backup
 - Deliverable: Native-dialog export of a versioned encrypted workspace archive using a separately entered backup password.
@@ -2334,7 +2614,7 @@ Verification:
 ### JWD-072 - Validate and safely restore encrypted backups
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-071, JWD-108
+- Dependencies: JWD-071, JWD-108, JWD-150
 - Requirements: FR-033, NFR-008, NFR-012, NFR-021
 - Surface: Desktop: Settings -> Backups -> Restore and review
 - Deliverable: Password/decryption validation, import preview and recoverable workspace replacement without automatic remote writes.
@@ -2359,7 +2639,7 @@ Verification:
 ### JWD-044 - Disconnect connections and erase local data without losing unrelated work
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-061, JWD-072, JWD-108
+- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-061, JWD-072, JWD-108, JWD-150
 - Requirements: FR-020, NFR-003, NFR-004, NFR-008, FR-021, FR-027, FR-031, FR-033, NFR-013, NFR-021
 - Surface: Desktop: Settings > Disconnect and Erase local data
 - Deliverable: Distinct disconnect/erase workflows, credential cleanup and generation-safe cross-window invalidation.
@@ -2382,7 +2662,7 @@ Verification:
 ### JWD-045 - Verify keyboard focus, overlays and feedback across screens
 
 - Release / kind: MVP / test
-- Dependencies: JWD-039, JWD-042, JWD-044, JWD-132, JWD-133, JWD-134, JWD-135, JWD-136, JWD-137, JWD-138
+- Dependencies: JWD-039, JWD-042, JWD-044, JWD-132, JWD-133, JWD-134, JWD-135, JWD-136, JWD-137, JWD-138, JWD-150
 - Requirements: NFR-006, NFR-021
 - Surface: Desktop: all MVP screens
 - Deliverable: Accessible navigation and consistent focus-managed confirmation/error feedback.
@@ -2407,7 +2687,7 @@ Verification:
 ### JWD-046 - Walk through personal tools and account lifecycle
 
 - Release / kind: MVP / test
-- Dependencies: JWD-045, JWD-070, JWD-071, JWD-072
+- Dependencies: JWD-045, JWD-070, JWD-071, JWD-072, JWD-150
 - Requirements: FR-017, FR-018, FR-019, FR-020, NFR-006, NFR-007, FR-031, FR-032, FR-033, NFR-012, NFR-021
 - Surface: Desktop: personal tools and account lifecycle
 - Deliverable: Phase 5 evidence for S7 and S8 with local files and restarted application state.
@@ -2454,7 +2734,7 @@ Verification:
 ### JWD-047 - Review dependency licenses and desktop trust boundaries
 
 - Release / kind: MVP / security
-- Dependencies: JWD-046, JWD-101, JWD-110, JWD-118, JWD-119, JWD-120, JWD-121, JWD-124
+- Dependencies: JWD-046, JWD-101, JWD-110, JWD-118, JWD-119, JWD-120, JWD-121, JWD-124, JWD-150
 - Requirements: NFR-003, NFR-007, FR-028, NFR-010, NFR-011, NFR-012, NFR-013
 - Surface: Windows release candidate: permission and dependency audit
 - Deliverable: Locked dependency/license inventory, vulnerability findings and negative capability/CSP tests.
@@ -2475,7 +2755,7 @@ Verification:
 ### JWD-048 - Rehearse local database upgrade and recovery
 
 - Release / kind: MVP / test
-- Dependencies: JWD-046, JWD-072, JWD-108
+- Dependencies: JWD-046, JWD-072, JWD-108, JWD-150
 - Requirements: NFR-008, FR-031, FR-032, FR-033, NFR-012
 - Surface: Desktop: startup recovery and backup/restore procedure
 - Deliverable: Verified backup/restore, failed-upgrade recovery and downgrade compatibility policy.
@@ -2496,7 +2776,7 @@ Verification:
 ### JWD-112 - Reconcile implemented Windows diagrams before the release candidate
 
 - Release / kind: MVP / docs
-- Dependencies: JWD-046, JWD-047, JWD-048, JWD-111
+- Dependencies: JWD-046, JWD-047, JWD-048, JWD-111, JWD-150
 - Requirements: NFR-016, NFR-007, NFR-008, NFR-011
 - Surface: Documentation: docs/diagrams/README.md -> Reconcile implemented Windows diagrams before the release candidate
 - Deliverable: An evidence-backed Windows diagram/catalog consistency review, DDL/command/component/deployment mapping and open release-only delta list before JWD-049.
@@ -2539,7 +2819,7 @@ Verification:
 ### JWD-049 - Prepare and install a Windows NSIS candidate
 
 - Release / kind: MVP / release
-- Dependencies: JWD-047, JWD-048, JWD-073, JWD-112, JWD-123, JWD-124
+- Dependencies: JWD-047, JWD-048, JWD-073, JWD-112, JWD-123, JWD-124, JWD-150
 - Requirements: NFR-002, NFR-007, NFR-011, NFR-021
 - Surface: Windows: NSIS installer and installed application
 - Deliverable: Product icon/identifier, NSIS configuration and clean-machine install/upgrade/uninstall evidence.
@@ -2564,7 +2844,7 @@ Verification:
 ### JWD-122 - Generate release component inventory and provenance
 
 - Release / kind: MVP / release
-- Dependencies: JWD-049, JWD-120
+- Dependencies: JWD-049, JWD-120, JWD-150
 - Requirements: NFR-019, NFR-007, NFR-011
 - Surface: Release candidate: component/provenance manifest and artifact verification command
 - Deliverable: Validated machine-readable SBOM, source/build/lock/toolchain/workflow provenance and retained release evidence bound to exact candidate binary/installer hashes.
@@ -2586,7 +2866,7 @@ Verification:
 ### JWD-125 - Rehearse incident response and emergency patch delivery
 
 - Release / kind: MVP / test
-- Dependencies: JWD-122, JWD-123, JWD-124
+- Dependencies: JWD-122, JWD-123, JWD-124, JWD-150
 - Requirements: NFR-020, NFR-019, NFR-008
 - Surface: Local Windows candidate and incident-response tabletop: synthetic emergency patch scenario
 - Deliverable: docs/INCIDENT_RESPONSE.md and recorded local tabletop/patch rehearsal using synthetic exposure/compromised-release scenarios and the manual-download model.
@@ -2608,7 +2888,7 @@ Verification:
 ### JWD-050 - Run release acceptance against synthetic and sandbox Jira
 
 - Release / kind: MVP / test
-- Dependencies: JWD-049, JWD-122, JWD-125
+- Dependencies: JWD-049, JWD-122, JWD-125, JWD-150
 - Requirements: NFR-004, NFR-005, NFR-006, NFR-007, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, NFR-010, NFR-011, NFR-012, NFR-013, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-045, NFR-014, NFR-015, NFR-021
 - Surface: Windows release candidate and authorized Jira sandbox
 - Deliverable: Scenario-complete native acceptance and separately authorized live Jira compatibility evidence.
@@ -2633,7 +2913,7 @@ Verification:
 ### JWD-051 - Walk through final release readiness and hand off
 
 - Release / kind: MVP / release
-- Dependencies: JWD-050, JWD-122, JWD-123, JWD-124, JWD-125
+- Dependencies: JWD-050, JWD-122, JWD-123, JWD-124, JWD-125, JWD-150
 - Requirements: NFR-007, NFR-008, NFR-011, NFR-021
 - Surface: Windows: installed release candidate and release checklist
 - Deliverable: A release-readiness report, recovery instructions and owner-reviewed exact artifact hashes.
@@ -2659,7 +2939,7 @@ Verification:
 ### JWD-052 - Gate any optional automatic publication proposal
 
 - Release / kind: LATER / spike
-- Dependencies: JWD-051
+- Dependencies: JWD-051, JWD-150
 - Requirements: LFR-008, NFR-005
 - Surface: Desktop: explicitly labelled offline prototype
 - Deliverable: A separately owner-approved assessment of automatic publication/scheduling beyond the MVP manual draft workflow.
@@ -2679,7 +2959,7 @@ Verification:
 ### JWD-053 - Add a separately reviewed browser-based Jira sign-in mode
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-051
+- Dependencies: JWD-051, JWD-150
 - Requirements: LFR-002, NFR-021
 - Surface: Desktop: Setup > approved authentication mode
 - Deliverable: A separate authentication adapter with provider registration, host policy and expiry/reconnection UX.
@@ -2701,7 +2981,7 @@ Verification:
 ### JWD-054 - Import selected browser-data exports
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-051
+- Dependencies: JWD-051, JWD-150
 - Requirements: LFR-003, NFR-021
 - Surface: Desktop: Settings > Import reference-app export
 - Deliverable: A bounded preview/import flow for documented user-selected local-tool exports.
@@ -2723,7 +3003,7 @@ Verification:
 ### JWD-055 - Verify macOS and Linux platform adapters and packages
 
 - Release / kind: LATER / release
-- Dependencies: JWD-051
+- Dependencies: JWD-051, JWD-150
 - Requirements: LFR-004, NFR-002, NFR-021
 - Surface: macOS/Linux: installed application
 - Deliverable: Platform credential/file/window adapters and independently verified packages.
@@ -2745,7 +3025,7 @@ Verification:
 ### JWD-056 - Add optional global shortcuts and launch-at-login
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-051
+- Dependencies: JWD-051, JWD-150
 - Requirements: LFR-009, NFR-021
 - Surface: Desktop: Settings > Desktop integration and tray
 - Deliverable: Explicit desktop convenience settings behind OS adapters.
@@ -2767,7 +3047,7 @@ Verification:
 ### JWD-057 - Walk through the owner-selected expansion scope
 
 - Release / kind: LATER / test
-- Dependencies: JWD-052, JWD-053, JWD-054, JWD-055, JWD-056
+- Dependencies: JWD-052, JWD-053, JWD-054, JWD-055, JWD-056, JWD-150
 - Requirements: LFR-008, LFR-002, LFR-003, LFR-004, LFR-009, NFR-021
 - Surface: Installed application: owner-selected expansion scenarios
 - Deliverable: Scenario evidence only for explicitly selected and accepted optional features.
@@ -2791,7 +3071,7 @@ Verification:
 ### JWD-113 - Design Android deployment and platform interaction differences
 
 - Release / kind: LATER / docs
-- Dependencies: JWD-051, JWD-110
+- Dependencies: JWD-051, JWD-110, JWD-150
 - Requirements: LFR-006, NFR-009
 - Surface: Documentation: docs/diagrams/README.md -> Design Android deployment and platform interaction differences
 - Deliverable: Later android-design.md: Android deployment and platform-specific lifecycle/secure-store/unlock/file/provider/backup interaction diagrams before JWD-075.
@@ -2812,7 +3092,7 @@ Verification:
 ### JWD-075 - Prove the Android target and native adapter boundaries
 
 - Release / kind: LATER / spike
-- Dependencies: JWD-051, JWD-059, JWD-072, JWD-113
+- Dependencies: JWD-051, JWD-059, JWD-072, JWD-113, JWD-150
 - Requirements: LFR-006, NFR-009
 - Surface: Android: native diagnostic launch
 - Deliverable: A real Android diagnostic artifact, shared-core build and platform capability inventory.
@@ -2832,7 +3112,7 @@ Verification:
 ### JWD-076 - Open the local workspace and save work on Android
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-075
+- Dependencies: JWD-075, JWD-150
 - Requirements: LFR-006, FR-021, FR-023, FR-024, NFR-009, NFR-021
 - Surface: Android: workspace -> Quick entry -> local save
 - Deliverable: Android profile/storage/credential adapters and a touch-first local-entry vertical slice.
@@ -2854,7 +3134,7 @@ Verification:
 ### JWD-077 - Adapt timer lifecycle and controls for Android
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-076, JWD-019
+- Dependencies: JWD-076, JWD-019, JWD-150
 - Requirements: LFR-006, FR-011, FR-012, NFR-009, NFR-021
 - Surface: Android: Timer and lifecycle recovery
 - Deliverable: Mobile timer controls and lifecycle recovery using the shared persistent session model.
@@ -2876,7 +3156,7 @@ Verification:
 ### JWD-078 - Connect providers and publish reviewed work on Android
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-077, JWD-065, JWD-068
+- Dependencies: JWD-077, JWD-065, JWD-068, JWD-150
 - Requirements: LFR-006, FR-025, FR-026, FR-027, FR-030, FR-037, FR-038, FR-039, FR-040, FR-041, NFR-021
 - Surface: Android: Connections -> Work -> Pending changes
 - Deliverable: Mobile connection, issue lookup and pending-change/conflict review through existing Rust provider contracts.
@@ -2899,7 +3179,7 @@ Verification:
 ### JWD-079 - Exchange encrypted backups and files on Android
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-078, JWD-072
+- Dependencies: JWD-078, JWD-072, JWD-150
 - Requirements: LFR-006, FR-031, FR-032, FR-033, NFR-021
 - Surface: Android: Settings -> Backups; Notes / CSV export
 - Deliverable: Mobile document-picker/secure-storage integration for established backup, restore, notes and CSV contracts.
@@ -2921,7 +3201,7 @@ Verification:
 ### JWD-080 - Walk through Android feature parity and release readiness
 
 - Release / kind: LATER / release
-- Dependencies: JWD-079, JWD-046, JWD-050
+- Dependencies: JWD-079, JWD-046, JWD-050, JWD-150
 - Requirements: LFR-006, NFR-007, NFR-009, NFR-011, NFR-021
 - Surface: Android: installed candidate scenario walkthrough
 - Deliverable: Observed mobile parity matrix and a reviewed Android release candidate with remaining platform differences disclosed.
@@ -2945,7 +3225,7 @@ Verification:
 ### JWD-114 - Design iOS deployment and platform interaction differences
 
 - Release / kind: LATER / docs
-- Dependencies: JWD-051, JWD-110
+- Dependencies: JWD-051, JWD-110, JWD-150
 - Requirements: LFR-007, NFR-009
 - Surface: Documentation: docs/diagrams/README.md -> Design iOS deployment and platform interaction differences
 - Deliverable: Later ios-design.md: iOS deployment and platform-specific lifecycle/secure-store/unlock/file/provider/backup interaction diagrams before JWD-081.
@@ -2966,7 +3246,7 @@ Verification:
 ### JWD-081 - Prove the iOS target and native adapter boundaries
 
 - Release / kind: LATER / spike
-- Dependencies: JWD-051, JWD-059, JWD-072, JWD-114
+- Dependencies: JWD-051, JWD-059, JWD-072, JWD-114, JWD-150
 - Requirements: LFR-007, NFR-009
 - Surface: iOS: native diagnostic launch
 - Deliverable: A real iOS diagnostic artifact, shared-core build and platform capability inventory.
@@ -2986,7 +3266,7 @@ Verification:
 ### JWD-082 - Open the local workspace and save work on iOS
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-081
+- Dependencies: JWD-081, JWD-150
 - Requirements: LFR-007, FR-021, FR-023, FR-024, NFR-009, NFR-021
 - Surface: iOS: workspace -> Quick entry -> local save
 - Deliverable: iOS profile/storage/credential adapters and a touch-first local-entry vertical slice.
@@ -3008,7 +3288,7 @@ Verification:
 ### JWD-083 - Adapt timer lifecycle and controls for iOS
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-082, JWD-019
+- Dependencies: JWD-082, JWD-019, JWD-150
 - Requirements: LFR-007, FR-011, FR-012, NFR-009, NFR-021
 - Surface: iOS: Timer and lifecycle recovery
 - Deliverable: Mobile timer controls and lifecycle recovery using the shared persistent session model.
@@ -3030,7 +3310,7 @@ Verification:
 ### JWD-084 - Connect providers and publish reviewed work on iOS
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-083, JWD-065, JWD-068
+- Dependencies: JWD-083, JWD-065, JWD-068, JWD-150
 - Requirements: LFR-007, FR-025, FR-026, FR-027, FR-030, FR-037, FR-038, FR-039, FR-040, FR-041, NFR-021
 - Surface: iOS: Connections -> Work -> Pending changes
 - Deliverable: Mobile connection, issue lookup and pending-change/conflict review through existing Rust provider contracts.
@@ -3053,7 +3333,7 @@ Verification:
 ### JWD-085 - Exchange encrypted backups and files on iOS
 
 - Release / kind: LATER / feature
-- Dependencies: JWD-084, JWD-072
+- Dependencies: JWD-084, JWD-072, JWD-150
 - Requirements: LFR-007, FR-031, FR-032, FR-033, NFR-021
 - Surface: iOS: Settings -> Backups; Notes / CSV export
 - Deliverable: Mobile document-picker/secure-storage integration for established backup, restore, notes and CSV contracts.
@@ -3075,7 +3355,7 @@ Verification:
 ### JWD-086 - Walk through iOS feature parity and release readiness
 
 - Release / kind: LATER / release
-- Dependencies: JWD-085, JWD-046, JWD-050
+- Dependencies: JWD-085, JWD-046, JWD-050, JWD-150
 - Requirements: LFR-007, NFR-007, NFR-009, NFR-011, NFR-021
 - Surface: iOS: installed candidate scenario walkthrough
 - Deliverable: Observed mobile parity matrix and a reviewed iOS release candidate with remaining platform differences disclosed.

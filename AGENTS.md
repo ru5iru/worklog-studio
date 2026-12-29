@@ -57,7 +57,7 @@ Use the owner's existing configured Git author/committer identity; never overrid
 - Backups exclude transient Jira history, tokens, OS keys and unlock material. Earlier snapshots may contain now-published drafts; restore reconnects identities and holds provider-bound drafts for reconciliation without automatic sends.
 - One Windows instance; second launch shows it. Main close hides to tray. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel. Failed save retains the app/session; sleep-gap inclusion stays explicit.
 - API-token Jira mode remains MVP, OAuth later. Standalone distribution is not Marketplace registration. JWD-073 assesses broader guidance applicability before public release; it is not an ancestor of native/offline product tasks. No invented vendor approval or silent OAuth/hosting.
-- Preserve historical JWD IDs, requirement descriptions and evidence. FR-036 is retired explicitly; use brownfield dependency/file order. The tracker retains JWD-001 through JWD-131 and adds corrective TODO tasks JWD-132 through JWD-138. Consult canonical state and CURRENT_STATE.md; future IDs exceed JWD-138. Preserve existing non-TODO task objects during planning.
+- Preserve historical JWD IDs, requirement descriptions and evidence. FR-036 is retired explicitly; use brownfield dependency/file order. The tracker retains JWD-001 through JWD-138 and adds prototype TODO tasks JWD-139 through JWD-150. Consult canonical state and CURRENT_STATE.md; future IDs exceed JWD-150. Preserve existing non-TODO task objects during planning.
 - Record native hardware/build/workload measurements before setting performance budgets; no guaranteed latency/RAM/size claims from framework choice.
 
 ## Diagram design and maintenance
@@ -78,3 +78,11 @@ Read docs/STYLE_GUIDE.md and DESIGN.md before UI work. Preserve source colors/th
 ## Corrective UI follow-up
 
 JWD-132..138 implement the 2026-12-29 source-review findings and owner-reported oversized floating timer; they do not reopen prior DONE tasks. Read CURRENT_STATE, REPOSITORY_ANALYSIS, STYLE_GUIDE, DESIGN and TEST_STRATEGY before this work. Preserve all existing timer/publication/provider boundaries. Use rendered interaction tests and exact-candidate native evidence for focus, notes, date/zone, keyboard, contrast and compact window acceptance; source-string checks alone cannot prove these. JWD-043 owns durable preferences and JWD-045/046/050 consolidate regression evidence. The STYLE_GUIDE floating dimensions are working targets pending measured native acceptance, not verified measurements.
+
+## Mandatory prototype-first gate
+
+Owner direction/NFR-022 requires complete Windows MVP HTML screen/flow review before further development. PROTOTYPE_PLAN.md owns 54 review surfaces and the separate JWD-139..150 task set. All 43 pre-existing TODO tasks depend on JWD-150, including corrective JWD-132..138 and later work; preserve every DONE object/status. First eligible after this plan is accepted/integrated: JWD-139, not an implementation task.
+
+Prototype authoring stays in `prototypes/windows/`, offline and synthetic, outside product imports/builds. No real credentials, provider requests, IPC, file operations, durable browser state or duplicate business-rule engine. Browser interaction/asset/coverage verification is its review surface; normal repository CI still applies and native acceptance is not waived for real app changes. OS/floating/tray/installer proxies never count as native proof.
+
+JWD-150 cannot be DONE without explicit owner approval of the exact reviewed artifact and an implementation-delta plan. Silence, green CI, a merge or permission to plan is not design approval. Add future implementation follow-ups above JWD-150 when approved design changes need them; keep them gated and never reopen completed tasks. Actual flow changes update affected design diagrams and later native evidence in their implementing tasks.
