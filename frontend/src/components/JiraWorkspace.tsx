@@ -3,17 +3,21 @@ import {
   ArrowRightLeft,
   CheckCircle2,
   Copy,
+  Download,
   Edit3,
   ExternalLink,
+  History,
   Link2,
   PanelRightOpen,
   Plus,
   RefreshCw,
+  Save,
   Scissors,
   Search,
   Send,
   Trash2,
   Undo2,
+  Upload,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -25,12 +29,16 @@ import {
   createLocalWorklog,
   executeJiraIssueTransition,
   executeSplitGroup,
+  exportNotesFile,
   fetchJiraIssueWorklogs,
   findJiraIssueByKey,
   getDeletedUndoBuffer,
+  getNote,
+  importNotesFile,
   listJiraConnections,
   listJiraIssueTransitions,
   listJiraReceiptsAndPending,
+  listRecentItems,
   loadAssignedJiraIssues,
   publishJiraDraft,
   reconcileCheckCandidates,
@@ -38,6 +46,7 @@ import {
   reconcileMarkNotApplied,
   recreateFromDeletedUndoBuffer,
   resolveConflictReviseLocal,
+  saveNote,
   stageRemoteWorklogDelete,
   stageRemoteWorklogEdit,
   stageRemoteWorklogSplit,
@@ -55,6 +64,7 @@ import type {
   LocalWorklog,
   PreflightConflict,
   ReceiptsAndPending,
+  RecentItem,
   ReconciliationCheck,
   RemoteWorklog,
 } from "../contracts";
@@ -117,6 +127,12 @@ export function JiraWorkspace({
   const [inspectErr, setInspectErr] = useState("");
   const [navStatus, setNavStatus] = useState("");
   const [sessionWorklogs, setSessionWorklogs] = useState<IssueWorklogs | null>(null);
+  const [recentExternal, setRecentExternal] = useState<RecentItem[]>([]);
+  const [noteBody, setNoteBody] = useState("");
+  const [noteSavedBody, setNoteSavedBody] = useState("");
+  const [noteStatus, setNoteStatus] = useState("");
+  const [noteErr, setNoteErr] = useState("");
+  const [noteBusy, setNoteBusy] = useState(false);
 
   const [bindKeyInput, setBindKeyInput] = useState("");
   const [reviewDraft, setReviewDraft] = useState<LocalWorklog | null>(null);
@@ -165,17 +181,133 @@ export function JiraWorkspace({
   const [splitApprove2, setSplitApprove2] = useState(false);
 
   const refreshConnections = useCallback(async () => {
-    const [res, rec] = await Promise.all([
+    const [res, rec, recents] = await Promise.all([
       listJiraConnections(profileId),
       listJiraReceiptsAndPending(profileId),
+      listRecentItems(profileId),
     ]);
     setDisclosure(res.authModeDisclosure);
     setConnections(res.connections);
     setReceiptsData(rec);
+    setRecentExternal(recents.filter((r) => r.scopeKind === "external_item"));
     if (!selectedConnId && res.connections.length > 0) {
       setSelectedConnId(res.connections[0].connectionId);
     }
   }, [profileId, selectedConnId]);
+
+  useEffect(() => {
+    if (!inspected) {
+      setNoteBody("");
+      setNoteSavedBody("");
+      setNoteStatus("");
+      setNoteErr("");
+      return;
+    }
+    let active = true;
+    setNoteStatus("");
+    setNoteErr("");
+    void getNote({
+      profileId,
+      scopeKind: "external_item",
+      scopeId: inspected.itemKey,
+      connectionId: inspected.connectionId,
+    })
+      .then((rec) => {
+        if (!active) return;
+        const text = rec?.body ?? "";
+        setNoteBody(text);
+        setNoteSavedBody(text);
+      })
+      .catch((e: unknown) => {
+        if (active) setNoteErr(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [profileId, inspected]);
+
+  const onSaveIssueNote = async () => {
+    if (!inspected) return;
+    setNoteBusy(true);
+    setNoteErr("");
+    setNoteStatus("");
+    try {
+      const saved = await saveNote({
+        profileId,
+        scopeKind: "external_item",
+        scopeId: inspected.itemKey,
+        connectionId: inspected.connectionId,
+        body: noteBody,
+      });
+      setNoteSavedBody(saved.body);
+      setNoteStatus(`Saved note locally (${saved.updatedAtUtc}).`);
+    } catch (e: unknown) {
+      // Preserve typed text on save error
+      setNoteErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setNoteBusy(false);
+    }
+  };
+
+  const onImportNotes = async () => {
+    if (!selectedConnId) return;
+    setNoteErr("");
+    setNoteStatus("");
+    try {
+      const res = await importNotesFile(profileId, selectedConnId);
+      if (res.outcome === "cancelled") {
+        setNoteStatus("Notes import cancelled — no file read.");
+      } else {
+        setNoteStatus(
+          `Imported ${res.count} note section(s) from ${res.filePath ?? "selected file"} into this connection.`,
+        );
+        if (inspected && inspected.connectionId === selectedConnId) {
+          const refreshed = await getNote({
+            profileId,
+            scopeKind: "external_item",
+            scopeId: inspected.itemKey,
+            connectionId: inspected.connectionId,
+          });
+          const text = refreshed?.body ?? "";
+          setNoteBody(text);
+          setNoteSavedBody(text);
+        }
+      }
+    } catch (e: unknown) {
+      setNoteErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const onExportNotes = async () => {
+    if (!selectedConnId) return;
+    setNoteErr("");
+    setNoteStatus("");
+    try {
+      const res = await exportNotesFile(profileId, selectedConnId);
+      if (res.outcome === "cancelled") {
+        setNoteStatus("Notes export cancelled — no file written.");
+      } else {
+        setNoteStatus(
+          `Exported ${res.count} note section(s) for this connection to ${res.filePath ?? "selected file"}.`,
+        );
+      }
+    } catch (e: unknown) {
+      setNoteErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const onReopenRecent = async (item: RecentItem) => {
+    if (!item.connectionId) return;
+    setSelectedConnId(item.connectionId);
+    setInspectErr("");
+    try {
+      const found = await findJiraIssueByKey(profileId, item.connectionId, item.scopeId);
+      setInspected(found);
+      setTransitions([]);
+    } catch (e: unknown) {
+      setInspectErr(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   useEffect(() => {
     void refreshConnections().catch((e: unknown) => {
@@ -799,6 +931,67 @@ export function JiraWorkspace({
           )}
         </div>
 
+        <div className="inspector-section" id="inspector-notes-section">
+          <h3>
+            Notes ({conn?.safeName ?? inspected.connectionId})
+          </h3>
+          <textarea
+            id="issue-note-input"
+            rows={4}
+            value={noteBody}
+            onChange={(e) => setNoteBody(e.target.value)}
+            placeholder="Personal notes for this issue (stored locally, scoped to this connection)…"
+            aria-label="Issue note"
+          />
+          <div className="btn-row">
+            <Button
+              id="issue-note-save-btn"
+              size="sm"
+              variant="primary"
+              loading={noteBusy}
+              onClick={() => void onSaveIssueNote()}
+            >
+              <Save aria-hidden="true" />
+              <span>Save note</span>
+            </Button>
+            {noteBody !== noteSavedBody && (
+              <StatusBadge tone="warn">Unsaved changes</StatusBadge>
+            )}
+          </div>
+          <div className="btn-row">
+            <Button
+              id="notes-import-btn"
+              size="sm"
+              variant="ghost"
+              disabled={!selectedConnId}
+              onClick={() => void onImportNotes()}
+            >
+              <Upload aria-hidden="true" />
+              <span>Import file…</span>
+            </Button>
+            <Button
+              id="notes-export-btn"
+              size="sm"
+              variant="ghost"
+              disabled={!selectedConnId}
+              onClick={() => void onExportNotes()}
+            >
+              <Download aria-hidden="true" />
+              <span>Export file…</span>
+            </Button>
+          </div>
+          {noteStatus && (
+            <Banner id="issue-note-status" tone="ok">
+              {noteStatus}
+            </Banner>
+          )}
+          {noteErr && (
+            <Banner id="issue-note-err" tone="err">
+              {noteErr}
+            </Banner>
+          )}
+        </div>
+
         {sessionWorklogs && sessionWorklogs.issueKey === inspected.itemKey && (
           <div className="inspector-section" id="session-worklogs-panel">
             <h3>
@@ -1109,6 +1302,23 @@ export function JiraWorkspace({
 
           <div className="issues-split">
             <div className="issues-pane">
+              {recentExternal.length > 0 && (
+                <div className="toolbar" id="recent-issues-strip">
+                  <History size={14} aria-hidden="true" />
+                  <span className="detail-text">Recent:</span>
+                  {recentExternal.map((r) => (
+                    <Button
+                      key={r.recentId}
+                      size="sm"
+                      variant="ghost"
+                      data-recent-issue={r.scopeId}
+                      onClick={() => void onReopenRecent(r)}
+                    >
+                      <KeyBadge>{r.label}</KeyBadge>
+                    </Button>
+                  ))}
+                </div>
+              )}
               {assigned ? (
                 <>
                   <div className="toolbar">

@@ -910,3 +910,127 @@ export async function loadSummaryHeatmap(input: {
     },
   })) as import("./contracts").SummaryHeatmap;
 }
+
+
+export async function exportSummaryCsv(input: {
+  profileId: string;
+  periodKind: "week" | "month" | "custom";
+  startDate: string;
+  endDate?: string | null;
+  ianaZone: string;
+  connectionId?: string | null;
+  dailyTargetSecs?: number;
+}): Promise<import("./contracts").CsvExportResult> {
+  return (await invoke<unknown>("summary_export_csv", {
+    payload: {
+      profileId: input.profileId,
+      periodKind: input.periodKind,
+      startDate: input.startDate,
+      endDate: input.endDate ?? null,
+      ianaZone: input.ianaZone,
+      connectionId: input.connectionId ?? null,
+      dailyTargetSecs: input.dailyTargetSecs ?? 28800,
+      forceRefresh: false,
+    },
+  })) as import("./contracts").CsvExportResult;
+}
+
+export async function getNote(input: {
+  profileId: string;
+  scopeKind: "local_project" | "local_task" | "external_item";
+  scopeId: string;
+  connectionId?: string | null;
+}): Promise<import("./contracts").NoteRecord | null> {
+  return (await invoke<unknown>("notes_get", {
+    payload: {
+      profileId: input.profileId,
+      scopeKind: input.scopeKind,
+      scopeId: input.scopeId,
+      connectionId: input.connectionId ?? null,
+    },
+  })) as import("./contracts").NoteRecord | null;
+}
+
+export async function saveNote(input: {
+  profileId: string;
+  scopeKind: "local_project" | "local_task" | "external_item";
+  scopeId: string;
+  connectionId?: string | null;
+  body: string;
+}): Promise<import("./contracts").NoteRecord> {
+  return (await invoke<unknown>("notes_save", {
+    payload: {
+      profileId: input.profileId,
+      scopeKind: input.scopeKind,
+      scopeId: input.scopeId,
+      connectionId: input.connectionId ?? null,
+      body: input.body,
+    },
+  })) as import("./contracts").NoteRecord;
+}
+
+export async function importNotesFile(
+  profileId: string,
+  connectionId: string,
+): Promise<import("./contracts").NotesFileExchangeResult> {
+  return (await invoke<unknown>("notes_import_file", {
+    payload: { profileId, connectionId },
+  })) as import("./contracts").NotesFileExchangeResult;
+}
+
+export async function exportNotesFile(
+  profileId: string,
+  connectionId: string,
+): Promise<import("./contracts").NotesFileExchangeResult> {
+  return (await invoke<unknown>("notes_export_file", {
+    payload: { profileId, connectionId },
+  })) as import("./contracts").NotesFileExchangeResult;
+}
+
+export async function listTemplates(
+  profileId: string,
+): Promise<import("./contracts").WorklogTemplate[]> {
+  return (await invoke<unknown>("templates_list", {
+    payload: { profileId },
+  })) as import("./contracts").WorklogTemplate[];
+}
+
+export async function upsertTemplate(input: {
+  profileId: string;
+  templateId?: string | null;
+  name: string;
+  projectId?: string | null;
+  taskId?: string | null;
+  connectionId?: string | null;
+  targetIssueKey?: string | null;
+  durationInput: string;
+  description: string;
+}): Promise<import("./contracts").WorklogTemplate> {
+  return (await invoke<unknown>("templates_upsert", {
+    payload: {
+      profileId: input.profileId,
+      templateId: input.templateId ?? null,
+      name: input.name,
+      projectId: input.projectId ?? null,
+      taskId: input.taskId ?? null,
+      connectionId: input.connectionId ?? null,
+      targetIssueKey: input.targetIssueKey ?? null,
+      durationInput: input.durationInput,
+      description: input.description,
+    },
+  })) as import("./contracts").WorklogTemplate;
+}
+
+export async function deleteTemplate(profileId: string, templateId: string): Promise<boolean> {
+  return (await invoke<unknown>("templates_delete", {
+    payload: { profileId, templateId },
+  })) as boolean;
+}
+
+export async function listRecentItems(
+  profileId: string,
+): Promise<import("./contracts").RecentItem[]> {
+  return (await invoke<unknown>("recents_list", {
+    payload: { profileId },
+  })) as import("./contracts").RecentItem[];
+}

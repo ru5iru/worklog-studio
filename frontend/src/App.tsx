@@ -743,7 +743,7 @@ function MainAppShell() {
           Drafts: <strong>{statusMeta.draftCount}</strong>
         </span>
         <span className="statusbar-spacer" />
-        <span className="statusbar-optional">CSV export: upcoming</span>
+        <span className="statusbar-optional">Local-first SQLite</span>
         <span className="mono" id="statusbar-theme">
           Theme: {resolved} ({preference})
         </span>

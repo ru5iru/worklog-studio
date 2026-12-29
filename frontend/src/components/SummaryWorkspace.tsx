@@ -2,13 +2,14 @@ import {
   AlertTriangle,
   BarChart3,
   Calendar,
+  Download,
   FolderKanban,
   Grid3X3,
   List,
   RefreshCw,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { listJiraConnections, loadSummaryPeriod } from "../bridge";
+import { exportSummaryCsv, listJiraConnections, loadSummaryPeriod } from "../bridge";
 import type { JiraConnection, SummaryPeriodBundle } from "../contracts";
 import {
   Banner,
@@ -52,6 +53,8 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [csvBusy, setCsvBusy] = useState(false);
+  const [csvStatus, setCsvStatus] = useState("");
   const [bundle, setBundle] = useState<SummaryPeriodBundle | null>(null);
 
   useEffect(() => {
@@ -87,6 +90,33 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
   useEffect(() => {
     void fetchPeriod(false);
   }, [fetchPeriod]);
+
+  const onExportCsv = async () => {
+    setCsvBusy(true);
+    setCsvStatus("");
+    setError("");
+    try {
+      const res = await exportSummaryCsv({
+        profileId,
+        periodKind,
+        startDate,
+        endDate: periodKind === "custom" ? endDate : null,
+        ianaZone,
+        connectionId: connectionId || null,
+      });
+      if (res.outcome === "cancelled") {
+        setCsvStatus("CSV export cancelled — no file was written.");
+      } else {
+        setCsvStatus(
+          `Exported ${res.rowCount} row(s) (${res.remoteComplete ? "Combined" : "Local-only"}) to ${res.filePath ?? res.suggestedFilename}.`,
+        );
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCsvBusy(false);
+    }
+  };
 
   const onStepWeek = (deltaDays: number) => {
     const parts = startDate.split("-").map(Number);
@@ -191,6 +221,16 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
         >
           <RefreshCw aria-hidden="true" />
           <span>Refresh</span>
+        </Button>
+
+        <Button
+          id="summary-export-csv-btn"
+          size="sm"
+          loading={csvBusy}
+          onClick={() => void onExportCsv()}
+        >
+          <Download aria-hidden="true" />
+          <span>Export CSV</span>
         </Button>
 
         <div className="navbar-spacer" />
@@ -300,6 +340,12 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
         {error && (
           <Banner id="summary-error-banner" tone="err">
             {error}
+          </Banner>
+        )}
+
+        {csvStatus && (
+          <Banner id="summary-csv-status" tone="ok">
+            {csvStatus}
           </Banner>
         )}
 
