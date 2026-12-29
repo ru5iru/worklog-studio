@@ -4,7 +4,7 @@
 
 Purpose: describe runtime boundaries and target design. Update when: a component, contract, data flow or UI composition boundary changes.
 
-At inspected base c055428, React, Rust core/use cases, SQLite, OS adapters, Jira, timers and phase-4 maintenance exist. See [CURRENT_STATE.md](CURRENT_STATE.md) and task records for implemented scope; full Summary/tools/backups/release remain pending. This revision changes planning only.
+At inspected base 7bcdf16, React/Rust/SQLite/OS foundations, Jira/publication, timer/maintenance, reference styling, Summary/export and notes/templates/recents exist. [CURRENT_STATE.md](CURRENT_STATE.md) owns the implementation inventory and remaining work. JWD-132..138 are planned corrective changes; this revision changes no runtime behavior.
 
 ~~~mermaid
 flowchart TD
@@ -83,3 +83,11 @@ The overview above is a target sketch, not the complete design pack. [DIAGRAM_PL
 ## Native development environment
 
 Owner-approved [ADR-0011](adr/0011-ci-build-and-local-runtime.md) separates the Windows CI build host from this standard-user editing/runtime-test client, which has no MSVC/SDK. Both exact-candidate workflows and local execution of the verified private native artifact remain required per [NATIVE_READINESS.md](NATIVE_READINESS.md). This engineering arrangement does not add a hosted application service or alter the Rust/webview runtime boundary. Actual setup evidence lives in [JWD-001](evidence/JWD-001.md).
+
+## Planned corrective presentation boundaries
+
+JWD-132..138 retain the architecture above; [DESIGN.md](DESIGN.md) and [STYLE_GUIDE.md](STYLE_GUIDE.md) own composition and acceptance. Shared overlay lifetime/focus and dirty editor state are presentation concerns. Note writes remain native and scoped to the original profile/connection/issue; asynchronous responses cannot replace another editor. A context change waits for explicit Save/Discard/Cancel where it would lose edits.
+
+JWD-133 obtains current time/date and validated zone through the native clock/OS boundary and carries the selected report zone explicitly into local entry. Maintenance staging preserves intended source instants and uses reviewed native context rather than fixed date/time payloads. Use or extend narrow typed commands only as actually required; specify bounded DTO/error/fallback behavior in INTERFACE_CONTRACTS before implementation. Rust remains authoritative for range/date conversion and saved instants; React may format returned timestamps. JWD-043 subsequently supplies durable preference values through the same boundary.
+
+JWD-137 coordinates native client/minimum geometry with compact webview content, preserving the floating capability allowlist and the one Rust timer. Removing product ACL diagnostics does not remove capability-denial tests. No webview filesystem/network/credential access, generic window relay, provider mutation, database migration or new dependency is approved by this plan. Implementing tasks update actual affected interaction/lifecycle diagrams and reviewed contracts when necessary; no diagram status is advanced here.

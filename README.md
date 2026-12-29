@@ -2,13 +2,13 @@
 
 A standalone personal worklog tool with a portable Rust business core and Tauri 2 shell. Windows 11 x64 first; Android/iOS later. Local projects/tasks and entries work without providers; optional multiple Jira connections support explicitly reviewed publication.
 
-**Status: in development, version 0.0.0; no accepted installer/release is claimed.** React/native foundations, local work, Jira publication/recovery, timers and maintenance are implemented with task evidence through phase 4. Full Summary, personal tools, backup UI and release work remain pending. [Current state](docs/CURRENT_STATE.md) distinguishes source, recorded evidence and this planning revision.
+**Status: in development, version 0.0.0; no accepted installer/release is claimed.** React/native foundations, local work, Jira publication/recovery, timers, reference styling, Summary/export and notes/templates/recents have implementation evidence. Command palette, durable preferences, remaining lifecycle/backup UI, corrective UX and release work remain pending. [Current state](docs/CURRENT_STATE.md) distinguishes source, recorded evidence and this planning revision.
 
 ## Visual direction and next development
 
-The owner selected canonical Jira Time Tracker React as the reusable-screen wireframe and visual baseline on 2026-12-28. Preserve its colors, themes, typography and component treatments while adapting Worklog Studio's local/multiple-connection workflows. Start with the [style guide](docs/STYLE_GUIDE.md) and [screen adoption map](docs/DESIGN.md). The current UI still has transitional teal/framed-sheet styling; the guide is the target, not a claim of visual parity.
+The owner selected canonical Jira Time Tracker React as the reusable-screen wireframe and visual baseline on 2026-12-28. Preserve its colors, themes, typography and component treatments while adapting Worklog Studio's local/multiple-connection workflows. Start with the [style guide](docs/STYLE_GUIDE.md) and [screen adoption map](docs/DESIGN.md). Reference styling is now implemented; the latest source/capture review found interaction, contrast and compactness gaps documented in [repository analysis](docs/REPOSITORY_ANALYSIS.md).
 
-New tasks JWD-126 through JWD-131 migrate tokens, shared controls, local workspace, issues/publication and timers, then verify actual Windows/reference comparisons before JWD-030 Summary work. All previous statuses and completed task objects stay unchanged. The [tracker](docs/TASKS.json) owns state/dependencies; the [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated. After owner acceptance/integration, JWD-126 is first eligible. This update changes plans/documentation, not product behavior.
+New TODO tasks JWD-132 through JWD-138 correct modal focus, date/timezone context, unsaved notes, keyboard/drawers, contrast, the oversized floating timer and Today layout. All previous statuses and completed task objects stay unchanged. The [tracker](docs/TASKS.json) owns state/dependencies; the [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated. After owner acceptance/integration, JWD-132 is first eligible. This update changes plans/documentation, not product behavior.
 
 ## Product contracts
 
@@ -29,7 +29,7 @@ python tools/check_repository.py . --brownfield
 python tools/check_environment.py --native
 ~~~
 
-For this planning revision only, compare `--previous-plan docs/history/2026-12-28-pre-ui-style-TASKS.json`. Do not use planning comparison during task execution, which legitimately advances status. [Planning verification](docs/evidence/UI_STYLE_PLANNING_VERIFICATION.md) records actual results/limitations.
+For this planning revision only, compare `--previous-plan docs/history/2026-12-29-pre-ui-ux-TASKS.json`. Do not use planning comparison during task execution, which legitimately advances status. [Planning verification](docs/evidence/UI_UX_REPLANNING_VERIFICATION.md) records actual results/limitations.
 
 ~~~powershell
 bun run ui:dev

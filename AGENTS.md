@@ -57,7 +57,7 @@ Use the owner's existing configured Git author/committer identity; never overrid
 - Backups exclude transient Jira history, tokens, OS keys and unlock material. Earlier snapshots may contain now-published drafts; restore reconnects identities and holds provider-bound drafts for reconciliation without automatic sends.
 - One Windows instance; second launch shows it. Main close hides to tray. Active-timer Quit offers Save locally and quit, Pause and quit, or Cancel. Failed save retains the app/session; sleep-gap inclusion stays explicit.
 - API-token Jira mode remains MVP, OAuth later. Standalone distribution is not Marketplace registration. JWD-073 assesses broader guidance applicability before public release; it is not an ancestor of native/offline product tasks. No invented vendor approval or silent OAuth/hosting.
-- Preserve historical JWD IDs, requirement descriptions and evidence. FR-036 is retired explicitly; use brownfield dependency/file order. The tracker retains JWD-001 through JWD-125 and adds style-adoption TODO tasks JWD-126 through JWD-131. Consult canonical state and CURRENT_STATE.md; future IDs exceed JWD-131. Preserve existing non-TODO task objects during planning.
+- Preserve historical JWD IDs, requirement descriptions and evidence. FR-036 is retired explicitly; use brownfield dependency/file order. The tracker retains JWD-001 through JWD-131 and adds corrective TODO tasks JWD-132 through JWD-138. Consult canonical state and CURRENT_STATE.md; future IDs exceed JWD-138. Preserve existing non-TODO task objects during planning.
 - Record native hardware/build/workload measurements before setting performance budgets; no guaranteed latency/RAM/size claims from framework choice.
 
 ## Diagram design and maintenance
@@ -74,3 +74,7 @@ Read docs/SSDLC_PLAN.md, docs/SECURITY_REQUIREMENTS.md, docs/ENGINEERING_SECURIT
 ## Reference-style adoption
 
 Read docs/STYLE_GUIDE.md and DESIGN.md before UI work. Preserve source colors/themes, type, component variants and reusable structures; compose new local/connection/publishing/recovery/backup views from that system. The provisional teal framed-sheet is no longer product authority. JWD-126 through JWD-131 migrate UI without reopening DONE tasks; JWD-030 depends on their walkthrough. Future UI tasks extend synthetic comparisons and actual native keyboard/window checks, with reviewed golden updates. Bundle fonts/icons and retain Rust authority and publication/timer/connection invariants.
+
+## Corrective UI follow-up
+
+JWD-132..138 implement the 2026-12-29 source-review findings and owner-reported oversized floating timer; they do not reopen prior DONE tasks. Read CURRENT_STATE, REPOSITORY_ANALYSIS, STYLE_GUIDE, DESIGN and TEST_STRATEGY before this work. Preserve all existing timer/publication/provider boundaries. Use rendered interaction tests and exact-candidate native evidence for focus, notes, date/zone, keyboard, contrast and compact window acceptance; source-string checks alone cannot prove these. JWD-043 owns durable preferences and JWD-045/046/050 consolidate regression evidence. The STYLE_GUIDE floating dimensions are working targets pending measured native acceptance, not verified measurements.

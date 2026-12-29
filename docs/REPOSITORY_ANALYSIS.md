@@ -1,7 +1,23 @@
 # Repository analysis
 
-Purpose: record source-backed findings for reference-style adoption.
+Purpose: record source-backed UI/reference findings and their corrective ownership.
 Update when: new observations or an accepted migration task change a finding; preserve earlier audit scope.
+
+## 2026-12-29 UI/UX follow-up
+
+Inspected clean main 7bcdf16 and reference bc99b2b. All 28 Dark/Light reference HSL values match; fonts, controls, shell and saved native Summary/tools captures show substantial visual adoption. The earlier teal migration findings below are historical. The audit ran 34 frontend tests and typecheck (PASS), and an Impeccable source scan returned no pattern findings. Source assertions/detector silence did not expose the interaction defects below.
+
+| Finding | Priority / evidence | Impact and source | Corrective owner / verification |
+| --- | --- | --- | --- |
+| RA-020 Modal focus resets on rerender | P1; verified source path, not freshly exercised live | OverlayDialog effect focuses Close and depends on onClose; JiraWorkspace/PersonalWorkspace pass inline callbacks. Typing/state updates recreate callbacks and rerun initialization | JWD-132; actual multi-character typing/caret/async update and nested overlay tests |
+| RA-021 Fixture calendar defaults and lost timezone context | P1; verified source | PersonalWorkspace initializes 2026-12-28T09:00/UTC and daily date, Summary fixes its anchor date, Heatmap fixes December 2026. Week-to-entry callback omits the selected Summary zone; JiraWorkspace bulk/edit/duplicate/split/conflict staging also submits fixture start/timezone values, risking unintended start changes. Raw ISO timestamps appear in everyday copy | JWD-133, consumed by JWD-043; injected native clock/zone boundaries, Asia/Colombo handoff/save and maintenance source-instant regressions |
+| RA-022 Dirty notes can be replaced | P1; verified source | JiraWorkspace note-loading effect replaces noteBody when inspected changes; dirty comparison only displays a badge. Same-issue metadata refresh/import can also replace it | JWD-134; Save/Discard/Cancel, failed save and async identity regressions |
+| RA-023 Keyboard/inspector gaps | P1; verified source | Assigned li rows have onClick without keyboard selection. Custom aria-modal inspector drawer bypasses shared focus/Escape management; template trash action lacks a name | JWD-135; native keyboard drawer/list and rendered name/focus/unique-ID checks |
+| RA-024 Inherited text contrast | P1; calculated from source HSL, rendered verification pending | Approximate ratios: dark white/primary 3.2:1, dark hint/card 4.3:1; light hint/card 3.69:1. These are normal-size text usages | JWD-136; composited pair measurements and accessible semantic token choices, retaining reference identity |
+| RA-025 Floating timer occupies too much space | P2; owner-observed, source bounds verified | lib.rs sets 360x220 default/300x180 minimum logical client pixels. FloatingTimerView includes separate header/body, both Pause and Resume, theme/ACL diagnostics and raw pause counts | JWD-137; compact STYLE_GUIDE working targets and actual native state/DPI/client-bound evidence |
+| RA-026 Daily workflow hierarchy and timer clutter | P2; source/capture review recommendation | Full template creation sits before saved daily entries; main timer exposes secondary window/sleep-gap actions continuously. Core daily work becomes harder to scan/reach | JWD-138; on-demand template management/contextual controls and default/minimum native walkthrough |
+
+Source locations: frontend/src/components/OverlayDialog.tsx; PersonalWorkspace.tsx; JiraWorkspace.tsx; SummaryWorkspace.tsx; summary/SummaryHeatmapView.tsx; frontend/src/styles.css; frontend/src/App.tsx; src-tauri/src/lib.rs::open_floating_timer_window. Scope is synthetic/local source and committed captures, with no new native session, performance/DPI measurement or live provider/hosted-state check. Reviewed PNGs are 1920x1013, not proof of minimum/floating acceptance. DONE evidence remains valid for its recorded scope and is not rewritten. JWD-045/046/050 consolidate new acceptance; fixes are TODO until implemented and independently exercised.
 
 ## 2026-12-28 assessment
 

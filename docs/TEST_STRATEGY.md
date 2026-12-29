@@ -2,7 +2,7 @@
 
 ## Current baseline and limitations
 
-Source and historical task evidence now cover React/native foundation, local work, Jira publication/recovery, timers and maintenance through JWD-028; see CURRENT_STATE.md. Full Summary/tools/backup/release acceptance remains pending. This planning revision checks documents/history, not a fresh product walkthrough. Exact current commands are in package.json and AGENTS.md.
+At inspected main 7bcdf16, source/task evidence covers reference-style adoption, Summary/export and notes/templates/recents through JWD-041; see CURRENT_STATE.md. Remaining tools/preferences/backups/release and JWD-132..138 corrective acceptance are pending. The 2026-12-29 audit ran 34 frontend tests and typecheck, inspected source/saved native captures and a source detector; it did not repeat a live native walkthrough. Passing source assertions does not establish interaction correctness. Exact commands remain in package.json and AGENTS.md.
 
 Use `python tools/check_repository.py . --brownfield` during task execution. `--previous-plan` is specifically for planning-only revisions and deliberately rejects status advancement; the historical SSDLC comparison used docs/history/2026-12-24-pre-ssdlc-TASKS.json, while the initial pre-rename comparison additionally needs --allow-project-rename. See [historical planning evidence](evidence/SSDLC_PLANNING_VERIFICATION.md) and current task records; structural validation does not establish application correctness.
 
@@ -85,3 +85,19 @@ JWD-120 adds `bun run check:dependencies` to `bun run check` and both CI workflo
 Assert tokens, loaded fonts, component variants and adapted structure. Review content/OS differences rather than requiring identical product pixels. Keep regression checks meaningful; golden updates require review, never automatic blessing. Browser rendering supports comparison; actual exact-candidate native evidence proves keyboard/focus/resize/scaling and main/floating propagation. Mobile needs real target acceptance later. Check zero writes on Save/cancel/theme/navigation and unchanged per-entry/split approvals, connection scoping and Rust timer state.
 
 Planning verification compares the exact pre-style tracker, all original statuses/non-TODO objects and requirements, regenerates the roadmap, checks source/config/lock/history/evidence hashes and identical skill copies. Structural PASS proves no runtime visual acceptance.
+
+## Corrective UI regression matrix (JWD-132..138)
+
+Use deterministic synthetic identities, an injected native clock/timezone seam and rendered interaction tests. JWD-045 consolidates the following on an exact-candidate Windows artifact, JWD-046 checks the complete personal-tools journey and JWD-050 repeats release regressions. No production account or provider mutation is needed for this matrix.
+
+| Surface / owner | Required exercise and observable result |
+| --- | --- |
+| Dialogs / JWD-132 | Type several characters, edit caret/selection, rerender with a new callback, fire timer/validation updates and continue; active field/selection stay stable. Test nested Tab/Shift+Tab/Escape and close-only trigger restoration |
+| Calendar context / JWD-133 | Fixed injected today across midnight/year/DST; device-zone failure has a labelled fallback. Asia/Colombo Week cell prefills the same date and zone and saves the correct instant; Summary/Heatmap retain their distinct scopes; displayed refresh/start times are readable. Stage bulk/edit/duplicate/split/conflict revisions with non-fixture source instants; compare native drafts/typed requests and approved split timing without provider mutations |
+| Notes / JWD-134 | Dirty row/Find/Recent/account/route/file replacement and explicit Quit: Save/Discard/Cancel; close-to-tray retains the editor without discard/prompt; failed save and Cancel preserve text/context. Slow reads/saves and same-key different-account switching cannot cross-write; same-issue refresh retains edits |
+| Keyboard / JWD-135 | Row Enter/Space versus nested Log local, visible selection/focus, drawer at 720x540, named icon actions, expected tab semantics, unique active IDs and nested modal ownership; native screen-reader spot check |
+| Contrast / JWD-136 | Record resolved foreground/background and compositing, normal/large text and focus/control ratios on real surfaces in Dark/Light, including hover, focus, badges, error and washes; separately identify disabled controls |
+| Floating timer / JWD-137 | Actual native floating captures and client/outer/physical bounds for running, paused, long labels, 24+/100+ hours, no session and errors. Test working sizing targets from STYLE_GUIDE at 100/125/150/200 percent scaling, clipping, focus and monitor fit; verify same Rust session and denied child commands |
+| Today / JWD-138 | Quick Entry and saved entries stay prominent at 1120x760 and 720x540; Apply/Manage/Delete templates and secondary timer controls are keyboard reachable and preserve drafts. Sleep-gap choices appear only for a real pending gap |
+
+Record exact candidate/reference, data, theme, viewport/client size, Windows scale, actions and observations. CSS viewport emulation and 1920x1013 historical captures do not establish current minimum-size/high-DPI or floating acceptance. Source detectors and source-string unit assertions supplement, rather than replace, behavioral/native evidence. Update affected diagram sources/renders/catalog in the implementing task; do not bless new goldens or reopen historical DONE records to hide a regression.

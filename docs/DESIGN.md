@@ -30,7 +30,7 @@ No reference browser credential/store implementation, CDN font loader or busines
 
 ## Rollout and compatibility
 
-Follow dependency order: JWD-126 tokens/themes/type; JWD-127 shared controls; JWD-128 shell/local work; JWD-129 issues/publication/recovery; JWD-130 timers; JWD-131 visual/native regression walkthrough; then JWD-030 and Summary. New tasks start TODO. Preserve all original statuses and every non-TODO object; accepted functional tasks are not reopened for a later visual requirement.
+The initial reference rollout JWD-126..131 and Summary JWD-030..037 are now DONE. The corrective sequence below is additive; TASKS.json file/dependency order is authoritative. New tasks start TODO and accepted functional tasks are not reopened for a later visual or interaction correction.
 
 Migrate real working paths with their actions. Retain prior executable/commit evidence until replacements pass. Visual rollback reverts presentation; it neither erases data nor undoes provider writes. No schema migration or remote mutation is needed for appearance. Any actually necessary native preference command stays narrow and task-owned; durable display preferences remain JWD-043.
 
@@ -38,4 +38,22 @@ Migrate real working paths with their actions. Retain prior executable/commit ev
 
 ## Verification
 
-Use STYLE_GUIDE's synthetic comparison and native window/theme/DPI matrix. JWD-131 covers implemented surfaces; later UI tasks extend the comparisons and phase walkthroughs. Future Summary/tools/backups/mobile remain unverified until their real tasks run. Existing screenshots and DONE statuses do not establish this new visual requirement satisfied. Full acceptance continues through JWD-037/JWD-045/JWD-050 and owner review.
+Use STYLE_GUIDE's synthetic comparison and native window/theme/DPI matrix. JWD-131 covers implemented surfaces; later UI tasks extend the comparisons and phase walkthroughs. Summary and notes/templates/recents now have recorded native evidence through JWD-041; backups/mobile and the corrective follow-ups below still require their own actual acceptance. Existing screenshots and DONE statuses do not prove every later interaction defect absent. Full acceptance continues through JWD-037/JWD-045/JWD-050 and owner review.
+
+## 2026-12-29 corrective UI plan
+
+The current style is adopted; these source-backed interaction gaps and the owner-observed oversized timer are additive follow-ups. [REPOSITORY_ANALYSIS.md](REPOSITORY_ANALYSIS.md) owns findings/evidence, [STYLE_GUIDE.md](STYLE_GUIDE.md) owns visual/compact sizing targets, and TASKS.json owns acceptance/status.
+
+| Correction | Implementation owner | Remaining consumers |
+| --- | --- | --- |
+| Modal focus remains stable during typing/rerenders | JWD-132 | JWD-042 palette; JWD-045 keyboard walkthrough |
+| Current native date/zone defaults, Summary-to-entry context, maintenance source instants and readable timestamps | JWD-133 | JWD-043 durable preferences; JWD-045/046 |
+| Dirty note Save/Discard/Cancel and async/context safety | JWD-134 | JWD-045/046 personal tools |
+| Keyboard issue selection, accessible inspector drawer, named icon actions/tabs | JWD-135 | JWD-042 and JWD-045 |
+| Accessible semantic color pairings in both themes | JWD-136 | All future UI; JWD-045 |
+| Compact native floating timer and removal of product diagnostics | JWD-137 | JWD-043 cross-window preferences; JWD-045/050 |
+| Focused Today layout, on-demand template manager and contextual timer actions | JWD-138 | JWD-045/046 |
+
+The proposed floating target is a small single widget, not a second dashboard. Reuse the reference timer vocabulary within the existing native permission boundary. Preserve notes/data when collapsing or navigating; do not rely on unmounting to discard edits. Rust retains date/time conversion, validation, persistence and all timer rules.
+
+Implementation updates affected G16 (navigation/focus), G13 timer/lifecycle or other actual diagram groups where the flow changes, including sources/renders/catalog. This planning revision changes no diagram implementation status or runtime flow. Completed JWD-126..131 and JWD-030..041 evidence remains historical acceptance; the new corrections need their own evidence.

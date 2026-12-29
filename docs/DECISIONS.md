@@ -134,3 +134,14 @@ At SSDLC planning time the tracker had 125 TODO tasks (105 MVP, 20 later), 74 re
 | D-079 | Bundle type/icons and migrate presentation incrementally on existing Rust services; verify with deterministic comparisons and actual native theme/keyboard/DPI evidence | Engineering plan under owner visual direction; versions/compatibility reviewed in JWD-126/127, not installed/invented now. Accessibility/native OS affordances may adapt geometry. |
 
 STYLE_GUIDE is the single home for visual tokens/components; DESIGN owns screen adaptations. No new ADR is needed because runtime/data/provider architecture is unchanged. Preserve snapshots and acceptance records; see CURRENT_STATE and REPOSITORY_ANALYSIS for present findings.
+
+## 2026-12-29 - Corrective UI and compact floating timer
+
+| ID | Decision | Status / source |
+| --- | --- | --- |
+| D-080 | Add corrective JWD-132..138 for the UI review findings and owner-reported oversized floating timer; preserve all existing statuses and completed task objects | Owner-directed docs/task revision; no product implementation, commit or remote operation authorized by this request |
+| D-081 | Preserve the adopted reference style while fixing focus, keyboard access, unsaved-note loss, calendar context and insufficient contrast; existing color values are provenance rather than a mandate for inaccessible pairings | Confirmed direction to fix the reported findings; requirements remain NFR-006/021 and the existing functional requirements |
+| D-082 | Propose a 320x96 logical-client floating timer (minimum 280x88), minimal context/time/state and one Pause/Resume control; remove product diagnostics and retain restricted child permissions | Engineering working target responding to owner size feedback, pending measured native scaling/clipping evidence and visual review; STYLE_GUIDE owns the dimensions. No new timer/publication/window authority |
+| D-083 | Use native current date/zone defaults and explicit Summary-to-entry zone context; protect dirty notes with Save/Discard/Cancel; keep template management and secondary timer actions on demand | Engineering plan for the accepted findings. Existing Rust services remain authoritative; JWD-043 still owns durable preferences. No autosend/autosync or published-history storage added |
+
+JWD-045/046 and release JWD-050 consolidate actual regression evidence; do not add a duplicate acceptance milestone or rewrite historical DONE evidence. No new ADR is needed because runtime/provider/data authority is unchanged; any implementing task that actually changes a public/IPC/data contract documents and reviews that change in-task.
