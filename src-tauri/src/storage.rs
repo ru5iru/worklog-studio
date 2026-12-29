@@ -2578,7 +2578,7 @@ impl AppStorage {
     }
 
     /// Reads `(change_kind, base_remote_worklog_id)` from `pending_changes` for a local draft (JWD-031).
-    pub fn get_pending_change_meta(
+    pub fn get_summary_pending_change_meta(
         &self,
         local_id: &str,
     ) -> Result<(String, Option<String>), String> {
