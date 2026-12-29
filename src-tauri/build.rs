@@ -72,6 +72,15 @@ fn main() {
             "workspace_resolve_conflict_revise_local",
             "summary_load_period",
             "summary_load_heatmap",
+            "summary_export_csv",
+            "notes_get",
+            "notes_save",
+            "notes_import_file",
+            "notes_export_file",
+            "templates_list",
+            "templates_upsert",
+            "templates_delete",
+            "recents_list",
         ]),
     ))
     .unwrap_or_else(|error| {

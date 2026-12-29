@@ -503,7 +503,59 @@ impl AppStorage {
     }
 
     /// Creates a provider-independent local worklog draft offline (test helper; production uses `create_worklog_with_destination`).
-    #[cfg(test)]
+    /// Persisted per-project, per-task, or connection-scoped external-item note (JWD-038).
+#[derive(Debug, Clone)]
+pub struct NoteRecord {
+    pub note_id: String,
+    pub profile_id: String,
+    pub scope_kind: String,
+    pub scope_id: String,
+    pub connection_id: Option<String>,
+    pub body: String,
+    pub updated_at_utc: String,
+}
+
+/// Persisted reusable worklog template (JWD-040).
+#[derive(Debug, Clone)]
+pub struct WorklogTemplateRecord {
+    pub template_id: String,
+    pub profile_id: String,
+    pub name: String,
+    pub project_id: Option<String>,
+    pub task_id: Option<String>,
+    pub connection_id: Option<String>,
+    pub target_issue_key: Option<String>,
+    pub duration_input: String,
+    pub description: String,
+    pub updated_at_utc: String,
+}
+
+/// Input for creating or updating a worklog template (JWD-040).
+pub struct UpsertTemplateInput<'a> {
+    pub profile_id: &'a str,
+    pub template_id: Option<&'a str>,
+    pub name: &'a str,
+    pub project_id: Option<&'a str>,
+    pub task_id: Option<&'a str>,
+    pub connection_id: Option<&'a str>,
+    pub target_issue_key: Option<&'a str>,
+    pub duration_input: &'a str,
+    pub description: &'a str,
+}
+
+/// Bounded recent local task or external issue record (JWD-041).
+#[derive(Debug, Clone)]
+pub struct RecentItemRecord {
+    pub recent_id: String,
+    pub profile_id: String,
+    pub scope_kind: String,
+    pub scope_id: String,
+    pub connection_id: Option<String>,
+    pub label: String,
+    pub last_used_at_utc: String,
+}
+
+#[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub fn create_worklog(
         &self,
@@ -2608,6 +2660,361 @@ impl AppStorage {
         Ok((change_kind, remote_id))
     }
 
+    /// Reads one persisted note for a local project/task or connection-scoped external item (JWD-038).
+    pub fn get_note(
+        &self,
+        profile_id: &str,
+        scope_kind: &str,
+        scope_id: &str,
+        connection_id: Option<&str>,
+    ) -> Result<Option<NoteRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        conn.query_row(
+            "SELECT note_id, profile_id, scope_kind, scope_id, connection_id, body, updated_at_utc
+             FROM notes
+             WHERE profile_id = ?1 AND scope_kind = ?2 AND scope_id = ?3
+               AND COALESCE(connection_id, '') = COALESCE(?4, '')",
+            params![profile_id, scope_kind, scope_id, connection_id],
+            |r| {
+                Ok(NoteRecord {
+                    note_id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    scope_kind: r.get(2)?,
+                    scope_id: r.get(3)?,
+                    connection_id: r.get(4)?,
+                    body: r.get(5)?,
+                    updated_at_utc: r.get(6)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(|err| format!("Failed to read note: {err}"))
+    }
+
+    /// Upserts a validated note inside an IMMEDIATE transaction (JWD-038).
+    pub fn upsert_note(
+        &self,
+        profile_id: &str,
+        scope_kind: &str,
+        scope_id: &str,
+        connection_id: Option<&str>,
+        body: &str,
+        updated_at_utc: &str,
+    ) -> Result<NoteRecord, String> {
+        if !matches!(scope_kind, "local_project" | "local_task" | "external_item") {
+            return Err("Invalid note scope kind.".to_owned());
+        }
+        if scope_kind == "external_item" && connection_id.map(str::trim).unwrap_or("").is_empty() {
+            return Err("External item notes require an explicit connection ID.".to_owned());
+        }
+        let valid_body = worklog_core::notes::validate_note_body(body)?;
+        let trimmed_scope_id = scope_id.trim();
+        if trimmed_scope_id.is_empty() || trimmed_scope_id.len() > 128 {
+            return Err("Invalid note scope identifier.".to_owned());
+        }
+
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start note save transaction: {err}"))?;
+
+        let existing_id: Option<String> = tx
+            .query_row(
+                "SELECT note_id FROM notes
+                 WHERE profile_id = ?1 AND scope_kind = ?2 AND scope_id = ?3
+                   AND COALESCE(connection_id, '') = COALESCE(?4, '')",
+                params![profile_id, scope_kind, trimmed_scope_id, connection_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|err| format!("Failed to query existing note: {err}"))?;
+
+        let note_id = match existing_id {
+            Some(id) => {
+                tx.execute(
+                    "UPDATE notes SET body = ?1, updated_at_utc = ?2 WHERE note_id = ?3",
+                    params![valid_body, updated_at_utc, id],
+                )
+                .map_err(|err| format!("Failed to update note: {err}"))?;
+                id
+            }
+            None => {
+                let id = next_local_id("note");
+                tx.execute(
+                    "INSERT INTO notes (note_id, profile_id, scope_kind, scope_id, connection_id, body, updated_at_utc)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![
+                        id,
+                        profile_id,
+                        scope_kind,
+                        trimmed_scope_id,
+                        connection_id,
+                        valid_body,
+                        updated_at_utc
+                    ],
+                )
+                .map_err(|err| format!("Failed to insert note: {err}"))?;
+                id
+            }
+        };
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit note: {err}"))?;
+        Ok(NoteRecord {
+            note_id,
+            profile_id: profile_id.to_owned(),
+            scope_kind: scope_kind.to_owned(),
+            scope_id: trimmed_scope_id.to_owned(),
+            connection_id: connection_id.map(str::to_owned),
+            body: valid_body,
+            updated_at_utc: updated_at_utc.to_owned(),
+        })
+    }
+
+    /// Lists all external-item notes strictly for one connection (JWD-039).
+    pub fn list_connection_notes(
+        &self,
+        profile_id: &str,
+        connection_id: &str,
+    ) -> Result<Vec<NoteRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT note_id, profile_id, scope_kind, scope_id, connection_id, body, updated_at_utc
+                 FROM notes
+                 WHERE profile_id = ?1 AND scope_kind = 'external_item' AND connection_id = ?2
+                 ORDER BY scope_id ASC",
+            )
+            .map_err(|err| format!("Failed to prepare connection notes query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id, connection_id], |r| {
+                Ok(NoteRecord {
+                    note_id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    scope_kind: r.get(2)?,
+                    scope_id: r.get(3)?,
+                    connection_id: r.get(4)?,
+                    body: r.get(5)?,
+                    updated_at_utc: r.get(6)?,
+                })
+            })
+            .map_err(|err| format!("Failed to list connection notes: {err}"))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|err| format!("Failed to read note row: {err}"))?);
+        }
+        Ok(out)
+    }
+
+    /// Lists reusable worklog templates for a profile (JWD-040).
+    pub fn list_templates(&self, profile_id: &str) -> Result<Vec<WorklogTemplateRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT template_id, profile_id, name, project_id, task_id, connection_id, target_issue_key, duration_input, description, updated_at_utc
+                 FROM worklog_templates
+                 WHERE profile_id = ?1
+                 ORDER BY name ASC",
+            )
+            .map_err(|err| format!("Failed to prepare template list query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                Ok(WorklogTemplateRecord {
+                    template_id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    name: r.get(2)?,
+                    project_id: r.get(3)?,
+                    task_id: r.get(4)?,
+                    connection_id: r.get(5)?,
+                    target_issue_key: r.get(6)?,
+                    duration_input: r.get(7)?,
+                    description: r.get(8)?,
+                    updated_at_utc: r.get(9)?,
+                })
+            })
+            .map_err(|err| format!("Failed to list templates: {err}"))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|err| format!("Failed to read template row: {err}"))?);
+        }
+        Ok(out)
+    }
+
+    /// Creates or updates a reusable worklog template using the shared duration validator (JWD-040).
+    pub fn upsert_template(&self, input: UpsertTemplateInput<'_>) -> Result<WorklogTemplateRecord, String> {
+        let valid_name = validate_bounded_label(input.name, "Template name", 80)?;
+        let _secs = worklog_core::time_input::parse_duration_seconds(input.duration_input)
+            .map_err(|e| e.to_string())?;
+        if input.description.len() > 4000 {
+            return Err("Template description exceeds 4000 characters.".to_owned());
+        }
+        let valid_key = match input.target_issue_key.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(k) => Some(worklog_core::jira_policy::validate_jira_issue_key(k).map_err(|e| e.to_string())?),
+            None => None,
+        };
+        let now_utc = worklog_core::summary::current_utc_iso();
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start template transaction: {err}"))?;
+
+        let template_id = if let Some(tid) = input.template_id.filter(|s| !s.trim().is_empty()) {
+            let changed = tx
+                .execute(
+                    "UPDATE worklog_templates
+                     SET name = ?1, project_id = ?2, task_id = ?3, connection_id = ?4,
+                         target_issue_key = ?5, duration_input = ?6, description = ?7, updated_at_utc = ?8
+                     WHERE template_id = ?9 AND profile_id = ?10",
+                    params![
+                        valid_name,
+                        input.project_id,
+                        input.task_id,
+                        input.connection_id,
+                        valid_key,
+                        input.duration_input.trim(),
+                        input.description.trim(),
+                        now_utc,
+                        tid,
+                        input.profile_id
+                    ],
+                )
+                .map_err(|err| format!("Failed to update template: {err}"))?;
+            if changed == 0 {
+                return Err("Template not found for this profile.".to_owned());
+            }
+            tid.to_owned()
+        } else {
+            let tid = next_local_id("tpl");
+            tx.execute(
+                "INSERT INTO worklog_templates
+                 (template_id, profile_id, name, project_id, task_id, connection_id, target_issue_key, duration_input, description, updated_at_utc)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![
+                    tid,
+                    input.profile_id,
+                    valid_name,
+                    input.project_id,
+                    input.task_id,
+                    input.connection_id,
+                    valid_key,
+                    input.duration_input.trim(),
+                    input.description.trim(),
+                    now_utc
+                ],
+            )
+            .map_err(|err| format!("Failed to insert template: {err}"))?;
+            tid
+        };
+
+        tx.commit()
+            .map_err(|err| format!("Failed to commit template: {err}"))?;
+        Ok(WorklogTemplateRecord {
+            template_id,
+            profile_id: input.profile_id.to_owned(),
+            name: valid_name,
+            project_id: input.project_id.map(str::to_owned),
+            task_id: input.task_id.map(str::to_owned),
+            connection_id: input.connection_id.map(str::to_owned),
+            target_issue_key: valid_key,
+            duration_input: input.duration_input.trim().to_owned(),
+            description: input.description.trim().to_owned(),
+            updated_at_utc: now_utc,
+        })
+    }
+
+    /// Deletes one reusable worklog template without touching worklogs or active timer (JWD-040).
+    pub fn delete_template(&self, profile_id: &str, template_id: &str) -> Result<bool, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let deleted = conn
+            .execute(
+                "DELETE FROM worklog_templates WHERE template_id = ?1 AND profile_id = ?2",
+                params![template_id, profile_id],
+            )
+            .map_err(|err| format!("Failed to delete template: {err}"))?;
+        Ok(deleted > 0)
+    }
+
+    /// Records a bounded, deduplicated recent local task or external issue (JWD-041).
+    pub fn record_recent_item(
+        &self,
+        profile_id: &str,
+        scope_kind: &str,
+        scope_id: &str,
+        connection_id: Option<&str>,
+        label: &str,
+    ) -> Result<(), String> {
+        if !matches!(scope_kind, "local_task" | "external_item") {
+            return Err("Invalid recent item scope kind.".to_owned());
+        }
+        let now_utc = worklog_core::summary::current_utc_iso();
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start recents transaction: {err}"))?;
+        tx.execute(
+            "DELETE FROM recent_items
+             WHERE profile_id = ?1 AND scope_kind = ?2 AND scope_id = ?3
+               AND COALESCE(connection_id, '') = COALESCE(?4, '')",
+            params![profile_id, scope_kind, scope_id, connection_id],
+        )
+        .map_err(|err| format!("Failed to deduplicate recent item: {err}"))?;
+        let rid = next_local_id("rec");
+        tx.execute(
+            "INSERT INTO recent_items (recent_id, profile_id, scope_kind, scope_id, connection_id, label, last_used_at_utc)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![rid, profile_id, scope_kind, scope_id, connection_id, label, now_utc],
+        )
+        .map_err(|err| format!("Failed to insert recent item: {err}"))?;
+        // Keep strictly the 12 most recent items per profile
+        tx.execute(
+            "DELETE FROM recent_items
+             WHERE profile_id = ?1
+               AND recent_id NOT IN (
+                   SELECT recent_id FROM recent_items
+                   WHERE profile_id = ?1
+                   ORDER BY last_used_at_utc DESC, rowid DESC
+                   LIMIT 12
+               )",
+            params![profile_id],
+        )
+        .map_err(|err| format!("Failed to bound recent items: {err}"))?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit recent item: {err}"))?;
+        Ok(())
+    }
+
+    /// Lists up to 12 most recently used local tasks and external items (JWD-041).
+    pub fn list_recent_items(&self, profile_id: &str) -> Result<Vec<RecentItemRecord>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT recent_id, profile_id, scope_kind, scope_id, connection_id, label, last_used_at_utc
+                 FROM recent_items
+                 WHERE profile_id = ?1
+                 ORDER BY last_used_at_utc DESC, rowid DESC
+                 LIMIT 12",
+            )
+            .map_err(|err| format!("Failed to prepare recents query: {err}"))?;
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                Ok(RecentItemRecord {
+                    recent_id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    scope_kind: r.get(2)?,
+                    scope_id: r.get(3)?,
+                    connection_id: r.get(4)?,
+                    label: r.get(5)?,
+                    last_used_at_utc: r.get(6)?,
+                })
+            })
+            .map_err(|err| format!("Failed to list recent items: {err}"))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|err| format!("Failed to read recent item: {err}"))?);
+        }
+        Ok(out)
+    }
+
     /// Records a detected preflight conflict in the `conflicts` table (JWD-067).
     pub fn record_preflight_conflict(
         &self,
@@ -2852,6 +3259,58 @@ fn inspect_diagnostics(conn: &Connection) -> Result<StorageDiagnosticsSnapshot, 
     })
 }
 
+/// Persisted per-project, per-task, or connection-scoped external-item note (JWD-038).
+#[derive(Debug, Clone)]
+pub struct NoteRecord {
+    pub note_id: String,
+    pub profile_id: String,
+    pub scope_kind: String,
+    pub scope_id: String,
+    pub connection_id: Option<String>,
+    pub body: String,
+    pub updated_at_utc: String,
+}
+
+/// Persisted reusable worklog template (JWD-040).
+#[derive(Debug, Clone)]
+pub struct WorklogTemplateRecord {
+    pub template_id: String,
+    pub profile_id: String,
+    pub name: String,
+    pub project_id: Option<String>,
+    pub task_id: Option<String>,
+    pub connection_id: Option<String>,
+    pub target_issue_key: Option<String>,
+    pub duration_input: String,
+    pub description: String,
+    pub updated_at_utc: String,
+}
+
+/// Input for creating or updating a worklog template (JWD-040).
+pub struct UpsertTemplateInput<'a> {
+    pub profile_id: &'a str,
+    pub template_id: Option<&'a str>,
+    pub name: &'a str,
+    pub project_id: Option<&'a str>,
+    pub task_id: Option<&'a str>,
+    pub connection_id: Option<&'a str>,
+    pub target_issue_key: Option<&'a str>,
+    pub duration_input: &'a str,
+    pub description: &'a str,
+}
+
+/// Bounded recent local task or external issue record (JWD-041).
+#[derive(Debug, Clone)]
+pub struct RecentItemRecord {
+    pub recent_id: String,
+    pub profile_id: String,
+    pub scope_kind: String,
+    pub scope_id: String,
+    pub connection_id: Option<String>,
+    pub label: String,
+    pub last_used_at_utc: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::{initialize_with_migrations, open_configured_connection, AppStorage};
@@ -2887,7 +3346,7 @@ mod tests {
             assert_eq!(diag.migrations_applied, CANONICAL_MIGRATIONS.len());
             assert!(diag.foreign_keys_enabled);
             assert_eq!(diag.journal_mode, "wal");
-            assert_eq!(diag.table_count, EXPECTED_V1_TABLES.len());
+            assert_eq!(diag.table_count, EXPECTED_V1_TABLES.len() + 3);
             assert!(!diag.has_published_history_table);
             assert!(diag.recovery_guidance.is_none());
         }

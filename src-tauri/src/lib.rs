@@ -1629,19 +1629,29 @@ fn workspace_create_worklog(
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
     ensure_business_unlocked(&lock_state, &inst_state)?;
     with_ready_storage(&state, |storage| {
-        storage
-            .create_worklog_with_destination(
+        let saved = storage.create_worklog_with_destination(
+            &payload.profile_id,
+            payload.project_id.as_deref(),
+            payload.task_id.as_deref(),
+            payload.connection_id.as_deref(),
+            payload.target_issue_key.as_deref(),
+            &payload.duration_input,
+            &payload.start_local_iso,
+            &payload.iana_zone,
+            &payload.description,
+        )?;
+        if let (Some(cid), Some(ikey)) = (&saved.connection_id, &saved.target_issue_key) {
+            let _ = storage.record_recent_item(
                 &payload.profile_id,
-                payload.project_id.as_deref(),
-                payload.task_id.as_deref(),
-                payload.connection_id.as_deref(),
-                payload.target_issue_key.as_deref(),
-                &payload.duration_input,
-                &payload.start_local_iso,
-                &payload.iana_zone,
-                &payload.description,
-            )
-            .map(LocalWorklogDto::from)
+                "external_item",
+                ikey,
+                Some(cid),
+                ikey,
+            );
+        } else if let Some(tid) = &saved.task_id {
+            let _ = storage.record_recent_item(&payload.profile_id, "local_task", tid, None, tid);
+        }
+        Ok(LocalWorklogDto::from(saved))
     })
 }
 
@@ -3646,6 +3656,553 @@ fn summary_load_heatmap(
     })
 }
 
+// ---------- CSV Export, Notes, Templates, and Recents (JWD-036, 038, 039, 040, 041) ----------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CsvExportResultDto {
+    outcome: String,
+    file_path: Option<String>,
+    row_count: usize,
+    scope_label: String,
+    remote_complete: bool,
+    suggested_filename: String,
+}
+
+fn pick_save_path(default_name: &str, filter_label: &str, ext: &str) -> Option<std::path::PathBuf> {
+    if std::env::var("WORKLOG_STUDIO_SYNTHETIC_DIALOG_CANCEL")
+        .map(|v| v == "1")
+        .unwrap_or(false)
+    {
+        return None;
+    }
+    if let Ok(dir) = std::env::var("WORKLOG_STUDIO_SYNTHETIC_DIALOG_DIR") {
+        let trimmed = dir.trim();
+        if !trimmed.is_empty() {
+            return Some(std::path::PathBuf::from(trimmed).join(default_name));
+        }
+    }
+    rfd::FileDialog::new()
+        .add_filter(filter_label, &[ext])
+        .set_file_name(default_name)
+        .save_file()
+}
+
+fn pick_open_path(filter_label: &str, ext: &str) -> Option<std::path::PathBuf> {
+    if std::env::var("WORKLOG_STUDIO_SYNTHETIC_DIALOG_CANCEL")
+        .map(|v| v == "1")
+        .unwrap_or(false)
+    {
+        return None;
+    }
+    if let Ok(path_str) = std::env::var("WORKLOG_STUDIO_SYNTHETIC_NOTES_IMPORT") {
+        let trimmed = path_str.trim();
+        if !trimmed.is_empty() {
+            return Some(std::path::PathBuf::from(trimmed));
+        }
+    }
+    rfd::FileDialog::new()
+        .add_filter(filter_label, &[ext])
+        .pick_file()
+}
+
+#[tauri::command]
+fn summary_export_csv(
+    window: tauri::Window,
+    payload: SummaryLoadPeriodRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+    jira_state: tauri::State<'_, JiraServiceState>,
+) -> Result<CsvExportResultDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+
+    let start_ymd = parse_ymd_str(&payload.start_date)?;
+    let kind = match payload.period_kind.as_str() {
+        "week" => worklog_core::reporting::PeriodKind::WeekMonSun {
+            year: start_ymd.0,
+            month: start_ymd.1,
+            day: start_ymd.2,
+        },
+        "month" => worklog_core::reporting::PeriodKind::Month {
+            year: start_ymd.0,
+            month: start_ymd.1,
+        },
+        "custom" => {
+            let end_str = payload.end_date.as_deref().unwrap_or(&payload.start_date);
+            let end_ymd = parse_ymd_str(end_str)?;
+            worklog_core::reporting::PeriodKind::Custom {
+                start: start_ymd,
+                end: end_ymd,
+            }
+        }
+        _ => return Err("Unsupported period kind; expected week, month, or custom.".to_owned()),
+    };
+
+    let range = worklog_core::reporting::compute_timezone_range(kind, &payload.iana_zone)
+        .map_err(|e| e.to_string())?;
+    let (months, truncated) =
+        worklog_core::worklog_cache::months_covering_range(range.start_date, range.end_date);
+    let daily_target_secs = payload.daily_target_secs.unwrap_or(28_800);
+
+    let (bundle, scope_label, remote_complete) = with_ready_storage(&state, |storage| {
+        let local_inputs = build_local_summary_inputs(
+            storage,
+            &payload.profile_id,
+            payload.connection_id.as_deref(),
+        )?;
+        let load = jira_state.load_summary_history_months(
+            storage,
+            &payload.profile_id,
+            payload.connection_id.as_deref(),
+            &months,
+            false,
+        )?;
+        let remote_complete = load.has_connections && load.complete && !truncated;
+        let remote_inputs: Vec<worklog_core::summary::RemoteSummaryInput> = load
+            .remote_items
+            .iter()
+            .map(|(cid, clabel, item)| {
+                let meta = load.issue_estimates.get(&(cid.clone(), item.item_key.clone()));
+                let summary = meta
+                    .map(|m| m.summary.clone())
+                    .unwrap_or_else(|| item.item_key.clone());
+                let project_key = meta.map(|m| m.project_key.clone()).unwrap_or_else(|| {
+                    item.item_key
+                        .split('-')
+                        .next()
+                        .unwrap_or("UNASSIGNED")
+                        .to_owned()
+                });
+                worklog_core::summary::RemoteSummaryInput {
+                    connection_id: cid.clone(),
+                    connection_label: clabel.clone(),
+                    remote_worklog_id: item.remote_worklog_id.clone(),
+                    item_key: item.item_key.clone(),
+                    item_summary: summary,
+                    project_key,
+                    started_at_utc_secs: parse_utc_iso_to_secs(&item.started_utc),
+                    started_utc_iso: item.started_utc.clone(),
+                    duration_secs: item.duration_secs,
+                    description: item.description.clone(),
+                }
+            })
+            .collect();
+        let bundle = worklog_core::summary::compute_summary_period_bundle(
+            range,
+            &local_inputs,
+            &remote_inputs,
+            &load.issue_estimates,
+            remote_complete,
+            daily_target_secs,
+        )
+        .map_err(|e| e.to_string())?;
+        let scope_label = if !load.has_connections {
+            "Local entries only; no Jira connection configured".to_owned()
+        } else if remote_complete {
+            "Combined (local drafts + verified Jira history)".to_owned()
+        } else {
+            "Local entries only; Jira history unavailable".to_owned()
+        };
+        Ok((bundle, scope_label, remote_complete))
+    })?;
+
+    let start_str = format!(
+        "{:04}-{:02}-{:02}",
+        bundle.range.start_date.0, bundle.range.start_date.1, bundle.range.start_date.2
+    );
+    let end_str = format!(
+        "{:04}-{:02}-{:02}",
+        bundle.range.end_date.0, bundle.range.end_date.1, bundle.range.end_date.2
+    );
+    let suggested =
+        worklog_core::csv_export::suggested_csv_filename(&start_str, &end_str, remote_complete);
+    let Some(target_path) = pick_save_path(&suggested, "CSV", "csv") else {
+        return Ok(CsvExportResultDto {
+            outcome: "cancelled".to_owned(),
+            file_path: None,
+            row_count: bundle.rows.len(),
+            scope_label,
+            remote_complete,
+            suggested_filename: suggested,
+        });
+    };
+
+    let csv_text =
+        worklog_core::csv_export::serialize_summary_csv(&bundle, &scope_label, remote_complete);
+    std::fs::write(&target_path, csv_text.as_bytes())
+        .map_err(|err| format!("Failed writing CSV file {}: {err}", target_path.display()))?;
+
+    Ok(CsvExportResultDto {
+        outcome: "saved".to_owned(),
+        file_path: Some(target_path.to_string_lossy().into_owned()),
+        row_count: bundle.rows.len(),
+        scope_label,
+        remote_complete,
+        suggested_filename: suggested,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct GetNoteRequest {
+    profile_id: String,
+    scope_kind: String,
+    scope_id: String,
+    connection_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SaveNoteRequest {
+    profile_id: String,
+    scope_kind: String,
+    scope_id: String,
+    connection_id: Option<String>,
+    body: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NoteDto {
+    note_id: String,
+    scope_kind: String,
+    scope_id: String,
+    connection_id: Option<String>,
+    body: String,
+    updated_at_utc: String,
+}
+
+impl From<storage::NoteRecord> for NoteDto {
+    fn from(r: storage::NoteRecord) -> Self {
+        Self {
+            note_id: r.note_id,
+            scope_kind: r.scope_kind,
+            scope_id: r.scope_id,
+            connection_id: r.connection_id,
+            body: r.body,
+            updated_at_utc: r.updated_at_utc,
+        }
+    }
+}
+
+#[tauri::command]
+fn notes_get(
+    window: tauri::Window,
+    payload: GetNoteRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<Option<NoteDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        Ok(storage
+            .get_note(
+                &payload.profile_id,
+                &payload.scope_kind,
+                &payload.scope_id,
+                payload.connection_id.as_deref(),
+            )?
+            .map(NoteDto::from))
+    })
+}
+
+#[tauri::command]
+fn notes_save(
+    window: tauri::Window,
+    payload: SaveNoteRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<NoteDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let now_utc = worklog_core::summary::current_utc_iso();
+    with_ready_storage(&state, |storage| {
+        Ok(NoteDto::from(storage.upsert_note(
+            &payload.profile_id,
+            &payload.scope_kind,
+            &payload.scope_id,
+            payload.connection_id.as_deref(),
+            &payload.body,
+            &now_utc,
+        )?))
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NotesFileExchangeRequest {
+    profile_id: String,
+    connection_id: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NotesFileExchangeDto {
+    outcome: String,
+    file_path: Option<String>,
+    count: usize,
+    connection_id: String,
+}
+
+#[tauri::command]
+fn notes_import_file(
+    window: tauri::Window,
+    payload: NotesFileExchangeRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<NotesFileExchangeDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    if payload.connection_id.trim().is_empty() {
+        return Err("Select an explicit connection before importing issue-key notes.".to_owned());
+    }
+    let Some(path) = pick_open_path("Notes text", "txt") else {
+        return Ok(NotesFileExchangeDto {
+            outcome: "cancelled".to_owned(),
+            file_path: None,
+            count: 0,
+            connection_id: payload.connection_id,
+        });
+    };
+    let meta = std::fs::metadata(&path)
+        .map_err(|err| format!("Failed reading file {}: {err}", path.display()))?;
+    if meta.len() > worklog_core::notes::MAX_NOTES_FILE_BYTES as u64 {
+        return Err(format!(
+            "Notes file {} exceeds maximum size of {} bytes.",
+            path.display(),
+            worklog_core::notes::MAX_NOTES_FILE_BYTES
+        ));
+    }
+    let raw = std::fs::read_to_string(&path)
+        .map_err(|err| format!("Failed reading UTF-8 notes file {}: {err}", path.display()))?;
+    let sections = worklog_core::notes::parse_reference_notes_file(&raw)?;
+    let fallback_now = worklog_core::summary::current_utc_iso();
+    with_ready_storage(&state, |storage| {
+        for s in &sections {
+            let ts = if s.updated_at_utc.is_empty() {
+                fallback_now.as_str()
+            } else {
+                s.updated_at_utc.as_str()
+            };
+            storage.upsert_note(
+                &payload.profile_id,
+                "external_item",
+                &s.issue_key,
+                Some(&payload.connection_id),
+                &s.body,
+                ts,
+            )?;
+        }
+        Ok(())
+    })?;
+    Ok(NotesFileExchangeDto {
+        outcome: "imported".to_owned(),
+        file_path: Some(path.to_string_lossy().into_owned()),
+        count: sections.len(),
+        connection_id: payload.connection_id,
+    })
+}
+
+#[tauri::command]
+fn notes_export_file(
+    window: tauri::Window,
+    payload: NotesFileExchangeRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<NotesFileExchangeDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    let notes = with_ready_storage(&state, |storage| {
+        storage.list_connection_notes(&payload.profile_id, &payload.connection_id)
+    })?;
+    let sections: Vec<worklog_core::notes::ReferenceNoteSection> = notes
+        .into_iter()
+        .map(|n| worklog_core::notes::ReferenceNoteSection {
+            issue_key: n.scope_id,
+            updated_at_utc: n.updated_at_utc,
+            body: n.body,
+        })
+        .collect();
+    let Some(path) = pick_save_path("worklog-studio-notes.txt", "Notes text", "txt") else {
+        return Ok(NotesFileExchangeDto {
+            outcome: "cancelled".to_owned(),
+            file_path: None,
+            count: sections.len(),
+            connection_id: payload.connection_id,
+        });
+    };
+    let text = worklog_core::notes::serialize_reference_notes_file(&sections);
+    std::fs::write(&path, text.as_bytes())
+        .map_err(|err| format!("Failed writing notes file {}: {err}", path.display()))?;
+    Ok(NotesFileExchangeDto {
+        outcome: "exported".to_owned(),
+        file_path: Some(path.to_string_lossy().into_owned()),
+        count: sections.len(),
+        connection_id: payload.connection_id,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ProfileScopedIdRequest {
+    profile_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct UpsertTemplateRequest {
+    profile_id: String,
+    template_id: Option<String>,
+    name: String,
+    project_id: Option<String>,
+    task_id: Option<String>,
+    connection_id: Option<String>,
+    target_issue_key: Option<String>,
+    duration_input: String,
+    description: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct DeleteTemplateRequest {
+    profile_id: String,
+    template_id: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WorklogTemplateDto {
+    template_id: String,
+    name: String,
+    project_id: Option<String>,
+    task_id: Option<String>,
+    connection_id: Option<String>,
+    target_issue_key: Option<String>,
+    duration_input: String,
+    description: String,
+    updated_at_utc: String,
+}
+
+impl From<storage::WorklogTemplateRecord> for WorklogTemplateDto {
+    fn from(r: storage::WorklogTemplateRecord) -> Self {
+        Self {
+            template_id: r.template_id,
+            name: r.name,
+            project_id: r.project_id,
+            task_id: r.task_id,
+            connection_id: r.connection_id,
+            target_issue_key: r.target_issue_key,
+            duration_input: r.duration_input,
+            description: r.description,
+            updated_at_utc: r.updated_at_utc,
+        }
+    }
+}
+
+#[tauri::command]
+fn templates_list(
+    window: tauri::Window,
+    payload: ProfileScopedIdRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<Vec<WorklogTemplateDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        Ok(storage
+            .list_templates(&payload.profile_id)?
+            .into_iter()
+            .map(WorklogTemplateDto::from)
+            .collect())
+    })
+}
+
+#[tauri::command]
+fn templates_upsert(
+    window: tauri::Window,
+    payload: UpsertTemplateRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<WorklogTemplateDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        Ok(WorklogTemplateDto::from(storage.upsert_template(
+            storage::UpsertTemplateInput {
+                profile_id: &payload.profile_id,
+                template_id: payload.template_id.as_deref(),
+                name: &payload.name,
+                project_id: payload.project_id.as_deref(),
+                task_id: payload.task_id.as_deref(),
+                connection_id: payload.connection_id.as_deref(),
+                target_issue_key: payload.target_issue_key.as_deref(),
+                duration_input: &payload.duration_input,
+                description: &payload.description,
+            },
+        )?))
+    })
+}
+
+#[tauri::command]
+fn templates_delete(
+    window: tauri::Window,
+    payload: DeleteTemplateRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<bool, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        storage.delete_template(&payload.profile_id, &payload.template_id)
+    })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RecentItemDto {
+    recent_id: String,
+    scope_kind: String,
+    scope_id: String,
+    connection_id: Option<String>,
+    label: String,
+    last_used_at_utc: String,
+}
+
+#[tauri::command]
+fn recents_list(
+    window: tauri::Window,
+    payload: ProfileScopedIdRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+) -> Result<Vec<RecentItemDto>, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+    with_ready_storage(&state, |storage| {
+        Ok(storage
+            .list_recent_items(&payload.profile_id)?
+            .into_iter()
+            .map(|r| RecentItemDto {
+                recent_id: r.recent_id,
+                scope_kind: r.scope_kind,
+                scope_id: r.scope_id,
+                connection_id: r.connection_id,
+                label: r.label,
+                last_used_at_utc: r.last_used_at_utc,
+            })
+            .collect())
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -3884,7 +4441,16 @@ pub fn run() -> tauri::Result<()> {
             jira_execute_split_group,
             workspace_resolve_conflict_revise_local,
             summary_load_period,
-            summary_load_heatmap
+            summary_load_heatmap,
+            summary_export_csv,
+            notes_get,
+            notes_save,
+            notes_import_file,
+            notes_export_file,
+            templates_list,
+            templates_upsert,
+            templates_delete,
+            recents_list
         ])
         .run(tauri::generate_context!())
 }

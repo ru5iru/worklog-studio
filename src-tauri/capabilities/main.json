@@ -76,6 +76,15 @@
     "allow-jira-execute-split-group",
     "allow-workspace-resolve-conflict-revise-local",
     "allow-summary-load-period",
-    "allow-summary-load-heatmap"
+    "allow-summary-load-heatmap",
+    "allow-summary-export-csv",
+    "allow-notes-get",
+    "allow-notes-save",
+    "allow-notes-import-file",
+    "allow-notes-export-file",
+    "allow-templates-list",
+    "allow-templates-upsert",
+    "allow-templates-delete",
+    "allow-recents-list"
   ]
 }

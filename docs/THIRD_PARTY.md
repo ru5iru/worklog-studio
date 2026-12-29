@@ -113,3 +113,8 @@ RustSec advisory-db defaults to CC0-1.0, with individually labelled imported CC-
 ## JWD-126 & JWD-127 reference visual assets (2026-12-28)
 
 [STYLE_GUIDE.md](STYLE_GUIDE.md) selects existing `@fontsource/ibm-plex-sans@5.3.1` (OFL-1.1), `@fontsource/jetbrains-mono@6.0.1` (OFL-1.1, zero runtime dependencies, exact-pinned in `package.json` and `bun.lock`, notice bundled at `frontend/public/notices/jetbrains-mono-LICENSE.txt`), and `lucide-react@1.96.0` (ISC license, zero runtime dependencies, exact-pinned in `package.json` and `bun.lock`, notice bundled at `frontend/public/notices/lucide-react-LICENSE.txt`). Unused `@fontsource/ibm-plex-mono` and its notice were removed after migrating all monospace declarations to JetBrains Mono. No remote font stylesheet or icon CDN transport is used. Final branding remains JWD-049.
+
+
+## JWD-036 & JWD-039 native file dialog crate (2026-12-29)
+
+`rfd` `0.18.0` (MIT license, exact-pinned in `src-tauri/Cargo.toml` and `Cargo.lock`) provides safe Rust bindings to native OS file Open/Save dialogs (`IFileOpenDialog` / `IFileSaveDialog` on Windows) without `unsafe` code in the workspace or OS subprocess invocation. Verified with `bun run check:dependencies` (`0` RustSec advisories).

@@ -4,7 +4,7 @@
 //! Zero published-history tables; remote worklog history stays in session RAM only.
 
 /// Current canonical SQLite schema version.
-pub const CURRENT_SCHEMA_VERSION: i64 = 3;
+pub const CURRENT_SCHEMA_VERSION: i64 = 4;
 
 /// Forbidden table names that must never exist in SQLite (published history stays in RAM).
 pub const FORBIDDEN_HISTORY_TABLES: &[&str] = &[
@@ -216,6 +216,49 @@ ALTER TABLE active_timer ADD COLUMN description TEXT NOT NULL DEFAULT '';
 "#;
 
 /// Ordered canonical migrations shipped with the application.
+/// Schema v4 migration: adds durable per-item notes (JWD-038), worklog templates (JWD-040),
+/// and bounded deduplicated recent items (JWD-041).
+pub const SCHEMA_V4_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS notes (
+    note_id TEXT PRIMARY KEY NOT NULL,
+    profile_id TEXT NOT NULL REFERENCES local_profile(profile_id) ON DELETE CASCADE,
+    scope_kind TEXT NOT NULL CHECK(scope_kind IN ('local_project', 'local_task', 'external_item')),
+    scope_id TEXT NOT NULL,
+    connection_id TEXT REFERENCES connections(connection_id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    updated_at_utc TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_notes_scope
+    ON notes(profile_id, scope_kind, scope_id, COALESCE(connection_id, ''));
+
+CREATE TABLE IF NOT EXISTS worklog_templates (
+    template_id TEXT PRIMARY KEY NOT NULL,
+    profile_id TEXT NOT NULL REFERENCES local_profile(profile_id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    project_id TEXT REFERENCES local_projects(project_id) ON DELETE SET NULL,
+    task_id TEXT REFERENCES local_tasks(task_id) ON DELETE SET NULL,
+    connection_id TEXT REFERENCES connections(connection_id) ON DELETE SET NULL,
+    target_issue_key TEXT,
+    duration_input TEXT NOT NULL,
+    description TEXT NOT NULL,
+    updated_at_utc TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recent_items (
+    recent_id TEXT PRIMARY KEY NOT NULL,
+    profile_id TEXT NOT NULL REFERENCES local_profile(profile_id) ON DELETE CASCADE,
+    scope_kind TEXT NOT NULL CHECK(scope_kind IN ('local_task', 'external_item')),
+    scope_id TEXT NOT NULL,
+    connection_id TEXT REFERENCES connections(connection_id) ON DELETE CASCADE,
+    label TEXT NOT NULL,
+    last_used_at_utc TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_recent_items_scope
+    ON recent_items(profile_id, scope_kind, scope_id, COALESCE(connection_id, ''));
+"#;
+
 pub const CANONICAL_MIGRATIONS: &[MigrationDef] = &[
     MigrationDef {
         version: 1,
@@ -231,6 +274,11 @@ pub const CANONICAL_MIGRATIONS: &[MigrationDef] = &[
         version: 3,
         checksum: "v3-jwd016-timer-target-metadata",
         sql: SCHEMA_V3_SQL,
+    },
+    MigrationDef {
+        version: 4,
+        checksum: "v4-jwd038-040-041-notes-templates-recents",
+        sql: SCHEMA_V4_SQL,
     },
 ];
 
@@ -266,7 +314,7 @@ mod tests {
 
     #[test]
     fn canonical_migrations_match_current_schema_version() {
-        assert_eq!(CANONICAL_MIGRATIONS.len(), 3);
+        assert_eq!(CANONICAL_MIGRATIONS.len(), 4);
         assert_eq!(
             CANONICAL_MIGRATIONS.last().map(|m| m.version),
             Some(CURRENT_SCHEMA_VERSION)
