@@ -3764,7 +3764,9 @@ fn summary_export_csv(
             .remote_items
             .iter()
             .map(|(cid, clabel, item)| {
-                let meta = load.issue_estimates.get(&(cid.clone(), item.item_key.clone()));
+                let meta = load
+                    .issue_estimates
+                    .get(&(cid.clone(), item.item_key.clone()));
                 let summary = meta
                     .map(|m| m.summary.clone())
                     .unwrap_or_else(|| item.item_key.clone());
