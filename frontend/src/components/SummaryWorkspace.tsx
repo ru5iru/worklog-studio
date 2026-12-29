@@ -19,6 +19,7 @@ import {
   SegmentedControl,
   StatusBadge,
 } from "./ui/Controls";
+import { SummaryProjectsView } from "./summary/SummaryProjectsView";
 import { SummaryWeekView } from "./summary/SummaryWeekView";
 
 export type SummaryTab = "list" | "week" | "projects" | "heatmap" | "report";
@@ -406,7 +407,9 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
           />
         )}
 
-        {tab !== "list" && tab !== "week" && (
+        {tab === "projects" && bundle && <SummaryProjectsView bundle={bundle} />}
+
+        {tab !== "list" && tab !== "week" && tab !== "projects" && (
           <EmptyState
             title="Select a Summary view"
             description="Choose a Summary tab above to inspect your logged work."
