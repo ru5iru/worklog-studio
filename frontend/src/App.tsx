@@ -1,5 +1,6 @@
 import {
   Activity,
+  BarChart3,
   Briefcase,
   CheckSquare,
   Clock,
@@ -654,6 +655,16 @@ function MainAppShell() {
             <span>Pending</span>
           </button>
           <button
+            id="nav-summary"
+            type="button"
+            className={`nav-item ${section === "summary" ? "active" : ""}`}
+            aria-current={section === "summary" ? "page" : undefined}
+            onClick={() => setSection("summary")}
+          >
+            <BarChart3 aria-hidden="true" />
+            <span>Summary</span>
+          </button>
+          <button
             id="nav-settings"
             type="button"
             className={`nav-item ${section === "settings" ? "active" : ""}`}
@@ -732,7 +743,7 @@ function MainAppShell() {
           Drafts: <strong>{statusMeta.draftCount}</strong>
         </span>
         <span className="statusbar-spacer" />
-        <span className="statusbar-optional">Summary &amp; exports: upcoming</span>
+        <span className="statusbar-optional">CSV export: upcoming</span>
         <span className="mono" id="statusbar-theme">
           Theme: {resolved} ({preference})
         </span>

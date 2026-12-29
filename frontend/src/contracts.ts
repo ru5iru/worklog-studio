@@ -739,3 +739,122 @@ export function parseReconciliationCheck(value: unknown): ReconciliationCheck {
     candidates: item.candidates.map(parseRemoteWorklog),
   };
 }
+
+
+// ---------- Summary & On-Demand History Contracts (JWD-030..JWD-035) ----------
+
+export interface SummaryWorklogRow {
+  rowId: string;
+  source: "local" | "pending_overlay" | "remote";
+  localId: string | null;
+  connectionId: string | null;
+  connectionLabel: string | null;
+  remoteWorklogId: string | null;
+  itemKey: string;
+  itemSummary: string;
+  projectKey: string;
+  projectLabel: string;
+  localDate: string;
+  startedUtcIso: string;
+  durationSecs: number;
+  description: string;
+}
+
+export interface SummaryDailyTotal {
+  localDate: string;
+  isWeekday: boolean;
+  totalSeconds: number;
+  onTarget: boolean;
+}
+
+export interface SummaryWeekRow {
+  itemKey: string;
+  itemSummary: string;
+  projectKey: string;
+  connectionId: string | null;
+  daySeconds: number[];
+  totalSeconds: number;
+}
+
+export interface SummaryProjectItem {
+  itemKey: string;
+  itemSummary: string;
+  totalSeconds: number;
+}
+
+export interface SummaryProjectRow {
+  projectKey: string;
+  projectLabel: string;
+  totalSeconds: number;
+  entryCount: number;
+  items: SummaryProjectItem[];
+}
+
+export interface SummaryReportRow {
+  itemKey: string;
+  itemSummary: string;
+  projectKey: string;
+  connectionId: string | null;
+  connectionLabel: string | null;
+  selectedPeriodSeconds: number;
+  estimatesAvailable: boolean;
+  originalEstimateSecs: number | null;
+  jiraTotalSpentSecs: number | null;
+  remainingEstimateSecs: number | null;
+  varianceSecs: number | null;
+}
+
+export interface SummaryPeriodBundle {
+  startDate: string;
+  endDate: string;
+  ianaZone: string;
+  scopeLabel: string;
+  hasConnections: boolean;
+  remoteComplete: boolean;
+  lastRefreshUtc: string | null;
+  unavailableScope: string | null;
+  loadedMonthCount: number;
+  requestedMonthCount: number;
+  totalSeconds: number;
+  loggedDays: number;
+  averagePerLoggedDaySecs: number;
+  weekdayCount: number;
+  onTargetWeekdays: number;
+  onTargetRateBps: number;
+  dailyTotals: SummaryDailyTotal[];
+  needsCheckingCount: number;
+  needsCheckingSeconds: number;
+  rows: SummaryWorklogRow[];
+  weekDates: string[];
+  weekDayTotals: number[];
+  weekRows: SummaryWeekRow[];
+  projects: SummaryProjectRow[];
+  reportRows: SummaryReportRow[];
+}
+
+export interface HeatmapDayCell {
+  localDate: string;
+  dayOfMonth: number;
+  totalSeconds: number;
+  distinctIssues: number;
+  hoursLevel: string;
+  issuesLevel: string;
+}
+
+export interface HeatmapMonthBlock {
+  year: number;
+  month: number;
+  firstWeekdayMon0: number;
+  days: HeatmapDayCell[];
+}
+
+export interface SummaryHeatmap {
+  anchorYear: number;
+  anchorMonth: number;
+  ianaZone: string;
+  scopeLabel: string;
+  remoteComplete: boolean;
+  lastRefreshUtc: string | null;
+  unavailableScope: string | null;
+  months: HeatmapMonthBlock[];
+}

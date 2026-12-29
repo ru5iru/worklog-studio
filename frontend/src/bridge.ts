@@ -863,3 +863,50 @@ export async function resolveConflictReviseLocal(input: {
     await invoke<unknown>("workspace_resolve_conflict_revise_local", { payload: input }),
   );
 }
+
+
+export async function loadSummaryPeriod(input: {
+  profileId: string;
+  periodKind: "week" | "month" | "custom";
+  startDate: string;
+  endDate?: string | null;
+  ianaZone: string;
+  connectionId?: string | null;
+  dailyTargetSecs?: number;
+  forceRefresh?: boolean;
+}): Promise<import("./contracts").SummaryPeriodBundle> {
+  return (await invoke<unknown>("summary_load_period", {
+    payload: {
+      profileId: input.profileId,
+      periodKind: input.periodKind,
+      startDate: input.startDate,
+      endDate: input.endDate ?? null,
+      ianaZone: input.ianaZone,
+      connectionId: input.connectionId ?? null,
+      dailyTargetSecs: input.dailyTargetSecs ?? 28800,
+      forceRefresh: input.forceRefresh ?? false,
+    },
+  })) as import("./contracts").SummaryPeriodBundle;
+}
+
+export async function loadSummaryHeatmap(input: {
+  profileId: string;
+  anchorYear: number;
+  anchorMonth: number;
+  ianaZone: string;
+  connectionId?: string | null;
+  dailyTargetSecs?: number;
+  forceRefresh?: boolean;
+}): Promise<import("./contracts").SummaryHeatmap> {
+  return (await invoke<unknown>("summary_load_heatmap", {
+    payload: {
+      profileId: input.profileId,
+      anchorYear: input.anchorYear,
+      anchorMonth: input.anchorMonth,
+      ianaZone: input.ianaZone,
+      connectionId: input.connectionId ?? null,
+      dailyTargetSecs: input.dailyTargetSecs ?? 28800,
+      forceRefresh: input.forceRefresh ?? false,
+    },
+  })) as import("./contracts").SummaryHeatmap;
+}
