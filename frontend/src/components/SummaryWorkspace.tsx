@@ -21,6 +21,7 @@ import {
 } from "./ui/Controls";
 import { SummaryHeatmapView } from "./summary/SummaryHeatmapView";
 import { SummaryProjectsView } from "./summary/SummaryProjectsView";
+import { SummaryReportView } from "./summary/SummaryReportView";
 import { SummaryWeekView } from "./summary/SummaryWeekView";
 
 export type SummaryTab = "list" | "week" | "projects" | "heatmap" | "report";
@@ -323,7 +324,7 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
           </Banner>
         )}
 
-        {/* List Tab (JWD-031) */}
+        {/* List Tab */}
         {tab === "list" && (
           <Panel
             id="summary-list-panel"
@@ -418,12 +419,7 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
           />
         )}
 
-        {tab !== "list" && tab !== "week" && tab !== "projects" && tab !== "heatmap" && (
-          <EmptyState
-            title="Select a Summary view"
-            description="Choose a Summary tab above to inspect your logged work."
-          />
-        )}
+        {tab === "report" && bundle && <SummaryReportView bundle={bundle} />}
       </div>
     </div>
   );
