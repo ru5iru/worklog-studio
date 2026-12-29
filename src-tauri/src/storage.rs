@@ -2577,29 +2577,35 @@ impl AppStorage {
         })
     }
 
-    /// Reads the `remoteWorklogId` from `pending_changes.base_payload_json` for a staged overlay (JWD-031).
-    pub fn get_pending_change_base_remote_id(
+    /// Reads `(change_kind, base_remote_worklog_id)` from `pending_changes` for a local draft (JWD-031).
+    pub fn get_pending_change_meta(
         &self,
         local_id: &str,
-    ) -> Result<Option<String>, String> {
+    ) -> Result<(String, Option<String>), String> {
         let conn = open_configured_connection(&self.db_path)?;
-        let raw: Option<Option<String>> = conn
+        let raw: Option<(String, Option<String>)> = conn
             .query_row(
-                "SELECT base_payload_json FROM pending_changes WHERE local_id = ?1",
+                "SELECT change_kind, base_payload_json FROM pending_changes WHERE local_id = ?1",
                 params![local_id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()
-            .map_err(|err| format!("Failed to read pending_changes baseline: {err}"))?;
-        let Some(Some(json_str)) = raw else {
-            return Ok(None);
+            .map_err(|err| format!("Failed to read pending_changes metadata: {err}"))?;
+        let Some((change_kind, base_json_opt)) = raw else {
+            return Ok(("create".to_owned(), None));
         };
-        let parsed: serde_json::Value = serde_json::from_str(&json_str)
-            .map_err(|err| format!("Invalid base_payload_json: {err}"))?;
-        Ok(parsed
-            .get("remoteWorklogId")
-            .and_then(serde_json::Value::as_str)
-            .map(str::to_owned))
+        let remote_id = match base_json_opt {
+            Some(json_str) => {
+                let parsed: serde_json::Value = serde_json::from_str(&json_str)
+                    .map_err(|err| format!("Invalid base_payload_json: {err}"))?;
+                parsed
+                    .get("remoteWorklogId")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned)
+            }
+            None => None,
+        };
+        Ok((change_kind, remote_id))
     }
 
     /// Records a detected preflight conflict in the `conflicts` table (JWD-067).

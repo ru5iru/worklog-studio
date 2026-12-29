@@ -3224,24 +3224,7 @@ fn parse_ymd_str(s: &str) -> Result<(i16, i8, i8), String> {
 }
 
 fn parse_utc_iso_to_secs(iso: &str) -> i64 {
-    let trimmed = iso.trim();
-    if let Ok(ts) = trimmed.parse::<jiff::Timestamp>() {
-        return ts.as_second();
-    }
-    // Jira often returns "+0000" instead of "+00:00"
-    if trimmed.len() >= 5 {
-        let split_at = trimmed.len() - 5;
-        let tail = &trimmed[split_at..];
-        if (tail.starts_with('+') || tail.starts_with('-'))
-            && tail[1..].chars().all(|c| c.is_ascii_digit())
-        {
-            let fixed = format!("{}{}:{}", &trimmed[..split_at], &tail[0..3], &tail[3..5]);
-            if let Ok(ts) = fixed.parse::<jiff::Timestamp>() {
-                return ts.as_second();
-            }
-        }
-    }
-    0
+    worklog_core::summary::parse_utc_iso_to_secs(iso)
 }
 
 fn build_local_summary_inputs(
@@ -3275,9 +3258,9 @@ fn build_local_summary_inputs(
                 continue;
             }
         }
-        let remote_worklog_id = storage
-            .get_pending_change_base_remote_id(&wl.local_id)
-            .unwrap_or(None);
+        let (change_kind, remote_worklog_id) = storage
+            .get_pending_change_meta(&wl.local_id)
+            .unwrap_or_else(|_| ("create".to_owned(), None));
         let (project_key, project_label) = if let Some(ref ik) = wl.target_issue_key {
             let pk = ik.split('-').next().unwrap_or("JIRA").to_owned();
             (pk.clone(), pk)
@@ -3309,7 +3292,7 @@ fn build_local_summary_inputs(
             started_utc_iso: wl.start_utc,
             duration_secs: wl.duration_secs,
             description: wl.description,
-            change_kind: wl.change_kind,
+            change_kind,
             is_needs_checking,
         });
     }

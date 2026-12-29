@@ -174,6 +174,32 @@ fn format_ymd(ymd: (i16, i8, i8)) -> String {
     format!("{:04}-{:02}-{:02}", ymd.0, ymd.1, ymd.2)
 }
 
+/// Returns the current UTC timestamp as an ISO-8601 string.
+pub fn current_utc_iso() -> String {
+    Timestamp::now().to_string()
+}
+
+/// Parses an ISO-8601 UTC timestamp (including Jira `+0000` offsets) into Unix epoch seconds.
+pub fn parse_utc_iso_to_secs(iso: &str) -> i64 {
+    let trimmed = iso.trim();
+    if let Ok(ts) = trimmed.parse::<Timestamp>() {
+        return ts.as_second();
+    }
+    if trimmed.len() >= 5 {
+        let split_at = trimmed.len() - 5;
+        let tail = &trimmed[split_at..];
+        if (tail.starts_with('+') || tail.starts_with('-'))
+            && tail[1..].chars().all(|c| c.is_ascii_digit())
+        {
+            let fixed = format!("{}{}:{}", &trimmed[..split_at], &tail[0..3], &tail[3..5]);
+            if let Ok(ts) = fixed.parse::<Timestamp>() {
+                return ts.as_second();
+            }
+        }
+    }
+    0
+}
+
 fn local_date_for_utc(started_utc_secs: i64, tz: &TimeZone) -> Result<String, TimeInputError> {
     let ts = Timestamp::from_second(started_utc_secs)
         .map_err(|_| TimeInputError::InvalidLocalDateTime("invalid UTC timestamp"))?;
