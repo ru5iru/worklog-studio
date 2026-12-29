@@ -3082,7 +3082,7 @@
         "Inspect actual progress/completeness through the Summary load path in JWD-031."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "internal",
       "wiredBy": "JWD-031"
     },
@@ -3124,7 +3124,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Summary > List"
     },
     {
@@ -3155,7 +3155,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Summary > Week"
     },
     {
@@ -3185,7 +3185,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Summary > Projects"
     },
     {
@@ -3216,7 +3216,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Summary > Heatmap"
     },
     {
@@ -3247,7 +3247,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Summary > Report"
     },
     {
