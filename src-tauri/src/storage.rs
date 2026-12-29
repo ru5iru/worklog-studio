@@ -2793,8 +2793,8 @@ impl AppStorage {
         &self,
         input: UpsertTemplateInput<'_>,
     ) -> Result<WorklogTemplateRecord, String> {
-        let valid_name = validate_bounded_label(input.name, "Template name", 80)?;
-        let _secs = worklog_core::time_input::parse_duration_seconds(input.duration_input)
+        let valid_name = validate_bounded_label(input.name, "Template name")?;
+        let _secs = worklog_core::time_input::parse_duration_input(input.duration_input)
             .map_err(|e| e.to_string())?;
         if input.description.len() > 4000 {
             return Err("Template description exceeds 4000 characters.".to_owned());
