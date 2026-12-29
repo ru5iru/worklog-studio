@@ -412,8 +412,13 @@ pub fn compute_summary_period_bundle(
     };
 
     // Build project totals (reconciles 100% with metrics.total_seconds)
-    let mut proj_map: BTreeMap<String, (String, u64, u32, BTreeMap<String, (String, u64)>)> =
-        BTreeMap::new();
+    struct ProjectAccum {
+        label: String,
+        total_seconds: u64,
+        entry_count: u32,
+        items: BTreeMap<String, (String, u64)>,
+    }
+    let mut proj_map: BTreeMap<String, ProjectAccum> = BTreeMap::new();
     for r in &rows {
         let pkey = if r.project_key.trim().is_empty() {
             "UNASSIGNED".to_owned()
@@ -425,34 +430,38 @@ pub fn compute_summary_period_bundle(
         } else {
             r.project_label.clone()
         };
-        let entry = proj_map
-            .entry(pkey)
-            .or_insert_with(|| (plabel, 0, 0, BTreeMap::new()));
+        let entry = proj_map.entry(pkey).or_insert_with(|| ProjectAccum {
+            label: plabel,
+            total_seconds: 0,
+            entry_count: 0,
+            items: BTreeMap::new(),
+        });
         let secs = u64::from(r.duration_secs);
-        entry.1 = entry.1.saturating_add(secs);
-        entry.2 = entry.2.saturating_add(1);
+        entry.total_seconds = entry.total_seconds.saturating_add(secs);
+        entry.entry_count = entry.entry_count.saturating_add(1);
         let item_entry = entry
-            .3
+            .items
             .entry(r.item_key.clone())
             .or_insert_with(|| (r.item_summary.clone(), 0));
         item_entry.1 = item_entry.1.saturating_add(secs);
     }
     let mut projects: Vec<ProjectTotalRow> = proj_map
         .into_iter()
-        .map(
-            |(project_key, (project_label, total_seconds, entry_count, items_map))| {
-                let mut items: Vec<(String, String, u64)> =
-                    items_map.into_iter().map(|(k, (s, v))| (k, s, v)).collect();
-                items.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
-                ProjectTotalRow {
-                    project_key,
-                    project_label,
-                    total_seconds,
-                    entry_count,
-                    items,
-                }
-            },
-        )
+        .map(|(project_key, accum)| {
+            let mut items: Vec<(String, String, u64)> = accum
+                .items
+                .into_iter()
+                .map(|(k, (s, v))| (k, s, v))
+                .collect();
+            items.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
+            ProjectTotalRow {
+                project_key,
+                project_label: accum.label,
+                total_seconds: accum.total_seconds,
+                entry_count: accum.entry_count,
+                items,
+            }
+        })
         .collect();
     projects.sort_by(|a, b| {
         b.total_seconds
