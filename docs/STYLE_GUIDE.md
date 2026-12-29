@@ -9,11 +9,11 @@ Owner direction, 2026-12-28: use Jira Time Tracker as the wireframe for reusable
 
 Source of truth inspected: canonical React `src/` in `ru5iru/jira-time-tracker`, commit `bc99b2b13779082dd39c276c3737d266677c5f9d`. The frozen standalone HTML is excluded. Resolve original styling in load order: `src/index.css` semantic HSL channels; then globals/page styles; finally `src/styles/workspace.css` semantic aliases and component overrides, as imported by `src/main.tsx`. The older hex declarations in globals.css are overridden and must not be copied as the effective palette. See the [pinned reference source](https://github.com/ru5iru/jira-time-tracker/tree/bc99b2b13779082dd39c276c3737d266677c5f9d/src).
 
-This is an approved target, not implemented visual acceptance. At the inspected Studio base `c055428`, shared CSS still uses a light teal frame, black buttons and IBM Plex Mono. No production CSS, assets, dependencies or native behavior changes in this planning revision. Original screens are wireframes/design references, never a runtime dependency; published documentation must remain usable without the sibling checkout.
+At the 2026-12-29 inspection (`7bcdf16`), JWD-126..131 are DONE and all 28 reference HSL values match; shared controls, bundled fonts/icons and native captures show adoption. This establishes the source style baseline, not complete interaction/accessibility acceptance. The follow-up findings and evidence limits are in [REPOSITORY_ANALYSIS.md](REPOSITORY_ANALYSIS.md); JWD-132..138 correct them without reopening DONE tasks. Original screens remain design references, never a runtime dependency.
 
 ## Color tokens
 
-The source HSL values are authoritative; these hex values are rounded sRGB equivalents for review. Implement semantic CSS custom properties rather than embedding per-component literals. White primary-action text is `#ffffff` in both themes. Follow the full source HSL precision when implementing.
+The source HSL values are authoritative; these hex values are rounded sRGB equivalents for review. Implement semantic CSS custom properties rather than embedding per-component literals. The table records reference values, not permission to use every pair for text. White on the dark primary measures about 3.2:1 and light hint on card about 3.69:1; JWD-136 must supply accessible semantic pairings. Preserve the coordinated palette while documenting any role-specific adjustment; do not mandate white primary text when it fails contrast.
 
 | Role / reference token | Dark | Light |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Compact measurements are the desktop baseline, not a reason to truncate text or 
 
 | Component | Reference treatment and required states |
 | --- | --- |
-| Button | Neutral secondary-surface/outlined default, blue primary with white text, quiet ghost/icon, red destructive. Same geometry across screens; explicit hover/focus/pressed/disabled/loading. Destructive styling is reserved for destructive actions. |
+| Button | Neutral secondary-surface/outlined default, blue primary with a contrast-verified foreground, quiet ghost/icon, red destructive. Same geometry across screens; explicit hover/focus/pressed/disabled/loading. Destructive styling is reserved for destructive actions. |
 | Field / select / textarea | Canvas background, strong border, 6px corner, consistent label/help/error; blue focus border with soft ring. Textareas grow; validation text is adjacent and announced. |
 | Tabs / segmented filters | Connected or aligned compact controls; selected uses soft blue fill/blue text or blue indicator. Counts use restrained monospace badges. |
 | List / table / key badge | Aligned compact rows, quiet horizontal dividers, row hover and selected state, right-aligned durations, small outlined key badges. Offer usable density; no diagnostic IDs as primary product copy. |
@@ -76,7 +76,7 @@ Reusable components must accept presentation props and typed callbacks; they mus
 
 [DESIGN.md](DESIGN.md) maps source screens to Studio tasks. Preserve useful structure: navigation/toolbars, filtering/sorting/density, issue rows and inspector, shared entry/review dialogs, Summary tabs and controls, settings sections and floating timer. Adapt content and route organization to the local-first workflows; a global single Jira account is never assumed.
 
-Desktop shell reference: 48px navigation, flexible content and 26px status bar, with bounded scrolling and a right inspector when space permits. Existing Studio's 228px diagnostic sidebar and 16px white inset sheet are transitional, not the future product template. Keep developer diagnostics separate from daily-use routes. New local project/task, connection chooser, Pending changes, recovery/conflict and backup screens use the same palette/primitives even when the reference has no equivalent screen. Worklog Studio keeps its own name and provisional mark; final branding remains JWD-049.
+Desktop shell reference: 48px navigation, flexible content and 26px status bar, with bounded scrolling and a right inspector when space permits. The former 228px diagnostic sidebar and white inset sheet are historical, superseded by the implemented compact workspace shell. Keep developer diagnostics separate from daily-use routes. New local project/task, connection chooser, Pending changes, recovery/conflict and backup screens use the same palette/primitives even when the reference has no equivalent screen. Worklog Studio keeps its own name and provisional mark; final branding remains JWD-049.
 
 ## Acceptance and maintenance
 
@@ -85,3 +85,30 @@ JWD-131 establishes reference/Studio comparisons for the implemented surfaces; e
 Check both themes at 1440x900, the current default 1120x760 and minimum native client size 720x540; exercise 100%, 125%, 150% and 200% Windows display scaling, keyboard, reduced motion, overflow and main/floating theme propagation. Reconfirm configured window limits when implementing. Browser-only 390px previews may inform later mobile adaptation but prove no native mobile acceptance. Verify real WebView2 focus/resize/window behavior using an exact-candidate built artifact as required by the native workflow.
 
 Cover default, hover, focus, selected, disabled, loading, empty, error, validation, conflict, Needs checking and partial/offline coverage. Verify named controls, topmost focus containment/restoration, contrast and readable truncation/detail access. Use the reference appearance as the baseline while preserving every local-save/publish/connection/timer safety invariant. Existing DONE tasks remain accepted history; this new visual requirement is completed only by the new tasks and later UI acceptance evidence.
+
+## Follow-up interaction and compact timer contract (2026-12-29)
+
+These are planned corrections owned by JWD-132..138, not implementation acceptance. Preserve the reference identity and use accessible adaptations where exact copying retains a defect.
+
+- Modal focus initialization/restoration follows open/close lifetime, not controlled-field or callback-identity changes. Ordinary typing, caret editing, async validation and timer events retain focus/selection. Hidden/disabled background controls do not enter the topmost modal tab sequence.
+- Issue rows support keyboard selection; the responsive inspector drawer uses shared topmost focus/Escape/restoration. Every icon action has a meaningful name, including template Delete. Do not duplicate active inspector/editor IDs.
+- Dirty notes require Save/Discard/Cancel before context replacement; failure or Cancel retains text and the original profile/connection/issue. Routine metadata refresh never clears an editor.
+- Date/time defaults come from the native clock/validated timezone. Summary-to-entry handoff carries its zone explicitly. Edit/split/conflict revision preserves intended source instants; duplicate/bulk forms expose a valid reviewable date/time/zone instead of a fixture. Prefer readable local timestamps and an explicit zone/offset; precise UTC detail remains available on demand.
+- Verify normal text at 4.5:1, large text at 3:1 and applicable focus/control indicators at 3:1 on actual composited surfaces. JWD-136 records resolved colors, ratios and intentional visual-golden updates. Keep the reference table as provenance.
+
+### Floating timer sizing and content
+
+The owner reports the current floating timer is too large. Source at the inspection sets a 360x220 client default and 300x180 minimum. JWD-137 must change native bounds and content together.
+
+| Item | Working implementation target / acceptance |
+| --- | --- |
+| Default / minimum | 320x96 / 280x88 logical client pixels at normal text size, excluding the OS frame; proposed engineering targets pending actual native clipping/accessibility evidence and owner visual review |
+| Visible content | Compact identity/context, tabular elapsed time, running/paused state and one state-appropriate Pause/Resume action; useful content fills the widget without large blank regions |
+| Secondary/detail content | Long context remains accessible in the main app; bounded truncation is labelled. Diagnostics, raw pause counters, theme labels and Verify child ACL are absent from the normal widget |
+| State and error handling | Running, paused, no-session, long-duration and concise error states remain legible; no permanently reserved empty error/status area |
+| Native proof | Record logical client, physical capture and outer-frame dimensions separately at 100/125/150/200 percent Windows scaling; fit work area, retain visible focus and avoid clipping |
+| Preserved behavior | Shared Rust session/revisions, restricted floating capabilities, always-on-top, cross-window theme, pause accounting, close/reopen, main/tray review and local-save-only semantics |
+
+If font/text scaling or a supported state requires more room, record the measured reason and obtain visual review; do not silently return to a large minimum or shrink text/targets to force the target. Default size is a proposal, not a verified performance or accessibility claim.
+
+Today & Entries keeps Quick Entry and daily saved entries ahead of expanded template creation. Compact Apply/recent shortcuts may remain; Manage templates reveals creation/editing. Main timer shows state-appropriate primary actions, with secondary controls grouped and sleep-gap decisions only when pending. JWD-138 owns this composition; JWD-045/046/050 consolidate actual native regression evidence.

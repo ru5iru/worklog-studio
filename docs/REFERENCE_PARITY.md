@@ -29,4 +29,8 @@ Frozen standalone-only drag rescheduling and inline grid duration editing are no
 
 ## Visual and wireframe parity
 
-NFR-021 adds source colors/themes, typography, components and reusable screen structures. [STYLE_GUIDE.md](STYLE_GUIDE.md) owns the visual contract; [DESIGN.md](DESIGN.md) maps source screens to tasks. JWD-126 through JWD-131 restyle implemented features; remaining Summary/tools/settings/backups use that system and extend comparisons. New local/multiple-account/pending/conflict/recovery views need no identical source screen. Retain Rust authority and approved workflow differences. Source inspection is not a new screenshot/native PASS.
+NFR-021 adds source colors/themes, typography, components and reusable screen structures. [STYLE_GUIDE.md](STYLE_GUIDE.md) owns the visual contract; [DESIGN.md](DESIGN.md) maps source screens to tasks. JWD-126 through JWD-131 established the styles, now used by implemented Summary and notes/templates/recents. Remaining palette/preferences/settings/backups and corrective JWD-132..138 use that system and extend comparisons. New local/multiple-account/pending/conflict/recovery views need no identical source screen. Retain Rust authority and approved workflow differences. Source inspection is not a new screenshot/native PASS.
+
+## Additive corrective owners (2026-12-29)
+
+The initial visual adoption and Summary/tools task records remain unchanged. JWD-132..138 address current findings: stable review editing, native calendar/zone handoff, dirty-note protection, keyboard inspector access, accessible color pairings, compact floating timer and focused daily/template workflows. See DESIGN/STYLE_GUIDE for the targets and REPOSITORY_ANALYSIS for evidence. The reference is a style/wireframe baseline; incidental focus/contrast defects and developer diagnostics are not parity requirements. JWD-045/046/050 verify the corrections through the actual Windows surfaces before release.

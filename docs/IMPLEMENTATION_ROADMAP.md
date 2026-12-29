@@ -44,6 +44,7 @@ flowchart LR
   P3 --> P9
   P3 --> P10
   P4 --> P5
+  P4 --> P6
   P4 --> P9
   P4 --> P10
   P5 --> P6
@@ -2070,10 +2071,171 @@ Verification:
 - Exercise missing issue and account switch.
 - Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
+### JWD-132 - Keep modal editing focus stable across rerenders
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-131
+- Requirements: NFR-006, NFR-021, FR-005, FR-007, FR-008, FR-011
+- Surface: Desktop: shared dialogs and timer/edit/duplicate/split review
+- Deliverable: Stable shared modal lifecycle: editing and background timer updates retain the active field, selection and topmost focus ownership.
+- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
+
+Acceptance:
+
+- Correct OverlayDialog focus-effect lifetime and callback handling so controlled-field updates, validation, busy state and timer events do not refocus Close or reorder the overlay stack.
+- Initial focus is intentional; Tab and Shift+Tab stay in the topmost visible dialog, Escape closes only that layer, and actual close restores the correct still-connected trigger.
+- Cover timer review, remote edit, duplicate, split and both approval checkboxes without changing cancellation, failed-save retention or per-entry publication gates.
+- Update STYLE_GUIDE/DESIGN and affected G16 interaction diagrams if implementing behavior changes their focus/close flow.
+
+Verification:
+
+- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
+- In rendered interaction tests, type a multi-character duration and description, move the caret, rerender the parent/change callback identity, trigger a timer update and continue typing without losing focus or selection.
+- Exercise nested dialogs, disabled/hidden controls, Shift+Tab, Escape, cancellation and focus restoration in the exact Windows artifact at default and minimum window sizes.
+
+### JWD-133 - Preserve date and timezone context across worklog flows
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-037, JWD-041, JWD-028, JWD-132
+- Requirements: FR-004, FR-013, FR-014, FR-015, FR-019, NFR-001, NFR-006, FR-005, FR-007, FR-008, FR-009
+- Surface: Desktop: Quick Entry, daily totals, Summary/Heatmap and edit/duplicate/split/bulk/conflict staging
+- Deliverable: Native current calendar defaults and explicit timezone/source-instant context across entry, reports and maintenance staging, with readable timestamps.
+- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
+
+Acceptance:
+
+- Remove fixed 2026-12-28/December-2026 product defaults from Quick Entry, daily totals, Summary and independent heatmap. Resolve current date/time and the validated device timezone through Rust; retain an explicit labelled UTC fallback if OS zone resolution fails.
+- Pass the selected Summary IANA timezone with the local date and connection/issue when opening Quick Entry from Week cells; saving uses that same context unless the user explicitly changes it. Keep the heatmap window independent.
+- Remove fixture start/timezone payloads from JiraWorkspace bulk creation, staged edit, duplicate, split and conflict revision. Preserve existing intended instants when editing/revising/splitting unless the user explicitly changes them; keep approved split timing and original-ID semantics. Duplicate and bulk creation expose a valid reviewable date/time/zone rather than silently substituting a fixture.
+- Use the native clock/timezone seam for deterministic tests. JavaScript may format typed DTOs for display but must not become authority for business dates, ranges or timezone conversions.
+- Show readable local dates/times with an explicit zone or offset where relevant, retaining exact UTC details on demand; avoid raw RFC3339/nanosecond strings as everyday report/refresh copy.
+- Durable preference storage remains JWD-043; until then expose a valid session default rather than a fixture date. No local save or context change publishes or starts background history polling.
+
+Verification:
+
+- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
+- Test an injected current date across year/month boundaries, Asia/Colombo midnight, UTC, and a DST zone including ambiguous/nonexistent local input through existing Rust validation.
+- In the native artifact, select Asia/Colombo in Summary, open a Week cell, verify the entry zone/date and saved instant, then reopen reports and compare Rust totals. Verify offline startup and the labelled timezone-resolution fallback.
+- Stage edit, duplicate, split, bulk and conflict-revise actions on synthetic worklogs with non-default instants/zones. Inspect resulting native drafts/typed requests to prove intended source instants and split rules preserved, user date changes applied and zero provider mutations; do not rely only on a search for the old fixture literal.
+
+### JWD-134 - Protect unsaved issue notes when changing context
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-041, JWD-132
+- Requirements: FR-017, NFR-006, NFR-013
+- Surface: Desktop: issue notes, navigation and note file replacement
+- Deliverable: An explicit Save/Discard/Cancel guard for dirty notes before changing or replacing their issue/connection context.
+- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
+
+Acceptance:
+
+- Keep an editor associated with the full profile/connection/issue identity. Before row selection, Find, Recent, account change, route change or app close would discard dirty text, offer Save, Discard or Cancel using the shared focus-managed dialog.
+- Save waits for success against the original identity before navigation; a failure preserves both text and context. Cancel retains the editor; Discard explicitly loads the requested destination.
+- Same-issue metadata refresh/status transition must not reset dirty text. Late note reads/saves and imported note replacement cannot overwrite another editor or silently replace dirty changes.
+- No automatic provider writes or new durable published-history storage; note persistence stays behind the existing narrow native service. Main close-to-tray retains the editor without discarding or demanding an unnecessary prompt; explicit Quit protects dirty notes alongside the existing active-timer Quit/save-failure rules.
+- Update the note/navigation contract and affected G16 diagrams in-task; do not mark note content saved before Rust acknowledges it.
+
+Verification:
+
+- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
+- Test dirty row/Find/Recent/account/route changes, same-issue refresh, explicit discard/cancel, failed save, slow/out-of-order reads and a same issue key in two connections.
+- Exercise typing a note then switching context in the native artifact; restart confirms only successfully saved content. Verify nested note/timer confirmation ownership and no provider mutations.
+
+### JWD-135 - Make issue selection and inspector drawers keyboard accessible
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-129, JWD-132
+- Requirements: FR-002, FR-003, FR-018, NFR-006, NFR-021
+- Surface: Desktop: Issues list, inspector/drawer, tabs and icon-only tools
+- Deliverable: Keyboard-operable issue selection, shared accessible inspector drawer lifecycle and named icon actions.
+- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
+
+Acceptance:
+
+- Make issue rows reachable with visible focus and Enter/Space activation without interfering with their nested Log local action; expose selection semantics and the issue identity.
+- When the inline inspector is hidden below the responsive breakpoint, keep a discoverable keyboard-reachable Inspector action and move focus into its accessible drawer. Escape, Tab containment and trigger restoration use the same topmost overlay mechanism as dialogs.
+- Avoid duplicate active editor IDs/labels when the inline and drawer inspector render the same body. Background content is excluded from modal interaction while the drawer is active.
+- Give all icon-only actions meaningful context, including template Delete; implement expected arrow/Home/End focus behavior for controls declared as tabs or use appropriate simpler semantics.
+- Update STYLE_GUIDE/DESIGN and G16 for the actual interaction; preserve assigned-query membership and account-qualified selection.
+
+Verification:
+
+- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
+- Use keyboard-only navigation from assigned list to inspector, notes, local logging and back at 1120x760 and 720x540; test nested drawer/dialog Escape and focus restoration.
+- Run rendered accessibility/interaction checks for names, selection, unique IDs, focus order and tab behavior, with a native screen-reader spot check; do not substitute source text assertions.
+
+### JWD-136 - Correct text contrast while retaining reference themes
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-131, JWD-037, JWD-041
+- Requirements: NFR-006, NFR-021
+- Surface: Desktop: shared theme tokens and text/action states across windows
+- Deliverable: Accessible semantic text/surface pairings for both themes, preserving the reference blue/neutral identity.
+- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
+
+Acceptance:
+
+- Measure rendered normal-size button, hint/metadata, badge, link, validation and focus states on their actual composited surfaces. Normal text reaches 4.5:1, large text 3:1 and applicable focus/control indicators 3:1; distinguish genuinely disabled controls.
+- Correct the verified approximately 3.2:1 white-on-dark-primary and 3.69:1 light hint-on-card pairings through semantic action-foreground/readable-secondary tokens or documented role-specific adjustments. Do not retain an inaccessible pairing merely for exact HSL parity.
+- Use shared tokens in main, dialogs, drawer, Summary and floating timer. Keep meaning available through labels/icons as well as color and preserve running/paused/local/Needs checking distinctions.
+- Record before/after ratios, exact foreground/background/compositing and accessibility rationale in STYLE_GUIDE; update reviewed visual comparisons without rewriting historical screenshots.
+
+Verification:
+
+- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
+- Add contrast checks for the relevant resolved token pairs and verify actual rendered states in both themes, including hover/focus/error and colored washes.
+- Check real Windows captures at native scale/zoom and screen-reader/keyboard spot checks; record exceptions explicitly rather than equating detector silence with accessibility acceptance.
+
+### JWD-137 - Reduce the floating timer to a compact desktop widget
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-130, JWD-135, JWD-136
+- Requirements: FR-011, FR-012, NFR-001, NFR-002, NFR-006, NFR-021
+- Surface: Windows: actual floating timer native window and shared timer presentation
+- Deliverable: A compact native floating timer with measured window bounds and a minimal reference-styled presentation.
+- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
+
+Acceptance:
+
+- Address the owner-observed oversized window and current native 360x220 default/300x180 minimum client bounds. Use STYLE_GUIDE working targets of 320x96 logical client pixels (minimum 280x88) at normal text size, excluding OS decorations; adjust only with recorded native clipping/accessibility evidence and owner visual review.
+- Use a compact identity/context line, prominent tabular elapsed time, clear running/paused state and one state-appropriate Pause/Resume control. Bound long descriptions with accessible full context in the main app; do not reserve space for inactive controls or empty status areas.
+- Remove Verify child ACL, raw pause counters and theme diagnostics from normal product presentation; retain capability-denial verification in the development/test harness. Use concise recoverable error feedback without permanently enlarging the idle widget.
+- Coordinate native initial/minimum bounds, content CSS and resize behavior; fit supported monitor work areas and verify 100/125/150/200 percent Windows scaling. Record logical client size separately from physical screenshot pixels and outer native frame. Scope any necessary shared body/min-width overrides to the floating route; its compact minimum must not retain a larger webview CSS minimum or change the main window limits.
+- Preserve the existing restricted floating capability set, one Rust-owned revisioned timer, pause accounting, always-on-top behavior, theme sync, close/reopen and main/tray review/save flows. Compactness grants no publication, credential, filesystem or generic window-command authority.
+
+Verification:
+
+- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
+- Capture running, paused, long issue/description, elapsed time above 24 and 100 hours, no-session and error states in Dark/Light on the exact native artifact. Measure client bounds, clipping, focus targets and scaling; a main-window screenshot is not floating acceptance.
+- Exercise pause/resume from both windows and close/reopen/sleep/main-tray transitions; compare the same Rust session/revision, verify denied floating commands and zero provider mutations.
+
+### JWD-138 - Keep daily entry and timer actions prominent
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-041, JWD-133, JWD-135, JWD-136, JWD-137
+- Requirements: FR-004, FR-011, FR-018, NFR-006, NFR-021
+- Surface: Desktop: Today & Entries, main timer actions and template management
+- Deliverable: A focused Today & Entries composition with concise timer actions and on-demand template management.
+- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
+
+Acceptance:
+
+- Keep Quick Entry and saved daily entries prominent. Move the full template-creation/management form out of the default daily vertical flow behind a named Manage templates action; retain compact Apply/recent shortcuts and the existing Rust template service.
+- Expose one state-appropriate Pause/Resume action and Stop & Review; place secondary timer operations behind discoverable keyboard-accessible controls. Show include/exclude sleep-gap decisions only when an unresolved gap exists.
+- Keep local-save/publish distinction and connection/issue context clear; applying a template only prefills review, and no layout action saves, publishes, discards or changes timer accounting implicitly.
+- Use the same shared components and reference palette. Use bounded expansion/drawers rather than another permanent dashboard card; preserve form contents and restore focus when managing templates.
+- Update DESIGN and actual affected G16 navigation/interaction diagrams. Avoid exposing engineering details such as zero-call counts, raw IDs/hashes or pause counters as routine product copy.
+
+Verification:
+
+- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
+- Compare Today in empty/populated/running/paused/review and template-manager states at 1120x760 and 720x540 in both themes; record scrolling and action reachability, not just absence of horizontal overflow.
+- Exercise Quick Entry, saved entries, Apply/Manage/Delete templates, timer review and a real pending sleep gap with only the keyboard. Verify saved data, timer state and zero unintended provider mutations.
+
 ### JWD-042 - Expose existing actions through a command palette
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-040, JWD-041
+- Dependencies: JWD-040, JWD-041, JWD-132, JWD-135, JWD-133, JWD-134
 - Requirements: FR-018, NFR-006, NFR-021
 - Surface: Desktop: command palette
 - Deliverable: A keyboard palette invoking existing Rust-backed lookup/log/template actions.
@@ -2086,6 +2248,7 @@ Acceptance:
 - Palette actions preserve the exact timer review/logging workflows.
 - Expose local quick-entry/project/task actions and connection-qualified external items; applying actions never bypasses local review or explicitly selected publication.
 - Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
+- Build on JWD-132/135 stable overlay/keyboard behavior; palette actions preserve unsaved-note guards, date/timezone context and existing exact-entry confirmation.
 
 Verification:
 
@@ -2096,7 +2259,7 @@ Verification:
 ### JWD-043 - Persist reporting and display preferences
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-037
+- Dependencies: JWD-037, JWD-133, JWD-137
 - Requirements: FR-019, NFR-021
 - Surface: Desktop: Settings > Preferences
 - Deliverable: Native settings commands for IANA timezone, daily target, weekend streak and display preferences.
@@ -2109,6 +2272,7 @@ Acceptance:
 - Preferences survive restart. Reporting timezone/daily target/weekend rule are profile-wide; connection-specific API metadata cannot redefine the combined personal calendar.
 - Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 - Persist dark/light/system theme and density through native preferences, update main/floating windows and remove JWD-126 session-only stand-ins; restart uses the saved choice without webview storage.
+- Replace JWD-133 session defaults with validated persisted timezone/current-date context; preserve the selected Summary-to-entry zone, keep timestamps readable and use JWD-137 compact floating geometry when applying theme/density.
 
 Verification:
 
@@ -2218,7 +2382,7 @@ Verification:
 ### JWD-045 - Verify keyboard focus, overlays and feedback across screens
 
 - Release / kind: MVP / test
-- Dependencies: JWD-039, JWD-042, JWD-044
+- Dependencies: JWD-039, JWD-042, JWD-044, JWD-132, JWD-133, JWD-134, JWD-135, JWD-136, JWD-137, JWD-138
 - Requirements: NFR-006, NFR-021
 - Surface: Desktop: all MVP screens
 - Deliverable: Accessible navigation and consistent focus-managed confirmation/error feedback.
@@ -2231,12 +2395,14 @@ Acceptance:
 - Destructive actions use app dialogs; transient failures remain visible without blocking browser dialogs.
 - Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 - Reconcile all MVP shared component styles and reference-derived screens, including contrast, compact/roomier density, overflow and theme propagation; retain JWD-131 focus regressions.
+- Verify every RA-020 through RA-026 correction (JWD-132..138) through its real native surface, including sustained modal typing, note guards, date/zone handoff, keyboard drawer, contrast and the compact floating window; retain historical DONE evidence unchanged.
 
 Verification:
 
 - Walk keyboard-only setup/issues/logging/timer/summary/settings with a screen reader spot check.
 - Capture focus, resize, high-DPI and reduced-motion findings.
 - Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
+- Execute the UI regression matrix in TEST_STRATEGY.md with synthetic fixtures in the exact-candidate Windows artifact. Record logical client bounds, theme, scale and actual floating-window captures; any unresolved acceptance failure stays visible.
 
 ### JWD-046 - Walk through personal tools and account lifecycle
 
@@ -2254,6 +2420,7 @@ Acceptance:
 - Update product instructions and evidence from actual behavior.
 - Walk the relevant DIAGRAM_PLAN.md scenarios through this real phase surface; reconcile source/SVG/catalog with observed behavior and record diagram evidence/status without claiming untested views verified.
 - Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
+- Walk note Save/Discard/Cancel and failed-save preservation, compact template management, current-date/preference restart behavior and the compact floating timer; record remaining defects without rewriting completed tasks.
 
 Verification:
 
@@ -2455,6 +2622,7 @@ Acceptance:
 - Update deployment/delivery and related diagram status from actual installer/release evidence; preserve pending labels for unverified signing/publication and check final documentation freshness.
 - Require exact final component/provenance/integrity evidence, security-test/finding disposition, no expired blocking exceptions and ready disclosure/support/incident procedures. Re-sign/rebuild changes require renewed artifact-bound verification.
 - Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
+- Repeat JWD-132..138 interaction/contrast/compact-window regressions on the release candidate; JWD-045/046 historical evidence is not a substitute for final-artifact acceptance.
 
 Verification:
 

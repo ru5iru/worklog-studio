@@ -151,3 +151,9 @@ The [diagram plan](DIAGRAM_PLAN.md) defines required G01-G17 views, notations, s
 ## Secure lifecycle deliverables
 
 [SSDLC_PLAN.md](SSDLC_PLAN.md) assigns JWD-115 through JWD-125 and additive NFR-017 through NFR-020. Security requirements/threat decisions inform design; source/secret/dependency checks and native abuse testing start during foundation work and are extended by later features. Release component/provenance evidence follows actual candidate creation, while disclosure/triage and a synthetic incident/manual-patch rehearsal precede public readiness. No paid service, live response action, application telemetry, automatic updater or new provider/authentication scope is added.
+
+## Corrective UI acceptance - 2026-12-29
+
+The owner requested fixes for the review findings and an oversized floating timer without reopening completed tasks. JWD-132..138 refine the existing requirements rather than replacing their descriptions: stable editing focus; native current date/timezone and report-to-entry context; explicit dirty-note protection; keyboard issue/drawer access; accessible theme pairings; compact restricted floating presentation; and a focused Today/template/timer hierarchy. [STYLE_GUIDE.md](STYLE_GUIDE.md) owns visual targets, [DESIGN.md](DESIGN.md) adaptations and [TEST_STRATEGY.md](TEST_STRATEGY.md) the interaction matrix.
+
+Preserve local-only Save, exact-entry confirmation, connection identity, Needs checking, main-close-to-tray and timer Quit safety. JWD-045/046/050 require actual native corrective/regression evidence. This amendment plans behavior; it does not claim the fixes implemented or reinterpret historical DONE acceptance.
