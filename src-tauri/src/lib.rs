@@ -3259,7 +3259,7 @@ fn build_local_summary_inputs(
             }
         }
         let (change_kind, remote_worklog_id) = storage
-            .get_pending_change_meta(&wl.local_id)
+            .get_summary_pending_change_meta(&wl.local_id)
             .unwrap_or_else(|_| ("create".to_owned(), None));
         let (project_key, project_label) = if let Some(ref ik) = wl.target_issue_key {
             let pk = ik.split('-').next().unwrap_or("JIRA").to_owned();
