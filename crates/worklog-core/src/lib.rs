@@ -18,6 +18,7 @@ pub mod provider;
 pub mod publication;
 pub mod reporting;
 pub mod storage;
+pub mod summary;
 pub mod time_input;
 pub mod timer;
 pub mod window_sync;

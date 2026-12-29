@@ -27,7 +27,9 @@ use worklog_core::publication::{
     evaluate_reconciliation_candidates, format_operation_marker, PendingOperationSummary,
     PublicationReceiptRecord, ReconciliationMatch,
 };
-use worklog_core::worklog_cache::SessionWorklogStore;
+use worklog_core::worklog_cache::{
+    last_day_of_month, IssueEstimateMeta, MonthKey, SessionWorklogStore,
+};
 use worklog_core::workspace::{ConnectionRecord, JIRA_API_TOKEN_DISCLOSURE};
 
 const JIRA_CRED_SERVICE: &str = "worklog-studio.jira.connection";
@@ -1297,6 +1299,319 @@ impl JiraServiceState {
             }
         }
     }
+
+    /// Loads complete requested calendar months into bounded session memory on demand (JWD-030).
+    ///
+    /// - Fetches strictly one month at a time using complete cursor pagination and verified-user filtering.
+    /// - Never persists remote worklogs to SQLite or touches active local drafts.
+    /// - Returns explicit coverage status, last-success time, and unavailable scope on failure.
+    pub fn load_summary_history_months(
+        &self,
+        storage: &AppStorage,
+        profile_id: &str,
+        connection_filter: Option<&str>,
+        months: &[MonthKey],
+        force_refresh: bool,
+    ) -> Result<SummaryHistoryLoadOutcome, String> {
+        let all_conns = storage.list_connections(profile_id)?;
+        let target_conns: Vec<ConnectionRecord> = match connection_filter {
+            Some(cid) if !cid.trim().is_empty() => all_conns
+                .into_iter()
+                .filter(|c| c.connection_id == cid)
+                .collect(),
+            _ => all_conns,
+        };
+
+        if target_conns.is_empty() {
+            return Ok(SummaryHistoryLoadOutcome {
+                has_connections: false,
+                complete: false,
+                last_success_utc: None,
+                unavailable_scope: None,
+                remote_items: Vec::new(),
+                issue_estimates: HashMap::new(),
+                loaded_month_count: 0,
+                requested_month_count: months.len(),
+            });
+        }
+
+        let mut all_complete = !months.is_empty();
+        let mut last_success_utc: Option<String> = None;
+        let mut unavailable_parts: Vec<String> = Vec::new();
+        let mut remote_items: Vec<(String, String, RemoteWorklogItem)> = Vec::new();
+        let mut issue_estimates: HashMap<(String, String), IssueEstimateMeta> = HashMap::new();
+        let mut loaded_month_count: usize = 0;
+
+        for conn in &target_conns {
+            for &month in months {
+                let already_loaded = !force_refresh
+                    && self
+                        .worklogs
+                        .lock()
+                        .map(|g| g.has_complete_month(&conn.connection_id, conn.generation, month))
+                        .unwrap_or(false);
+                if already_loaded {
+                    continue;
+                }
+
+                match self.fetch_one_month_for_connection(conn, month) {
+                    Ok((items, meta, complete, now_utc)) => {
+                        // Re-check generation before storing to prevent late repopulation
+                        let fresh = storage.get_connection(profile_id, &conn.connection_id)?;
+                        if fresh.map(|c| c.generation) == Some(conn.generation) {
+                            if let Ok(mut guard) = self.worklogs.lock() {
+                                let _ = guard.store_month_worklogs(
+                                    &conn.connection_id,
+                                    conn.generation,
+                                    month,
+                                    items,
+                                    meta,
+                                    complete,
+                                    Some(now_utc),
+                                    if complete {
+                                        None
+                                    } else {
+                                        Some(
+                                            "Month pagination cap reached before completion."
+                                                .into(),
+                                        )
+                                    },
+                                );
+                            }
+                        }
+                    }
+                    Err(err_msg) => {
+                        let fresh = storage.get_connection(profile_id, &conn.connection_id)?;
+                        if fresh.map(|c| c.generation) == Some(conn.generation) {
+                            if let Ok(mut guard) = self.worklogs.lock() {
+                                let _ = guard.store_month_worklogs(
+                                    &conn.connection_id,
+                                    conn.generation,
+                                    month,
+                                    Vec::new(),
+                                    HashMap::new(),
+                                    false,
+                                    None,
+                                    Some(err_msg),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Collect coverage snapshot from session RAM for this connection
+            let snap = self
+                .worklogs
+                .lock()
+                .map_err(|_| "Session worklogs lock poisoned.".to_owned())?
+                .month_coverage(
+                    &conn.connection_id,
+                    conn.generation,
+                    &conn.verified_user_id,
+                    months,
+                );
+            loaded_month_count = loaded_month_count.max(snap.loaded_months.len());
+            if let Some(ts) = snap.last_success_utc {
+                if last_success_utc
+                    .as_ref()
+                    .map(|prev| &ts > prev)
+                    .unwrap_or(true)
+                {
+                    last_success_utc = Some(ts);
+                }
+            }
+            if !snap.complete {
+                all_complete = false;
+                let missing_str: Vec<String> = snap
+                    .missing_or_failed_months
+                    .iter()
+                    .map(|(y, m)| format!("{y:04}-{m:02}"))
+                    .collect();
+                let err_suffix = snap
+                    .error_message
+                    .map(|e| format!(" ({e})"))
+                    .unwrap_or_default();
+                unavailable_parts.push(format!(
+                    "{}: {}{}",
+                    conn.safe_name,
+                    missing_str.join(", "),
+                    err_suffix
+                ));
+            }
+            for item in snap.verified_user_items {
+                remote_items.push((conn.connection_id.clone(), conn.safe_name.clone(), item));
+            }
+            for (ikey, meta) in snap.issue_meta {
+                issue_estimates.insert((conn.connection_id.clone(), ikey), meta);
+            }
+        }
+
+        Ok(SummaryHistoryLoadOutcome {
+            has_connections: true,
+            complete: all_complete,
+            last_success_utc,
+            unavailable_scope: if unavailable_parts.is_empty() {
+                None
+            } else {
+                Some(unavailable_parts.join("; "))
+            },
+            remote_items,
+            issue_estimates,
+            loaded_month_count,
+            requested_month_count: months.len(),
+        })
+    }
+
+    fn fetch_one_month_for_connection(
+        &self,
+        conn: &ConnectionRecord,
+        month: MonthKey,
+    ) -> Result<
+        (
+            Vec<RemoteWorklogItem>,
+            HashMap<String, IssueEstimateMeta>,
+            bool,
+            String,
+        ),
+        String,
+    > {
+        let (email, token) = self.load_secret(&conn.credential_ref)?;
+        let last_day = last_day_of_month(month.0, month.1);
+        let jql = format!(
+            "worklogAuthor = currentUser() AND worklogDate >= \"{:04}-{:02}-01\" AND worklogDate <= \"{:04}-{:02}-{:02}\"",
+            month.0, month.1, month.0, month.1, last_day
+        );
+
+        let mut issue_keys: Vec<String> = Vec::new();
+        let mut issue_meta: HashMap<String, IssueEstimateMeta> = HashMap::new();
+        let mut next_token: Option<String> = None;
+        let mut search_complete = false;
+
+        for _ in 0..MAX_WORKLOG_PAGES {
+            let path = match &next_token {
+                Some(tok) => format!(
+                    "/rest/api/3/search/jql?jql={}&fields=summary,project,timeoriginalestimate,timespent,timeestimate&nextPageToken={}",
+                    percent_encode_query(&jql),
+                    percent_encode_query(tok)
+                ),
+                None => format!(
+                    "/rest/api/3/search/jql?jql={}&fields=summary,project,timeoriginalestimate,timespent,timeestimate",
+                    percent_encode_query(&jql)
+                ),
+            };
+            let (_status, json, _retries) = self
+                .transport
+                .get_json(&conn.resource_id, &path, &email, &token)
+                .map_err(|e| e.to_string())?;
+
+            if let Some(arr) = json.get("issues").and_then(Value::as_array) {
+                for issue in arr {
+                    if let Some(key) = issue.get("key").and_then(Value::as_str) {
+                        let fields = issue.get("fields").unwrap_or(&Value::Null);
+                        let summary = fields
+                            .get("summary")
+                            .and_then(Value::as_str)
+                            .unwrap_or(key)
+                            .to_owned();
+                        let project_key = fields
+                            .get("project")
+                            .and_then(|p| p.get("key"))
+                            .and_then(Value::as_str)
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| {
+                                key.split('-').next().unwrap_or("UNASSIGNED").to_owned()
+                            });
+                        let orig = fields.get("timeoriginalestimate").and_then(Value::as_u64);
+                        let spent = fields.get("timespent").and_then(Value::as_u64);
+                        let rem = fields.get("timeestimate").and_then(Value::as_u64);
+                        if !issue_meta.contains_key(key) {
+                            issue_keys.push(key.to_owned());
+                            issue_meta.insert(
+                                key.to_owned(),
+                                IssueEstimateMeta {
+                                    item_key: key.to_owned(),
+                                    summary,
+                                    project_key,
+                                    original_estimate_secs: orig,
+                                    time_spent_secs: spent,
+                                    remaining_estimate_secs: rem,
+                                },
+                            );
+                        }
+                    }
+                }
+            }
+            next_token = json
+                .get("nextPageToken")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            let is_last = json
+                .get("isLast")
+                .and_then(Value::as_bool)
+                .unwrap_or(next_token.is_none());
+            if is_last || next_token.is_none() {
+                search_complete = true;
+                break;
+            }
+        }
+
+        let mut all_worklogs: Vec<RemoteWorklogItem> = Vec::new();
+        let mut all_pages_ok = search_complete;
+
+        for key in &issue_keys {
+            let mut start_at: u32 = 0;
+            let mut issue_complete = false;
+            for _ in 0..MAX_WORKLOG_PAGES {
+                let path =
+                    format!("/rest/api/3/issue/{key}/worklog?startAt={start_at}&maxResults=100");
+                let (_status, json, _retries) = self
+                    .transport
+                    .get_json(&conn.resource_id, &path, &email, &token)
+                    .map_err(|e| e.to_string())?;
+                let page_items = json
+                    .get("worklogs")
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|v| parse_jira_worklog(key, v))
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                let page_len = u32::try_from(page_items.len()).unwrap_or(0);
+                all_worklogs.extend(page_items);
+                let total = json
+                    .get("total")
+                    .and_then(Value::as_u64)
+                    .and_then(|t| u32::try_from(t).ok())
+                    .unwrap_or_else(|| u32::try_from(all_worklogs.len()).unwrap_or(0));
+                start_at = start_at.saturating_add(page_len);
+                if page_len == 0 || start_at >= total {
+                    issue_complete = true;
+                    break;
+                }
+            }
+            if !issue_complete {
+                all_pages_ok = false;
+            }
+        }
+
+        let now_utc = jiff::Timestamp::now().to_string();
+        Ok((all_worklogs, issue_meta, all_pages_ok, now_utc))
+    }
+}
+
+/// On-demand Summary history load result returned to the Tauri adapter (JWD-030).
+#[derive(Debug, Clone)]
+pub struct SummaryHistoryLoadOutcome {
+    pub has_connections: bool,
+    pub complete: bool,
+    pub last_success_utc: Option<String>,
+    pub unavailable_scope: Option<String>,
+    pub remote_items: Vec<(String, String, RemoteWorklogItem)>,
+    pub issue_estimates: HashMap<(String, String), IssueEstimateMeta>,
+    pub loaded_month_count: usize,
+    pub requested_month_count: usize,
 }
 
 fn format_jira_started_utc(start_utc: &str) -> String {

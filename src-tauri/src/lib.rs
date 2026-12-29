@@ -3040,6 +3040,629 @@ fn workspace_resolve_conflict_revise_local(
     })
 }
 
+// ---------- Summary & On-Demand History Commands (JWD-030..JWD-035) ----------
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SummaryLoadPeriodRequest {
+    profile_id: String,
+    /// `"week"`, `"month"`, or `"custom"`.
+    period_kind: String,
+    /// `"YYYY-MM-DD"` anchor or custom start date.
+    start_date: String,
+    /// `"YYYY-MM-DD"` custom end date (required for `"custom"`).
+    end_date: Option<String>,
+    iana_zone: String,
+    connection_id: Option<String>,
+    daily_target_secs: Option<u64>,
+    force_refresh: Option<bool>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SummaryLoadHeatmapRequest {
+    profile_id: String,
+    anchor_year: i16,
+    anchor_month: i8,
+    iana_zone: String,
+    connection_id: Option<String>,
+    daily_target_secs: Option<u64>,
+    force_refresh: Option<bool>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SummaryWorklogRowDto {
+    row_id: String,
+    source: String,
+    local_id: Option<String>,
+    connection_id: Option<String>,
+    connection_label: Option<String>,
+    remote_worklog_id: Option<String>,
+    item_key: String,
+    item_summary: String,
+    project_key: String,
+    project_label: String,
+    local_date: String,
+    started_utc_iso: String,
+    duration_secs: u32,
+    description: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SummaryDailyTotalDto {
+    local_date: String,
+    is_weekday: bool,
+    total_seconds: u64,
+    on_target: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SummaryWeekRowDto {
+    item_key: String,
+    item_summary: String,
+    project_key: String,
+    connection_id: Option<String>,
+    day_seconds: Vec<u64>,
+    total_seconds: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SummaryProjectRowDto {
+    project_key: String,
+    project_label: String,
+    total_seconds: u64,
+    entry_count: u32,
+    items: Vec<SummaryProjectItemDto>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SummaryProjectItemDto {
+    item_key: String,
+    item_summary: String,
+    total_seconds: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SummaryReportRowDto {
+    item_key: String,
+    item_summary: String,
+    project_key: String,
+    connection_id: Option<String>,
+    connection_label: Option<String>,
+    selected_period_seconds: u64,
+    estimates_available: bool,
+    original_estimate_secs: Option<u64>,
+    jira_total_spent_secs: Option<u64>,
+    remaining_estimate_secs: Option<u64>,
+    variance_secs: Option<i64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SummaryPeriodBundleDto {
+    start_date: String,
+    end_date: String,
+    iana_zone: String,
+    scope_label: String,
+    has_connections: bool,
+    remote_complete: bool,
+    last_refresh_utc: Option<String>,
+    unavailable_scope: Option<String>,
+    loaded_month_count: usize,
+    requested_month_count: usize,
+    total_seconds: u64,
+    logged_days: u32,
+    average_per_logged_day_secs: u64,
+    weekday_count: u32,
+    on_target_weekdays: u32,
+    on_target_rate_bps: u32,
+    daily_totals: Vec<SummaryDailyTotalDto>,
+    needs_checking_count: u32,
+    needs_checking_seconds: u64,
+    rows: Vec<SummaryWorklogRowDto>,
+    week_dates: Vec<String>,
+    week_day_totals: Vec<u64>,
+    week_rows: Vec<SummaryWeekRowDto>,
+    projects: Vec<SummaryProjectRowDto>,
+    report_rows: Vec<SummaryReportRowDto>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HeatmapDayDto {
+    local_date: String,
+    day_of_month: i8,
+    total_seconds: u64,
+    distinct_issues: u32,
+    hours_level: String,
+    issues_level: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HeatmapMonthDto {
+    year: i16,
+    month: i8,
+    first_weekday_mon0: u8,
+    days: Vec<HeatmapDayDto>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SummaryHeatmapDto {
+    anchor_year: i16,
+    anchor_month: i8,
+    iana_zone: String,
+    scope_label: String,
+    remote_complete: bool,
+    last_refresh_utc: Option<String>,
+    unavailable_scope: Option<String>,
+    months: Vec<HeatmapMonthDto>,
+}
+
+fn parse_ymd_str(s: &str) -> Result<(i16, i8, i8), String> {
+    let parts: Vec<&str> = s.trim().split('-').collect();
+    if parts.len() != 3 {
+        return Err("Date must be formatted as YYYY-MM-DD.".to_owned());
+    }
+    let y: i16 = parts[0]
+        .parse()
+        .map_err(|_| "Invalid year in date.".to_owned())?;
+    let m: i8 = parts[1]
+        .parse()
+        .map_err(|_| "Invalid month in date.".to_owned())?;
+    let d: i8 = parts[2]
+        .parse()
+        .map_err(|_| "Invalid day in date.".to_owned())?;
+    Ok((y, m, d))
+}
+
+fn parse_utc_iso_to_secs(iso: &str) -> i64 {
+    let trimmed = iso.trim();
+    if let Ok(ts) = trimmed.parse::<jiff::Timestamp>() {
+        return ts.as_second();
+    }
+    // Jira often returns "+0000" instead of "+00:00"
+    if trimmed.len() >= 5 {
+        let split_at = trimmed.len() - 5;
+        let tail = &trimmed[split_at..];
+        if (tail.starts_with('+') || tail.starts_with('-'))
+            && tail[1..].chars().all(|c| c.is_ascii_digit())
+        {
+            let fixed = format!("{}{}:{}", &trimmed[..split_at], &tail[0..3], &tail[3..5]);
+            if let Ok(ts) = fixed.parse::<jiff::Timestamp>() {
+                return ts.as_second();
+            }
+        }
+    }
+    0
+}
+
+fn build_local_summary_inputs(
+    storage: &storage::AppStorage,
+    profile_id: &str,
+    connection_filter: Option<&str>,
+) -> Result<Vec<worklog_core::summary::LocalSummaryInput>, String> {
+    let worklogs = storage.list_worklogs(profile_id)?;
+    let projects = storage.list_projects(profile_id, true)?;
+    let connections = storage.list_connections(profile_id)?;
+    let pending_ops = storage.list_pending_operations(profile_id)?;
+
+    let proj_by_id: std::collections::HashMap<String, String> = projects
+        .into_iter()
+        .map(|p| (p.project_id, p.name))
+        .collect();
+    let conn_by_id: std::collections::HashMap<String, String> = connections
+        .into_iter()
+        .map(|c| (c.connection_id, c.safe_name))
+        .collect();
+    let unknown_local_ids: std::collections::HashSet<String> = pending_ops
+        .into_iter()
+        .filter(|op| op.state == "unknown")
+        .map(|op| op.local_id)
+        .collect();
+
+    let mut out = Vec::with_capacity(worklogs.len());
+    for wl in worklogs {
+        if let Some(cf) = connection_filter.filter(|s| !s.trim().is_empty()) {
+            if wl.connection_id.as_deref() != Some(cf) {
+                continue;
+            }
+        }
+        let remote_worklog_id = storage
+            .get_pending_change_base_remote_id(&wl.local_id)
+            .unwrap_or(None);
+        let (project_key, project_label) = if let Some(ref ik) = wl.target_issue_key {
+            let pk = ik.split('-').next().unwrap_or("JIRA").to_owned();
+            (pk.clone(), pk)
+        } else if let Some(ref pid) = wl.project_id {
+            let pname = proj_by_id
+                .get(pid)
+                .cloned()
+                .unwrap_or_else(|| "Local Project".to_owned());
+            (pname.clone(), pname)
+        } else {
+            ("UNASSIGNED".to_owned(), "Unassigned".to_owned())
+        };
+        let connection_label = wl
+            .connection_id
+            .as_ref()
+            .and_then(|cid| conn_by_id.get(cid).cloned());
+        let is_needs_checking = unknown_local_ids.contains(&wl.local_id);
+        let started_at_utc_secs = parse_utc_iso_to_secs(&wl.start_utc);
+        out.push(worklog_core::summary::LocalSummaryInput {
+            local_id: wl.local_id,
+            connection_id: wl.connection_id,
+            connection_label,
+            remote_worklog_id,
+            item_key: wl.target_issue_key.clone(),
+            item_summary: wl.target_issue_key,
+            project_key,
+            project_label,
+            started_at_utc_secs,
+            started_utc_iso: wl.start_utc,
+            duration_secs: wl.duration_secs,
+            description: wl.description,
+            change_kind: wl.change_kind,
+            is_needs_checking,
+        });
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+fn summary_load_period(
+    window: tauri::Window,
+    payload: SummaryLoadPeriodRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+    jira_state: tauri::State<'_, JiraServiceState>,
+) -> Result<SummaryPeriodBundleDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+
+    let start_ymd = parse_ymd_str(&payload.start_date)?;
+    let kind = match payload.period_kind.as_str() {
+        "week" => worklog_core::reporting::PeriodKind::WeekMonSun {
+            year: start_ymd.0,
+            month: start_ymd.1,
+            day: start_ymd.2,
+        },
+        "month" => worklog_core::reporting::PeriodKind::Month {
+            year: start_ymd.0,
+            month: start_ymd.1,
+        },
+        "custom" => {
+            let end_str = payload.end_date.as_deref().unwrap_or(&payload.start_date);
+            let end_ymd = parse_ymd_str(end_str)?;
+            worklog_core::reporting::PeriodKind::Custom {
+                start: start_ymd,
+                end: end_ymd,
+            }
+        }
+        _ => return Err("Unsupported period kind; expected week, month, or custom.".to_owned()),
+    };
+
+    let range = worklog_core::reporting::compute_timezone_range(kind, &payload.iana_zone)
+        .map_err(|e| e.to_string())?;
+    let (months, truncated) =
+        worklog_core::worklog_cache::months_covering_range(range.start_date, range.end_date);
+    let daily_target_secs = payload.daily_target_secs.unwrap_or(28_800);
+    let force_refresh = payload.force_refresh.unwrap_or(false);
+
+    with_ready_storage(&state, |storage| {
+        let local_inputs = build_local_summary_inputs(
+            storage,
+            &payload.profile_id,
+            payload.connection_id.as_deref(),
+        )?;
+        let load = jira_state.load_summary_history_months(
+            storage,
+            &payload.profile_id,
+            payload.connection_id.as_deref(),
+            &months,
+            force_refresh,
+        )?;
+
+        let remote_complete = load.has_connections && load.complete && !truncated;
+        let unavailable_scope = if truncated {
+            Some(format!(
+                "Custom range exceeded {}-month on-demand bound; narrow range to load complete Jira history.",
+                worklog_core::worklog_cache::MAX_CUSTOM_RANGE_MONTHS
+            ))
+        } else {
+            load.unavailable_scope.clone()
+        };
+
+        let remote_inputs: Vec<worklog_core::summary::RemoteSummaryInput> = load
+            .remote_items
+            .iter()
+            .map(|(cid, clabel, item)| {
+                let meta = load
+                    .issue_estimates
+                    .get(&(cid.clone(), item.item_key.clone()));
+                let summary = meta
+                    .map(|m| m.summary.clone())
+                    .unwrap_or_else(|| item.item_key.clone());
+                let project_key = meta.map(|m| m.project_key.clone()).unwrap_or_else(|| {
+                    item.item_key
+                        .split('-')
+                        .next()
+                        .unwrap_or("UNASSIGNED")
+                        .to_owned()
+                });
+                worklog_core::summary::RemoteSummaryInput {
+                    connection_id: cid.clone(),
+                    connection_label: clabel.clone(),
+                    remote_worklog_id: item.remote_worklog_id.clone(),
+                    item_key: item.item_key.clone(),
+                    item_summary: summary,
+                    project_key,
+                    started_at_utc_secs: parse_utc_iso_to_secs(&item.started_utc),
+                    started_utc_iso: item.started_utc.clone(),
+                    duration_secs: item.duration_secs,
+                    description: item.description.clone(),
+                }
+            })
+            .collect();
+
+        let bundle = worklog_core::summary::compute_summary_period_bundle(
+            range,
+            &local_inputs,
+            &remote_inputs,
+            &load.issue_estimates,
+            remote_complete,
+            daily_target_secs,
+        )
+        .map_err(|e| e.to_string())?;
+
+        let scope_label = if !load.has_connections {
+            "Local entries only; no Jira connection configured".to_owned()
+        } else if remote_complete {
+            "Combined (local drafts + verified Jira history)".to_owned()
+        } else {
+            "Local entries only; Jira history unavailable".to_owned()
+        };
+
+        Ok(SummaryPeriodBundleDto {
+            start_date: format!(
+                "{:04}-{:02}-{:02}",
+                bundle.range.start_date.0, bundle.range.start_date.1, bundle.range.start_date.2
+            ),
+            end_date: format!(
+                "{:04}-{:02}-{:02}",
+                bundle.range.end_date.0, bundle.range.end_date.1, bundle.range.end_date.2
+            ),
+            iana_zone: bundle.range.iana_zone,
+            scope_label,
+            has_connections: load.has_connections,
+            remote_complete,
+            last_refresh_utc: load.last_success_utc,
+            unavailable_scope,
+            loaded_month_count: load.loaded_month_count,
+            requested_month_count: load.requested_month_count,
+            total_seconds: bundle.metrics.total_seconds,
+            logged_days: bundle.metrics.logged_days,
+            average_per_logged_day_secs: bundle.metrics.average_per_logged_day_secs,
+            weekday_count: bundle.metrics.weekday_count,
+            on_target_weekdays: bundle.metrics.on_target_weekdays,
+            on_target_rate_bps: bundle.metrics.on_target_rate_bps,
+            daily_totals: bundle
+                .metrics
+                .daily_totals
+                .into_iter()
+                .map(|d| SummaryDailyTotalDto {
+                    local_date: format!(
+                        "{:04}-{:02}-{:02}",
+                        d.local_date.0, d.local_date.1, d.local_date.2
+                    ),
+                    is_weekday: d.is_weekday,
+                    total_seconds: d.total_seconds,
+                    on_target: d.on_target,
+                })
+                .collect(),
+            needs_checking_count: bundle.needs_checking.count,
+            needs_checking_seconds: bundle.needs_checking.total_seconds,
+            rows: bundle
+                .rows
+                .into_iter()
+                .map(|r| SummaryWorklogRowDto {
+                    row_id: r.row_id,
+                    source: match r.source {
+                        worklog_core::summary::SummaryEntrySource::LocalDraft => "local".into(),
+                        worklog_core::summary::SummaryEntrySource::PendingOverlay => {
+                            "pending_overlay".into()
+                        }
+                        worklog_core::summary::SummaryEntrySource::RemoteJira => "remote".into(),
+                    },
+                    local_id: r.local_id,
+                    connection_id: r.connection_id,
+                    connection_label: r.connection_label,
+                    remote_worklog_id: r.remote_worklog_id,
+                    item_key: r.item_key,
+                    item_summary: r.item_summary,
+                    project_key: r.project_key,
+                    project_label: r.project_label,
+                    local_date: r.local_date,
+                    started_utc_iso: r.started_utc_iso,
+                    duration_secs: r.duration_secs,
+                    description: r.description,
+                })
+                .collect(),
+            week_dates: bundle.week_grid.dates,
+            week_day_totals: bundle.week_grid.day_totals,
+            week_rows: bundle
+                .week_grid
+                .rows
+                .into_iter()
+                .map(|w| SummaryWeekRowDto {
+                    item_key: w.item_key,
+                    item_summary: w.item_summary,
+                    project_key: w.project_key,
+                    connection_id: w.connection_id,
+                    day_seconds: w.day_seconds,
+                    total_seconds: w.total_seconds,
+                })
+                .collect(),
+            projects: bundle
+                .projects
+                .into_iter()
+                .map(|p| SummaryProjectRowDto {
+                    project_key: p.project_key,
+                    project_label: p.project_label,
+                    total_seconds: p.total_seconds,
+                    entry_count: p.entry_count,
+                    items: p
+                        .items
+                        .into_iter()
+                        .map(|(k, s, v)| SummaryProjectItemDto {
+                            item_key: k,
+                            item_summary: s,
+                            total_seconds: v,
+                        })
+                        .collect(),
+                })
+                .collect(),
+            report_rows: bundle
+                .report_rows
+                .into_iter()
+                .map(|r| SummaryReportRowDto {
+                    item_key: r.item_key,
+                    item_summary: r.item_summary,
+                    project_key: r.project_key,
+                    connection_id: r.connection_id,
+                    connection_label: r.connection_label,
+                    selected_period_seconds: r.selected_period_seconds,
+                    estimates_available: r.estimates_available,
+                    original_estimate_secs: r.original_estimate_secs,
+                    jira_total_spent_secs: r.jira_total_spent_secs,
+                    remaining_estimate_secs: r.remaining_estimate_secs,
+                    variance_secs: r.variance_secs,
+                })
+                .collect(),
+        })
+    })
+}
+
+#[tauri::command]
+fn summary_load_heatmap(
+    window: tauri::Window,
+    payload: SummaryLoadHeatmapRequest,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+    inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
+    jira_state: tauri::State<'_, JiraServiceState>,
+) -> Result<SummaryHeatmapDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    ensure_business_unlocked(&lock_state, &inst_state)?;
+
+    if !(1..=12).contains(&payload.anchor_month) {
+        return Err("Heatmap anchor month must be between 1 and 12.".to_owned());
+    }
+    let months = vec![
+        worklog_core::worklog_cache::shift_month(payload.anchor_year, payload.anchor_month, -2),
+        worklog_core::worklog_cache::shift_month(payload.anchor_year, payload.anchor_month, -1),
+        (payload.anchor_year, payload.anchor_month),
+    ];
+    let daily_target_secs = payload.daily_target_secs.unwrap_or(28_800);
+    let force_refresh = payload.force_refresh.unwrap_or(false);
+
+    with_ready_storage(&state, |storage| {
+        let local_inputs = build_local_summary_inputs(
+            storage,
+            &payload.profile_id,
+            payload.connection_id.as_deref(),
+        )?;
+        let load = jira_state.load_summary_history_months(
+            storage,
+            &payload.profile_id,
+            payload.connection_id.as_deref(),
+            &months,
+            force_refresh,
+        )?;
+        let remote_complete = load.has_connections && load.complete;
+        let remote_inputs: Vec<worklog_core::summary::RemoteSummaryInput> = load
+            .remote_items
+            .iter()
+            .map(
+                |(cid, clabel, item)| worklog_core::summary::RemoteSummaryInput {
+                    connection_id: cid.clone(),
+                    connection_label: clabel.clone(),
+                    remote_worklog_id: item.remote_worklog_id.clone(),
+                    item_key: item.item_key.clone(),
+                    item_summary: item.item_key.clone(),
+                    project_key: item
+                        .item_key
+                        .split('-')
+                        .next()
+                        .unwrap_or("UNASSIGNED")
+                        .to_owned(),
+                    started_at_utc_secs: parse_utc_iso_to_secs(&item.started_utc),
+                    started_utc_iso: item.started_utc.clone(),
+                    duration_secs: item.duration_secs,
+                    description: item.description.clone(),
+                },
+            )
+            .collect();
+
+        let (_mkeys, blocks) = worklog_core::summary::compute_three_month_heatmap(
+            payload.anchor_year,
+            payload.anchor_month,
+            &payload.iana_zone,
+            &local_inputs,
+            &remote_inputs,
+            remote_complete,
+            daily_target_secs,
+        )
+        .map_err(|e| e.to_string())?;
+
+        let scope_label = if !load.has_connections {
+            "Local entries only; no Jira connection configured".to_owned()
+        } else if remote_complete {
+            "Combined three-month window (local + Jira)".to_owned()
+        } else {
+            "Local entries only; Jira history unavailable".to_owned()
+        };
+
+        Ok(SummaryHeatmapDto {
+            anchor_year: payload.anchor_year,
+            anchor_month: payload.anchor_month,
+            iana_zone: payload.iana_zone,
+            scope_label,
+            remote_complete,
+            last_refresh_utc: load.last_success_utc,
+            unavailable_scope: load.unavailable_scope,
+            months: blocks
+                .into_iter()
+                .map(|b| HeatmapMonthDto {
+                    year: b.year,
+                    month: b.month,
+                    first_weekday_mon0: b.first_weekday_mon0,
+                    days: b
+                        .days
+                        .into_iter()
+                        .map(|d| HeatmapDayDto {
+                            local_date: d.local_date,
+                            day_of_month: d.day_of_month,
+                            total_seconds: d.total_seconds,
+                            distinct_issues: d.distinct_issues,
+                            hours_level: d.hours_level,
+                            issues_level: d.issues_level,
+                        })
+                        .collect(),
+                })
+                .collect(),
+        })
+    })
+}
+
 pub fn run() -> tauri::Result<()> {
     // JWD-089: Acquire OS single-instance ownership BEFORE Tauri, storage, timers, or publishers start.
     let scope = single_instance::resolve_instance_scope();
@@ -3276,7 +3899,9 @@ pub fn run() -> tauri::Result<()> {
             jira_recreate_from_undo_buffer,
             workspace_stage_remote_split,
             jira_execute_split_group,
-            workspace_resolve_conflict_revise_local
+            workspace_resolve_conflict_revise_local,
+            summary_load_period,
+            summary_load_heatmap
         ])
         .run(tauri::generate_context!())
 }
