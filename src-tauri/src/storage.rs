@@ -503,59 +503,7 @@ impl AppStorage {
     }
 
     /// Creates a provider-independent local worklog draft offline (test helper; production uses `create_worklog_with_destination`).
-    /// Persisted per-project, per-task, or connection-scoped external-item note (JWD-038).
-#[derive(Debug, Clone)]
-pub struct NoteRecord {
-    pub note_id: String,
-    pub profile_id: String,
-    pub scope_kind: String,
-    pub scope_id: String,
-    pub connection_id: Option<String>,
-    pub body: String,
-    pub updated_at_utc: String,
-}
-
-/// Persisted reusable worklog template (JWD-040).
-#[derive(Debug, Clone)]
-pub struct WorklogTemplateRecord {
-    pub template_id: String,
-    pub profile_id: String,
-    pub name: String,
-    pub project_id: Option<String>,
-    pub task_id: Option<String>,
-    pub connection_id: Option<String>,
-    pub target_issue_key: Option<String>,
-    pub duration_input: String,
-    pub description: String,
-    pub updated_at_utc: String,
-}
-
-/// Input for creating or updating a worklog template (JWD-040).
-pub struct UpsertTemplateInput<'a> {
-    pub profile_id: &'a str,
-    pub template_id: Option<&'a str>,
-    pub name: &'a str,
-    pub project_id: Option<&'a str>,
-    pub task_id: Option<&'a str>,
-    pub connection_id: Option<&'a str>,
-    pub target_issue_key: Option<&'a str>,
-    pub duration_input: &'a str,
-    pub description: &'a str,
-}
-
-/// Bounded recent local task or external issue record (JWD-041).
-#[derive(Debug, Clone)]
-pub struct RecentItemRecord {
-    pub recent_id: String,
-    pub profile_id: String,
-    pub scope_kind: String,
-    pub scope_id: String,
-    pub connection_id: Option<String>,
-    pub label: String,
-    pub last_used_at_utc: String,
-}
-
-#[cfg(test)]
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub fn create_worklog(
         &self,
@@ -2841,15 +2789,24 @@ pub struct RecentItemRecord {
     }
 
     /// Creates or updates a reusable worklog template using the shared duration validator (JWD-040).
-    pub fn upsert_template(&self, input: UpsertTemplateInput<'_>) -> Result<WorklogTemplateRecord, String> {
+    pub fn upsert_template(
+        &self,
+        input: UpsertTemplateInput<'_>,
+    ) -> Result<WorklogTemplateRecord, String> {
         let valid_name = validate_bounded_label(input.name, "Template name", 80)?;
         let _secs = worklog_core::time_input::parse_duration_seconds(input.duration_input)
             .map_err(|e| e.to_string())?;
         if input.description.len() > 4000 {
             return Err("Template description exceeds 4000 characters.".to_owned());
         }
-        let valid_key = match input.target_issue_key.map(str::trim).filter(|s| !s.is_empty()) {
-            Some(k) => Some(worklog_core::jira_policy::validate_jira_issue_key(k).map_err(|e| e.to_string())?),
+        let valid_key = match input
+            .target_issue_key
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(k) => Some(
+                worklog_core::jira_policy::validate_jira_issue_key(k).map_err(|e| e.to_string())?,
+            ),
             None => None,
         };
         let now_utc = worklog_core::summary::current_utc_iso();
