@@ -2736,12 +2736,11 @@ impl AppStorage {
             .query_map(params![profile_id, connection_id], |r| {
                 Ok(NoteRecord {
                     note_id: r.get(0)?,
-                    profile_id: r.get(1)?,
-                    scope_kind: r.get(2)?,
-                    scope_id: r.get(3)?,
-                    connection_id: r.get(4)?,
-                    body: r.get(5)?,
-                    updated_at_utc: r.get(6)?,
+                    scope_kind: r.get(1)?,
+                    scope_id: r.get(2)?,
+                    connection_id: r.get(3)?,
+                    body: r.get(4)?,
+                    updated_at_utc: r.get(5)?,
                 })
             })
             .map_err(|err| format!("Failed to list connection notes: {err}"))?;
