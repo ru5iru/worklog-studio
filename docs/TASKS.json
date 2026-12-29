@@ -379,6 +379,11 @@
       "id": "NFR-021",
       "description": "Adopt the canonical Jira Time Tracker React UI as the reusable-screen wireframe and visual baseline, preserving its coordinated dark/light colors, typography, component styles and interaction states while adapting layouts for Worklog Studio features and retaining Rust business authority.",
       "release": "MVP"
+    },
+    {
+      "id": "NFR-022",
+      "description": "Before further product development, review the complete Windows MVP screen/state inventory through a locally runnable HTML prototype and obtain explicit owner approval of a versioned design baseline; preserve completed task history and the existing Rust/native authority.",
+      "release": "MVP"
     }
   ],
   "tasks": [
@@ -3455,13 +3460,455 @@
       "surface": "Desktop: Issues > Recent issues"
     },
     {
+      "id": "JWD-139",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Build the offline HTML prototype shell and review catalogue",
+      "release": "MVP",
+      "kind": "setup",
+      "dependsOn": [
+        "JWD-131",
+        "JWD-041",
+        "JWD-111"
+      ],
+      "requirements": [
+        "NFR-006",
+        "NFR-021",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-001, UI-054 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Create prototypes/windows/index.html, local shared components/assets and a linked UI-001..054 catalogue. Deliver UI-001/UI-054 with deep-link review locations and scenario reset; unbuilt surfaces stay explicitly planned.",
+        "Open locally without a build/install/Tauri server or CDN. Bundle permitted font/icon assets/notices. Propose measured contrast-safe semantic text pairings and one recommended shell wireframe while retaining the reference visual language.",
+        "Create the coverage/review ledger structure; record unresolved layout/flow choices and the slash-versus-Ctrl+K inconsistency between JWD-042 and G16 for owner resolution before final approval."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-001, UI-054"
+    },
+    {
+      "id": "JWD-140",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype first launch, lock and startup recovery",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-139"
+      ],
+      "requirements": [
+        "FR-021",
+        "FR-022",
+        "FR-024",
+        "FR-042",
+        "FR-045",
+        "NFR-008",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-002, UI-003, UI-004 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-002..004: offline first profile and useful local workspace, optional provider setup later, validation/failure; no hosted signup or local profile picker.",
+        "Show storage/migration recovery and OS lock verification success/cancel/failure as fixtures. Hide sensitive content in locked snapshots and communicate active-timer continuity without actual native calls."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-002, UI-003, UI-004"
+    },
+    {
+      "id": "JWD-141",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype Today, projects and saved local entries",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-140"
+      ],
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-023",
+        "FR-024",
+        "FR-025",
+        "FR-029",
+        "FR-037",
+        "FR-039",
+        "FR-045",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-005, UI-006, UI-007, UI-008, UI-009, UI-010 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-005..010: Quick Entry and saved daily work prominent, local project/optional task management, unassigned work and a one-destination selector.",
+        "Walk entry validation/save/edit/removal/undo and binding with truthful local/publication copy. Use precomputed current/midnight/DST snapshots; no JavaScript business clock/conversion/aggregation engine.",
+        "Review information hierarchy before JWD-138; keep full template management out of the default daily flow and preserve drafted inputs when navigating."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-005, UI-006, UI-007, UI-008, UI-009, UI-010"
+    },
+    {
+      "id": "JWD-142",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype timer lifecycle and compact floating window",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-141"
+      ],
+      "requirements": [
+        "FR-011",
+        "FR-012",
+        "FR-017",
+        "FR-034",
+        "FR-035",
+        "FR-042",
+        "FR-044",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-011, UI-012, UI-013, UI-014, UI-015, UI-016 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-011..016 with one simulated session across main/floating states, local-save/failure/cancel/switch/discard and all three active-timer Quit choices.",
+        "Review STYLE_GUIDE compact floating targets with running/paused/long-duration/no-session/error fixtures and one Pause/Resume; separate logical content from browser/native decoration and remove developer diagnostics.",
+        "Model floating/tray/second-launch/OS behavior as labelled previews/storyboards. Any optional browser pop-out is user-triggered with a blocked-popup fallback; it is not always-on-top/native proof.",
+        "Compose dirty-note and active-timer Quit decisions; main close-to-tray retains edits without an unnecessary discard prompt. Sleep choices appear only for an unresolved gap."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-011, UI-012, UI-013, UI-014, UI-015, UI-016"
+    },
+    {
+      "id": "JWD-143",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype multiple Jira connections and disconnect",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-142"
+      ],
+      "requirements": [
+        "FR-001",
+        "FR-020",
+        "FR-027",
+        "FR-028",
+        "NFR-013",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-017, UI-018, UI-019 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-017..019 with two Jira accounts/sites, identity/capability verification, invalid token/timeout and selected-account disconnect retaining other accounts and unpublished/unknown data.",
+        "Use sample masked credentials and simulated verification; no real token lookup/input, outbound request, OAuth or pretend future-provider integration. Keep provider-neutral structure and Jira API-token-only MVP scope."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-017, UI-018, UI-019"
+    },
+    {
+      "id": "JWD-144",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype Issues, inspector and protected notes",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-143"
+      ],
+      "requirements": [
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-010",
+        "FR-011",
+        "FR-017",
+        "FR-027",
+        "FR-029",
+        "FR-038",
+        "NFR-006",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-020..026: assigned-list controls, separately scoped direct lookup, keyboard selection, responsive inspector, on-demand worklogs and separate transition confirmation.",
+        "Use same-key different-account notes and Save/Discard/Cancel/failure/late-read/refresh fixtures; mock file exchange and linked-file disclosure including overwrite/cancel/validation errors.",
+        "Exercise sustained typing and nested drawer/dialog Tab/Escape/restoration with unique active fields. Navigation neither publishes nor drops dirty content.",
+        "Link selected issue/account to Log locally (UI-006) and Start/Switch timer (UI-011/012). Simulate Open in Jira with an account-specific validated destination, invalid/unavailable destination, cancelled handoff and launch failure; never navigate externally or contact Jira."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026"
+    },
+    {
+      "id": "JWD-145",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype edit, duplicate, split and bulk staging",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-144"
+      ],
+      "requirements": [
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-026",
+        "FR-029",
+        "FR-041",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-030, UI-031, UI-032, UI-033 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-030..033: editable source-prefilled review, intended start/zone/estimate preservation, explicit delete/Undo effects, split original-ID/total/timing semantics and per-row bulk validation.",
+        "Navigate precomputed local-stage success/error outcomes and visible date/zone review without implementing domain rules. Hand drafts to Pending; no direct/real publication or blanket approval."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-030, UI-031, UI-032, UI-033"
+    },
+    {
+      "id": "JWD-146",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype Pending, exact approvals and recovery",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-145"
+      ],
+      "requirements": [
+        "FR-008",
+        "FR-009",
+        "FR-025",
+        "FR-026",
+        "FR-030",
+        "FR-037",
+        "FR-040",
+        "FR-041",
+        "FR-042",
+        "NFR-005",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-034, UI-035, UI-036, UI-037, UI-038, UI-039 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-034..039 with exact per-entry/retry confirmation, stale/changed approval rejection and separately approved split parts before ordered execution.",
+        "Walk known rejection/conflict/partial split/unknown-after-send/local-cleanup-failure/restored-held fixtures; retain recovery paths and separate unresolved amounts without blind resend or destructive compensation.",
+        "Guided checking uses labelled supported sample identity/manual evidence and explicit link/not-applied/unresolved decisions. Confirmed results show minimal receipts, never a permanent full published-worklog mirror."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-034, UI-035, UI-036, UI-037, UI-038, UI-039"
+    },
+    {
+      "id": "JWD-147",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype all Summary views and CSV scopes",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-146"
+      ],
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "FR-013",
+        "FR-014",
+        "FR-015",
+        "FR-016",
+        "FR-026",
+        "FR-038",
+        "FR-039",
+        "FR-040",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-040, UI-041, UI-042, UI-043, UI-044, UI-045, UI-046 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-040..046: range/KPIs, List/Week/Projects, independent Heatmap/day detail, explicitly Jira-wide estimates and combined/local-only CSV/save proxy.",
+        "Use coherent precomputed DTO-shaped fixtures for totals/ranges/source/account/coverage/last-refresh/unknown labels. Week-to-Quick-Entry carries the same selected local date and IANA zone.",
+        "Show offline/incomplete/empty/no-results/year-boundary/DST cases without implementing aggregation, paging, CSV serialization or timezone business rules.",
+        "Wire Summary creation/local-entry editing to UI-006 and fetched-entry editing to local staging through UI-030/Pending. Review save/stage, cancel and failure returns that preserve period, zone, account, filter and source context; explain read-only/unavailable actions. Reuse existing maintenance surfaces without live mutation."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-040, UI-041, UI-042, UI-043, UI-044, UI-045, UI-046"
+    },
+    {
+      "id": "JWD-148",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype templates, recents and command palette",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-147"
+      ],
+      "requirements": [
+        "FR-018",
+        "FR-019",
+        "NFR-006",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-027, UI-028, UI-029 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-027..029 linked to Today/Issues: on-demand template create/remove, compact Apply, bounded account-qualified recents and keyboard palette using shared review/cancel behavior.",
+        "Resolve the slash-versus-Ctrl+K discrepancy with the owner, record the chosen shortcut/editor/overlay exclusions and align the approved navigation contract; do not silently introduce both.",
+        "Apply/reopen only prefills or navigates; preserve dirty data and account identity. Show missing/disconnected/empty/error results and contextually named icon controls."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-027, UI-028, UI-029"
+    },
+    {
+      "id": "JWD-149",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Prototype settings, backups, privacy and OS handoffs",
+      "release": "MVP",
+      "kind": "feature",
+      "dependsOn": [
+        "JWD-148"
+      ],
+      "requirements": [
+        "FR-019",
+        "FR-020",
+        "FR-031",
+        "FR-032",
+        "FR-033",
+        "FR-043",
+        "NFR-002",
+        "NFR-008",
+        "NFR-010",
+        "NFR-011",
+        "NFR-012",
+        "NFR-019",
+        "NFR-020",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for UI-047, UI-048, UI-049, UI-050, UI-051, UI-052, UI-053 with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Author only the isolated, locally runnable HTML/CSS/JavaScript prototype under prototypes/windows using synthetic precomputed fixtures and local assets. No application bridge, business-rule engine, live provider/file/credential operation or durable browser state.",
+        "Follow PROTOTYPE_PLAN and STYLE_GUIDE: review low-fidelity layout/flow wireframes before styled clickable variants. Keep screen IDs, entry/exit/cancel paths and review feedback current; show one workflow at a time.",
+        "Exercise applicable normal/empty/loading/success/validation/error/offline/incomplete/unsaved states, Dark/Light/System, density, keyboard/topmost focus and 1440x900, 1120x760, 720x540 layouts. Label native/OS interactions as simulations; browser zoom/resize is not native DPI acceptance.",
+        "Deliver UI-047..053: preference validation/restart snapshots and theme/density propagation with one profile calendar and compact floating composition.",
+        "Model Daily/Never/three-copy defaults, configurable retention, portable password-confirmed export and safe restore preview/recovery-copy consent, validation/interruption failure, disconnected identities/held drafts. Mock files/password outcomes only; no cryptography or filesystem implementation.",
+        "Show disconnect versus erasure, owned data/backups/keys versus preserved user exports, timer/unknown guards and partial cleanup. Never retains manual export; restore never resumes a timer or replays sends automatically.",
+        "Provide license/privacy/help/manual-update access and labelled installer/Windows trust/upgrade recovery storyboards. Keep undecided contact/signing/release values pending; no invented endorsement, telemetry or automatic updater."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
+      ],
+      "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; UI-047, UI-048, UI-049, UI-050, UI-051, UI-052, UI-053"
+    },
+    {
+      "id": "JWD-150",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Review and obtain owner approval of the HTML design baseline",
+      "release": "MVP",
+      "kind": "test",
+      "dependsOn": [
+        "JWD-149"
+      ],
+      "requirements": [
+        "NFR-006",
+        "NFR-016",
+        "NFR-021",
+        "NFR-022"
+      ],
+      "deliverable": "A locally runnable linked HTML review artifact for all 54 Windows review surfaces with wireframes, styled scenarios and review evidence.",
+      "acceptance": [
+        "Complete a linked surface/state/requirement/cross-flow manifest for UI-001..054, all 44 active MVP FRs and S1..S12, with reasons for inapplicable states. S0 and actual native acceptance remain separate.",
+        "Independently review real browser-rendered flows, captures, keyboard/overlay/contrast/resize and all RA-020..026 responses. Resolve blocking findings and open scope/shortcut/navigation choices; review the compact floating composition specifically with the owner.",
+        "Record explicit owner approval of the exact prototype revision/tree/artifact hashes, covered states and dated decisions in prototypes/windows/review.md and baseline.json. Silence, green checks, a merge or this planning request is not design approval.",
+        "Mark this task DONE only after explicit approval and real review evidence; require accepted-main integration before existing TODO work resumes. Future changes to approved screens/flows require explicit review of deviations.",
+        "Update DESIGN/STYLE_GUIDE, implementation mappings and affected G16/G13/G14/G15 sources/renders/catalog where approved flows actually change, retaining historical DONE evidence and native verification distinctions.",
+        "Later mobile, OAuth and provider expansion retain their own owner-selected designs. The Windows baseline does not approve new scope or satisfy native/provider/storage/security/performance/release gates.",
+        "Before closing the gate, reconcile approved screens/states against the existing implementation backlog and record an owner-reviewed implementation delta. Add narrowly scoped TODO follow-ups with new IDs above JWD-150 if needed, or refine existing TODO scope; every new implementation task depends on JWD-150. Never reopen DONE tasks or implement product changes to finish prototype review."
+      ],
+      "verification": [
+        "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",
+        "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.",
+        "Walk S1..S12 end to end and independently reconcile every screen/active functional requirement, explicit owner decision, artifact hash and implementation consumer. No product task is implemented or advanced by prototype acceptance."
+      ],
+      "gate": "Explicit owner approval of the exact reviewed artifact and required review evidence is mandatory before DONE; existing development waits for accepted integration of this gate.",
+      "status": "TODO",
+      "surface": "HTML prototype: prototypes/windows/index.html; complete inventory and explicit owner approval"
+    },
+    {
       "id": "JWD-132",
       "phase": "6 - Personal tools, backups and data lifecycle",
       "title": "Keep modal editing focus stable across rerenders",
       "release": "MVP",
       "kind": "maintenance",
       "dependsOn": [
-        "JWD-131"
+        "JWD-131",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-006",
@@ -3497,7 +3944,8 @@
         "JWD-037",
         "JWD-041",
         "JWD-028",
-        "JWD-132"
+        "JWD-132",
+        "JWD-150"
       ],
       "requirements": [
         "FR-004",
@@ -3539,7 +3987,8 @@
       "kind": "maintenance",
       "dependsOn": [
         "JWD-041",
-        "JWD-132"
+        "JWD-132",
+        "JWD-150"
       ],
       "requirements": [
         "FR-017",
@@ -3571,7 +4020,8 @@
       "kind": "maintenance",
       "dependsOn": [
         "JWD-129",
-        "JWD-132"
+        "JWD-132",
+        "JWD-150"
       ],
       "requirements": [
         "FR-002",
@@ -3606,7 +4056,8 @@
       "dependsOn": [
         "JWD-131",
         "JWD-037",
-        "JWD-041"
+        "JWD-041",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-006",
@@ -3637,7 +4088,8 @@
       "dependsOn": [
         "JWD-130",
         "JWD-135",
-        "JWD-136"
+        "JWD-136",
+        "JWD-150"
       ],
       "requirements": [
         "FR-011",
@@ -3675,7 +4127,8 @@
         "JWD-133",
         "JWD-135",
         "JWD-136",
-        "JWD-137"
+        "JWD-137",
+        "JWD-150"
       ],
       "requirements": [
         "FR-004",
@@ -3713,7 +4166,8 @@
         "JWD-132",
         "JWD-135",
         "JWD-133",
-        "JWD-134"
+        "JWD-134",
+        "JWD-150"
       ],
       "requirements": [
         "FR-018",
@@ -3747,7 +4201,8 @@
       "dependsOn": [
         "JWD-037",
         "JWD-133",
-        "JWD-137"
+        "JWD-137",
+        "JWD-150"
       ],
       "requirements": [
         "FR-019",
@@ -3783,7 +4238,8 @@
         "JWD-041",
         "JWD-043",
         "JWD-069",
-        "JWD-108"
+        "JWD-108",
+        "JWD-150"
       ],
       "requirements": [
         "FR-031",
@@ -3822,7 +4278,8 @@
       "release": "MVP",
       "kind": "feature",
       "dependsOn": [
-        "JWD-070"
+        "JWD-070",
+        "JWD-150"
       ],
       "requirements": [
         "FR-032",
@@ -3855,7 +4312,8 @@
       "kind": "feature",
       "dependsOn": [
         "JWD-071",
-        "JWD-108"
+        "JWD-108",
+        "JWD-150"
       ],
       "requirements": [
         "FR-033",
@@ -3895,7 +4353,8 @@
         "JWD-043",
         "JWD-061",
         "JWD-072",
-        "JWD-108"
+        "JWD-108",
+        "JWD-150"
       ],
       "requirements": [
         "FR-020",
@@ -3942,7 +4401,8 @@
         "JWD-135",
         "JWD-136",
         "JWD-137",
-        "JWD-138"
+        "JWD-138",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-006",
@@ -3977,7 +4437,8 @@
         "JWD-045",
         "JWD-070",
         "JWD-071",
-        "JWD-072"
+        "JWD-072",
+        "JWD-150"
       ],
       "requirements": [
         "FR-017",
@@ -4051,7 +4512,8 @@
         "JWD-119",
         "JWD-120",
         "JWD-121",
-        "JWD-124"
+        "JWD-124",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-003",
@@ -4086,7 +4548,8 @@
       "dependsOn": [
         "JWD-046",
         "JWD-072",
-        "JWD-108"
+        "JWD-108",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-008",
@@ -4120,7 +4583,8 @@
         "JWD-046",
         "JWD-047",
         "JWD-048",
-        "JWD-111"
+        "JWD-111",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-016",
@@ -4185,7 +4649,8 @@
         "JWD-073",
         "JWD-112",
         "JWD-123",
-        "JWD-124"
+        "JWD-124",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-002",
@@ -4220,7 +4685,8 @@
       "kind": "release",
       "dependsOn": [
         "JWD-049",
-        "JWD-120"
+        "JWD-120",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-019",
@@ -4252,7 +4718,8 @@
       "dependsOn": [
         "JWD-122",
         "JWD-123",
-        "JWD-124"
+        "JWD-124",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-020",
@@ -4284,7 +4751,8 @@
       "dependsOn": [
         "JWD-049",
         "JWD-122",
-        "JWD-125"
+        "JWD-125",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-004",
@@ -4352,7 +4820,8 @@
         "JWD-122",
         "JWD-123",
         "JWD-124",
-        "JWD-125"
+        "JWD-125",
+        "JWD-150"
       ],
       "requirements": [
         "NFR-007",
@@ -4385,7 +4854,8 @@
       "release": "LATER",
       "kind": "spike",
       "dependsOn": [
-        "JWD-051"
+        "JWD-051",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-008",
@@ -4412,7 +4882,8 @@
       "release": "LATER",
       "kind": "feature",
       "dependsOn": [
-        "JWD-051"
+        "JWD-051",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-002",
@@ -4441,7 +4912,8 @@
       "release": "LATER",
       "kind": "feature",
       "dependsOn": [
-        "JWD-051"
+        "JWD-051",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-003",
@@ -4470,7 +4942,8 @@
       "release": "LATER",
       "kind": "release",
       "dependsOn": [
-        "JWD-051"
+        "JWD-051",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-004",
@@ -4500,7 +4973,8 @@
       "release": "LATER",
       "kind": "feature",
       "dependsOn": [
-        "JWD-051"
+        "JWD-051",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-009",
@@ -4533,7 +5007,8 @@
         "JWD-053",
         "JWD-054",
         "JWD-055",
-        "JWD-056"
+        "JWD-056",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-008",
@@ -4567,7 +5042,8 @@
       "kind": "docs",
       "dependsOn": [
         "JWD-051",
-        "JWD-110"
+        "JWD-110",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-006",
@@ -4598,7 +5074,8 @@
         "JWD-051",
         "JWD-059",
         "JWD-072",
-        "JWD-113"
+        "JWD-113",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-006",
@@ -4625,7 +5102,8 @@
       "release": "LATER",
       "kind": "feature",
       "dependsOn": [
-        "JWD-075"
+        "JWD-075",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-006",
@@ -4659,7 +5137,8 @@
       "kind": "feature",
       "dependsOn": [
         "JWD-076",
-        "JWD-019"
+        "JWD-019",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-006",
@@ -4693,7 +5172,8 @@
       "dependsOn": [
         "JWD-077",
         "JWD-065",
-        "JWD-068"
+        "JWD-068",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-006",
@@ -4733,7 +5213,8 @@
       "kind": "feature",
       "dependsOn": [
         "JWD-078",
-        "JWD-072"
+        "JWD-072",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-006",
@@ -4767,7 +5248,8 @@
       "dependsOn": [
         "JWD-079",
         "JWD-046",
-        "JWD-050"
+        "JWD-050",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-006",
@@ -4800,7 +5282,8 @@
       "kind": "docs",
       "dependsOn": [
         "JWD-051",
-        "JWD-110"
+        "JWD-110",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-007",
@@ -4831,7 +5314,8 @@
         "JWD-051",
         "JWD-059",
         "JWD-072",
-        "JWD-114"
+        "JWD-114",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-007",
@@ -4858,7 +5342,8 @@
       "release": "LATER",
       "kind": "feature",
       "dependsOn": [
-        "JWD-081"
+        "JWD-081",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-007",
@@ -4892,7 +5377,8 @@
       "kind": "feature",
       "dependsOn": [
         "JWD-082",
-        "JWD-019"
+        "JWD-019",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-007",
@@ -4926,7 +5412,8 @@
       "dependsOn": [
         "JWD-083",
         "JWD-065",
-        "JWD-068"
+        "JWD-068",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-007",
@@ -4966,7 +5453,8 @@
       "kind": "feature",
       "dependsOn": [
         "JWD-084",
-        "JWD-072"
+        "JWD-072",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-007",
@@ -5000,7 +5488,8 @@
       "dependsOn": [
         "JWD-085",
         "JWD-046",
-        "JWD-050"
+        "JWD-050",
+        "JWD-150"
       ],
       "requirements": [
         "LFR-007",
@@ -5027,6 +5516,6 @@
     }
   ],
   "planningMode": "brownfield",
-  "revision": "2026-12-28-reference-ui-style",
+  "revision": "2026-12-29-html-prototype-design-gate",
   "taskPrefixNote": "JWD is the inherited stable namespace. Preserve historical IDs, requirement text, non-TODO task objects and evidence. JWD-126 through JWD-131 are new TODO style-adoption tasks; dependency/file order is authoritative. See docs/STYLE_GUIDE.md and REPLANNING_CHANGES.md."
 }

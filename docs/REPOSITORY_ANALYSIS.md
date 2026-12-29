@@ -3,6 +3,16 @@
 Purpose: record source-backed UI/reference findings and their corrective ownership.
 Update when: new observations or an accepted migration task change a finding; preserve earlier audit scope.
 
+## 2026-12-29 prototype-first planning finding
+
+Accepted input fd11b91 includes the earlier corrective plan, not an approved complete HTML screen baseline. The owner now requires an inventory and separate prototype task set before further development.
+
+| Finding | Evidence / impact | Planned disposition |
+| --- | --- | --- |
+| RA-027 Complete screen/flow approval is missing | Verified in accepted plan/evidence: style adoption and source findings exist, but no complete standalone HTML prototype or exact-artifact owner approval; continuing implementation can lock in unresolved layouts/flows | PROTOTYPE_PLAN inventories 54 review surfaces/all 44 active MVP FRs; NFR-022 and JWD-139..150 gate every old TODO on explicit design approval and implementation-plan alignment |
+
+This revision assesses requirements/task/diagram/source contracts; it creates no rendered prototype, native run or design acceptance. The earlier RA-020..026 findings and historical evidence remain unchanged. UI inventory includes native OS handoffs only as future labelled proxies. Browser approval will not establish native/provider/security correctness.
+
 ## 2026-12-29 UI/UX follow-up
 
 Inspected clean main 7bcdf16 and reference bc99b2b. All 28 Dark/Light reference HSL values match; fonts, controls, shell and saved native Summary/tools captures show substantial visual adoption. The earlier teal migration findings below are historical. The audit ran 34 frontend tests and typecheck (PASS), and an Impeccable source scan returned no pattern findings. Source assertions/detector silence did not expose the interaction defects below.

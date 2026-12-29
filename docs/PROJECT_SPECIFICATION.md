@@ -113,6 +113,7 @@ Original descriptions/releases remain byte-for-byte in the tracker. FR-036 is re
 | NFR-019 | Provide release-specific component inventory, source/build provenance, retained integrity evidence and owner-reviewed authenticity verification for distributed Windows artifacts. |
 | NFR-020 | Maintain vulnerability reporting and supported-version policy, severity-based triage/remediation and rehearsed incident/manual-security-update procedures without adding application telemetry or an automatic update service. |
 | NFR-021 | Adopt the canonical Jira Time Tracker React UI as the reusable-screen wireframe and visual baseline, preserving its coordinated dark/light colors, typography, component styles and interaction states while adapting layouts for Worklog Studio features and retaining Rust business authority. |
+| NFR-022 | Before further product development, review the complete Windows MVP screen/state inventory through a locally runnable HTML prototype and obtain explicit owner approval of a versioned design baseline; preserve completed task history and the existing Rust/native authority. |
 
 ## Active later requirements
 
@@ -157,3 +158,9 @@ The [diagram plan](DIAGRAM_PLAN.md) defines required G01-G17 views, notations, s
 The owner requested fixes for the review findings and an oversized floating timer without reopening completed tasks. JWD-132..138 refine the existing requirements rather than replacing their descriptions: stable editing focus; native current date/timezone and report-to-entry context; explicit dirty-note protection; keyboard issue/drawer access; accessible theme pairings; compact restricted floating presentation; and a focused Today/template/timer hierarchy. [STYLE_GUIDE.md](STYLE_GUIDE.md) owns visual targets, [DESIGN.md](DESIGN.md) adaptations and [TEST_STRATEGY.md](TEST_STRATEGY.md) the interaction matrix.
 
 Preserve local-only Save, exact-entry confirmation, connection identity, Needs checking, main-close-to-tray and timer Quit safety. JWD-045/046/050 require actual native corrective/regression evidence. This amendment plans behavior; it does not claim the fixes implemented or reinterpret historical DONE acceptance.
+
+## Prototype-first design gate - 2026-12-29
+
+The owner selected standalone HTML wireframes/clickable prototypes and explicit finalization before further development. [PROTOTYPE_PLAN.md](PROTOTYPE_PLAN.md) is the complete Windows MVP screen/state inventory and review contract. JWD-139..150 produce the isolated synthetic artifact; all 43 previously pending tasks depend on JWD-150 without changing any status or completed object. Native/mobile/release gates remain distinct.
+
+S13: screen inventory -> low-fidelity flow review -> styled clickable states -> independent browser/coverage review -> explicit owner approval of the exact version -> implementation-plan alignment. No product work resumes until JWD-150 is DONE and accepted/integrated. The current request authorizes this plan, not an unbuilt prototype or its later approval. No HTML artifact is implemented by this revision.

@@ -42,3 +42,7 @@ The owner requested the complete relevant diagram inventory and creation tasks o
 ## Secure development lifecycle
 
 On 2026-12-24 the owner approved the proposed eleven SSDLC tasks JWD-115 through JWD-125 and extensions to existing design/security/release gates. [SSDLC_PLAN.md](SSDLC_PLAN.md) defines scope, outputs, lifecycle placement, ongoing responsibilities and actual-evidence limits. This adds security engineering and readiness work, preserving all approved product workflows and the manual-download/local-device model. Exact support contacts, response targets, signing/trust choices and maintenance cadence remain owner-reviewed task decisions.
+
+## Prototype-first amendment - 2026-12-29
+
+Before further development, the owner selected locally runnable HTML wireframes/prototypes covering the complete Windows MVP, followed by explicit screen/flow approval. [PROTOTYPE_PLAN.md](PROTOTYPE_PLAN.md) owns inventory and review. JWD-139..150 precede all existing TODO work; completed task status/history remains unchanged. This plans the prototype work and does not implement or approve any screens. Existing business scope, reference styling and Rust/native boundaries remain.

@@ -8,7 +8,7 @@ A standalone personal worklog tool with a portable Rust business core and Tauri 
 
 The owner selected canonical Jira Time Tracker React as the reusable-screen wireframe and visual baseline on 2026-12-28. Preserve its colors, themes, typography and component treatments while adapting Worklog Studio's local/multiple-connection workflows. Start with the [style guide](docs/STYLE_GUIDE.md) and [screen adoption map](docs/DESIGN.md). Reference styling is now implemented; the latest source/capture review found interaction, contrast and compactness gaps documented in [repository analysis](docs/REPOSITORY_ANALYSIS.md).
 
-New TODO tasks JWD-132 through JWD-138 correct modal focus, date/timezone context, unsaved notes, keyboard/drawers, contrast, the oversized floating timer and Today layout. All previous statuses and completed task objects stay unchanged. The [tracker](docs/TASKS.json) owns state/dependencies; the [roadmap](docs/IMPLEMENTATION_ROADMAP.md) is generated. After owner acceptance/integration, JWD-132 is first eligible. This update changes plans/documentation, not product behavior.
+Before further development, complete the separate HTML prototype task set JWD-139 through JWD-150. The [prototype plan](docs/PROTOTYPE_PLAN.md) inventories 54 review surfaces across the full Windows MVP and requires explicit owner approval of the exact artifact. All 43 existing TODO tasks, including corrective JWD-132..138, depend on that approval gate. Completed statuses/objects remain unchanged. The [tracker](docs/TASKS.json) is canonical and the [roadmap](docs/IMPLEMENTATION_ROADMAP.md) generated; JWD-139 is first eligible after plan acceptance/integration. No prototype or product behavior is implemented by this revision.
 
 ## Product contracts
 
@@ -29,7 +29,7 @@ python tools/check_repository.py . --brownfield
 python tools/check_environment.py --native
 ~~~
 
-For this planning revision only, compare `--previous-plan docs/history/2026-12-29-pre-ui-ux-TASKS.json`. Do not use planning comparison during task execution, which legitimately advances status. [Planning verification](docs/evidence/UI_UX_REPLANNING_VERIFICATION.md) records actual results/limitations.
+For this planning revision only, compare `--previous-plan docs/history/2026-12-29-pre-html-prototype-TASKS.json`. Do not use planning comparison during task execution, which legitimately advances status. [Planning verification](docs/evidence/HTML_PROTOTYPE_PLANNING_VERIFICATION.md) records actual results/limitations.
 
 ~~~powershell
 bun run ui:dev

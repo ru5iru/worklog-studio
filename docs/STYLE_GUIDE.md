@@ -112,3 +112,11 @@ The owner reports the current floating timer is too large. Source at the inspect
 If font/text scaling or a supported state requires more room, record the measured reason and obtain visual review; do not silently return to a large minimum or shrink text/targets to force the target. Default size is a proposal, not a verified performance or accessibility claim.
 
 Today & Entries keeps Quick Entry and daily saved entries ahead of expanded template creation. Compact Apply/recent shortcuts may remain; Manage templates reveals creation/editing. Main timer shows state-appropriate primary actions, with secondary controls grouped and sleep-gap decisions only when pending. JWD-138 owns this composition; JWD-045/046/050 consolidate actual native regression evidence.
+
+## HTML prototype authority and approval
+
+JWD-139..150 applies this visual language to the [complete prototype inventory](PROTOTYPE_PLAN.md) before any existing TODO development resumes. Prototype wireframes are reviewed before styled clickable states, including the contrast and compact floating proposals above. Inventory does not force a new page for each dialog/state.
+
+Prototype files remain isolated under `prototypes/windows/`, locally runnable with bundled assets/notices, no runtime application bridge, provider calls, credentials, real files or durable browser storage. Show synthetic scenario labels and use precomputed data. Do not copy business validation/timer/report/backup logic into mock JavaScript. Native dialogs/tray/installer are explicitly labelled simulations.
+
+The owner-approved exact artifact under JWD-150 becomes the visual/interaction baseline; document deviations for review and update affected design references in-task. Keep reference token provenance; approve accessibility adaptations deliberately. HTML size/zoom/keyboard findings do not replace actual native DPI/window/lifecycle evidence. No artifact or visual approval is claimed by the current planning revision.
