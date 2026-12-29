@@ -74,6 +74,8 @@
     "allow-jira-recreate-from-undo-buffer",
     "allow-workspace-stage-remote-split",
     "allow-jira-execute-split-group",
-    "allow-workspace-resolve-conflict-revise-local"
+    "allow-workspace-resolve-conflict-revise-local",
+    "allow-summary-load-period",
+    "allow-summary-load-heatmap"
   ]
 }

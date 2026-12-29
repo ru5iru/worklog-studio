@@ -70,6 +70,8 @@ fn main() {
             "workspace_stage_remote_split",
             "jira_execute_split_group",
             "workspace_resolve_conflict_revise_local",
+            "summary_load_period",
+            "summary_load_heatmap",
         ]),
     ))
     .unwrap_or_else(|error| {

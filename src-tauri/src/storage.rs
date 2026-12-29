@@ -2577,6 +2577,31 @@ impl AppStorage {
         })
     }
 
+    /// Reads the `remoteWorklogId` from `pending_changes.base_payload_json` for a staged overlay (JWD-031).
+    pub fn get_pending_change_base_remote_id(
+        &self,
+        local_id: &str,
+    ) -> Result<Option<String>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let raw: Option<Option<String>> = conn
+            .query_row(
+                "SELECT base_payload_json FROM pending_changes WHERE local_id = ?1",
+                params![local_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|err| format!("Failed to read pending_changes baseline: {err}"))?;
+        let Some(Some(json_str)) = raw else {
+            return Ok(None);
+        };
+        let parsed: serde_json::Value = serde_json::from_str(&json_str)
+            .map_err(|err| format!("Invalid base_payload_json: {err}"))?;
+        Ok(parsed
+            .get("remoteWorklogId")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned))
+    }
+
     /// Records a detected preflight conflict in the `conflicts` table (JWD-067).
     pub fn record_preflight_conflict(
         &self,
