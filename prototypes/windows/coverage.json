@@ -1,0 +1,660 @@
+{
+  "revision": "0.2",
+  "surfaces": [
+    {
+      "id": "UI-001",
+      "task": "JWD-139",
+      "requirements": [
+        "NFR-006",
+        "NFR-021",
+        "NFR-022"
+      ],
+      "location": "index.html#UI-001",
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed shell 2026-12-29",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-002",
+      "task": "JWD-140",
+      "requirements": [
+        "FR-042",
+        "FR-045",
+        "NFR-008"
+      ],
+      "location": "index.html#UI-002",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-003",
+      "task": "JWD-140",
+      "requirements": [
+        "FR-021",
+        "FR-024",
+        "FR-045"
+      ],
+      "location": "index.html#UI-003",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-004",
+      "task": "JWD-140",
+      "requirements": [
+        "FR-022",
+        "FR-011"
+      ],
+      "location": "index.html#UI-004",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-005",
+      "task": "JWD-141",
+      "requirements": [
+        "FR-024",
+        "FR-045",
+        "FR-039"
+      ],
+      "location": "index.html#UI-005",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-006",
+      "task": "JWD-141",
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "FR-024"
+      ],
+      "location": "index.html#UI-006",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-007",
+      "task": "JWD-141",
+      "requirements": [
+        "FR-029",
+        "FR-025",
+        "FR-037"
+      ],
+      "location": "index.html#UI-007",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-008",
+      "task": "JWD-141",
+      "requirements": [
+        "FR-023"
+      ],
+      "location": "index.html#UI-008",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-009",
+      "task": "JWD-141",
+      "requirements": [
+        "FR-023"
+      ],
+      "location": "index.html#UI-009",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-010",
+      "task": "JWD-141",
+      "requirements": [
+        "FR-006",
+        "FR-024"
+      ],
+      "location": "index.html#UI-010",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-011",
+      "task": "JWD-142",
+      "requirements": [
+        "FR-011"
+      ],
+      "location": "index.html#UI-011",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-012",
+      "task": "JWD-142",
+      "requirements": [
+        "FR-011"
+      ],
+      "location": "index.html#UI-012",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-013",
+      "task": "JWD-142",
+      "requirements": [
+        "FR-012",
+        "NFR-021"
+      ],
+      "location": "index.html#UI-013",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-014",
+      "task": "JWD-142",
+      "requirements": [
+        "FR-035"
+      ],
+      "location": "index.html#UI-014",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-015",
+      "task": "JWD-142",
+      "requirements": [
+        "FR-034",
+        "FR-042"
+      ],
+      "location": "index.html#UI-015",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-016",
+      "task": "JWD-142",
+      "requirements": [
+        "FR-044",
+        "FR-011",
+        "FR-017"
+      ],
+      "location": "index.html#UI-016",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-017",
+      "task": "JWD-143",
+      "requirements": [
+        "FR-027",
+        "FR-028"
+      ],
+      "location": "index.html#UI-017",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-018",
+      "task": "JWD-143",
+      "requirements": [
+        "FR-001",
+        "FR-027"
+      ],
+      "location": "index.html#UI-018",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-019",
+      "task": "JWD-143",
+      "requirements": [
+        "FR-020",
+        "FR-027"
+      ],
+      "location": "index.html#UI-019",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-020",
+      "task": "JWD-144",
+      "requirements": [
+        "FR-002",
+        "FR-027"
+      ],
+      "location": "index.html#UI-020",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-021",
+      "task": "JWD-144",
+      "requirements": [
+        "FR-003"
+      ],
+      "location": "index.html#UI-021",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-022",
+      "task": "JWD-144",
+      "requirements": [
+        "FR-003",
+        "FR-004",
+        "FR-011",
+        "FR-029"
+      ],
+      "location": "index.html#UI-022",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-023",
+      "task": "JWD-144",
+      "requirements": [
+        "FR-005",
+        "FR-038"
+      ],
+      "location": "index.html#UI-023",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-024",
+      "task": "JWD-144",
+      "requirements": [
+        "FR-010"
+      ],
+      "location": "index.html#UI-024",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-025",
+      "task": "JWD-144",
+      "requirements": [
+        "FR-017"
+      ],
+      "location": "index.html#UI-025",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-026",
+      "task": "JWD-144",
+      "requirements": [
+        "FR-017"
+      ],
+      "location": "index.html#UI-026",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-027",
+      "task": "JWD-148",
+      "requirements": [
+        "FR-018"
+      ],
+      "location": "index.html#UI-027",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-028",
+      "task": "JWD-148",
+      "requirements": [
+        "FR-018"
+      ],
+      "location": "index.html#UI-028",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-029",
+      "task": "JWD-148",
+      "requirements": [
+        "FR-018",
+        "NFR-006"
+      ],
+      "location": "index.html#UI-029",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-030",
+      "task": "JWD-145",
+      "requirements": [
+        "FR-005",
+        "FR-006",
+        "FR-026"
+      ],
+      "location": "index.html#UI-030",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-031",
+      "task": "JWD-145",
+      "requirements": [
+        "FR-007",
+        "FR-029"
+      ],
+      "location": "index.html#UI-031",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-032",
+      "task": "JWD-145",
+      "requirements": [
+        "FR-008",
+        "FR-026"
+      ],
+      "location": "index.html#UI-032",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-033",
+      "task": "JWD-145",
+      "requirements": [
+        "FR-009",
+        "FR-041"
+      ],
+      "location": "index.html#UI-033",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-034",
+      "task": "JWD-146",
+      "requirements": [
+        "FR-025",
+        "FR-026",
+        "FR-037"
+      ],
+      "location": "index.html#UI-034",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-035",
+      "task": "JWD-146",
+      "requirements": [
+        "FR-025",
+        "FR-041",
+        "FR-042"
+      ],
+      "location": "index.html#UI-035",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-036",
+      "task": "JWD-146",
+      "requirements": [
+        "FR-008",
+        "FR-009",
+        "FR-041"
+      ],
+      "location": "index.html#UI-036",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-037",
+      "task": "JWD-146",
+      "requirements": [
+        "FR-030"
+      ],
+      "location": "index.html#UI-037",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-038",
+      "task": "JWD-146",
+      "requirements": [
+        "FR-040"
+      ],
+      "location": "index.html#UI-038",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-039",
+      "task": "JWD-146",
+      "requirements": [
+        "FR-037",
+        "FR-040"
+      ],
+      "location": "index.html#UI-039",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-040",
+      "task": "JWD-147",
+      "requirements": [
+        "FR-013",
+        "FR-038",
+        "FR-039"
+      ],
+      "location": "index.html#UI-040",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-041",
+      "task": "JWD-147",
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "FR-014",
+        "FR-026",
+        "FR-039"
+      ],
+      "location": "index.html#UI-041",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-042",
+      "task": "JWD-147",
+      "requirements": [
+        "FR-013",
+        "FR-014"
+      ],
+      "location": "index.html#UI-042",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-043",
+      "task": "JWD-147",
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "FR-014",
+        "FR-026",
+        "FR-039"
+      ],
+      "location": "index.html#UI-043",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-044",
+      "task": "JWD-147",
+      "requirements": [
+        "FR-015"
+      ],
+      "location": "index.html#UI-044",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-045",
+      "task": "JWD-147",
+      "requirements": [
+        "FR-015"
+      ],
+      "location": "index.html#UI-045",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-046",
+      "task": "JWD-147",
+      "requirements": [
+        "FR-016",
+        "FR-039"
+      ],
+      "location": "index.html#UI-046",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-047",
+      "task": "JWD-149",
+      "requirements": [
+        "FR-019"
+      ],
+      "location": "index.html#UI-047",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-048",
+      "task": "JWD-149",
+      "requirements": [
+        "FR-031",
+        "FR-043"
+      ],
+      "location": "index.html#UI-048",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-049",
+      "task": "JWD-149",
+      "requirements": [
+        "FR-032",
+        "FR-043"
+      ],
+      "location": "index.html#UI-049",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-050",
+      "task": "JWD-149",
+      "requirements": [
+        "FR-033",
+        "FR-031"
+      ],
+      "location": "index.html#UI-050",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-051",
+      "task": "JWD-149",
+      "requirements": [
+        "FR-020",
+        "NFR-010"
+      ],
+      "location": "index.html#UI-051",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-052",
+      "task": "JWD-149",
+      "requirements": [
+        "NFR-011",
+        "NFR-019",
+        "NFR-020"
+      ],
+      "location": "index.html#UI-052",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-053",
+      "task": "JWD-149",
+      "requirements": [
+        "NFR-002",
+        "NFR-008",
+        "NFR-011"
+      ],
+      "location": "index.html#UI-053",
+      "state": "planned",
+      "layoutReview": "pending",
+      "designApproval": "pending"
+    },
+    {
+      "id": "UI-054",
+      "task": "JWD-139",
+      "requirements": [
+        "NFR-006",
+        "NFR-021",
+        "NFR-022"
+      ],
+      "location": "index.html#UI-054",
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed shell 2026-12-29",
+      "designApproval": "pending"
+    }
+  ]
+}
