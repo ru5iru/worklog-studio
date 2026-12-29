@@ -19,6 +19,7 @@ import {
   SegmentedControl,
   StatusBadge,
 } from "./ui/Controls";
+import { SummaryHeatmapView } from "./summary/SummaryHeatmapView";
 import { SummaryProjectsView } from "./summary/SummaryProjectsView";
 import { SummaryWeekView } from "./summary/SummaryWeekView";
 
@@ -409,7 +410,15 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
 
         {tab === "projects" && bundle && <SummaryProjectsView bundle={bundle} />}
 
-        {tab !== "list" && tab !== "week" && tab !== "projects" && (
+        {tab === "heatmap" && (
+          <SummaryHeatmapView
+            profileId={profileId}
+            ianaZone={ianaZone}
+            connectionId={connectionId || null}
+          />
+        )}
+
+        {tab !== "list" && tab !== "week" && tab !== "projects" && tab !== "heatmap" && (
           <EmptyState
             title="Select a Summary view"
             description="Choose a Summary tab above to inspect your logged work."
