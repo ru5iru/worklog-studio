@@ -3281,7 +3281,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Summary > Export CSV"
     },
     {
@@ -3324,7 +3324,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": "Owner accepts metrics/scoping and actual export behavior.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Summary and saved CSV"
     },
     {
@@ -3356,7 +3356,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Issue inspector > Notes"
     },
     {
@@ -3388,7 +3388,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Notes > Import, Export and Link file"
     },
     {
@@ -3420,7 +3420,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Templates"
     },
     {
@@ -3451,7 +3451,7 @@
         "Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks."
       ],
       "gate": null,
-      "status": "TODO",
+      "status": "DONE",
       "surface": "Desktop: Issues > Recent issues"
     },
     {
