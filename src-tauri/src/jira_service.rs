@@ -1596,7 +1596,7 @@ impl JiraServiceState {
             }
         }
 
-        let now_utc = jiff::Timestamp::now().to_string();
+        let now_utc = worklog_core::summary::current_utc_iso();
         Ok((all_worklogs, issue_meta, all_pages_ok, now_utc))
     }
 }
