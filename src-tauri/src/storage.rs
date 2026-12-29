@@ -2618,7 +2618,7 @@ impl AppStorage {
     ) -> Result<Option<NoteRecord>, String> {
         let conn = open_configured_connection(&self.db_path)?;
         conn.query_row(
-            "SELECT note_id, profile_id, scope_kind, scope_id, connection_id, body, updated_at_utc
+            "SELECT note_id, scope_kind, scope_id, connection_id, body, updated_at_utc
              FROM notes
              WHERE profile_id = ?1 AND scope_kind = ?2 AND scope_id = ?3
                AND COALESCE(connection_id, '') = COALESCE(?4, '')",
@@ -2626,12 +2626,11 @@ impl AppStorage {
             |r| {
                 Ok(NoteRecord {
                     note_id: r.get(0)?,
-                    profile_id: r.get(1)?,
-                    scope_kind: r.get(2)?,
-                    scope_id: r.get(3)?,
-                    connection_id: r.get(4)?,
-                    body: r.get(5)?,
-                    updated_at_utc: r.get(6)?,
+                    scope_kind: r.get(1)?,
+                    scope_id: r.get(2)?,
+                    connection_id: r.get(3)?,
+                    body: r.get(4)?,
+                    updated_at_utc: r.get(5)?,
                 })
             },
         )
@@ -2710,7 +2709,6 @@ impl AppStorage {
             .map_err(|err| format!("Failed to commit note: {err}"))?;
         Ok(NoteRecord {
             note_id,
-            profile_id: profile_id.to_owned(),
             scope_kind: scope_kind.to_owned(),
             scope_id: trimmed_scope_id.to_owned(),
             connection_id: connection_id.map(str::to_owned),
@@ -2728,7 +2726,7 @@ impl AppStorage {
         let conn = open_configured_connection(&self.db_path)?;
         let mut stmt = conn
             .prepare(
-                "SELECT note_id, profile_id, scope_kind, scope_id, connection_id, body, updated_at_utc
+                "SELECT note_id, scope_kind, scope_id, connection_id, body, updated_at_utc
                  FROM notes
                  WHERE profile_id = ?1 AND scope_kind = 'external_item' AND connection_id = ?2
                  ORDER BY scope_id ASC",
@@ -2759,7 +2757,7 @@ impl AppStorage {
         let conn = open_configured_connection(&self.db_path)?;
         let mut stmt = conn
             .prepare(
-                "SELECT template_id, profile_id, name, project_id, task_id, connection_id, target_issue_key, duration_input, description, updated_at_utc
+                "SELECT template_id, name, project_id, task_id, connection_id, target_issue_key, duration_input, description, updated_at_utc
                  FROM worklog_templates
                  WHERE profile_id = ?1
                  ORDER BY name ASC",
@@ -2769,15 +2767,14 @@ impl AppStorage {
             .query_map(params![profile_id], |r| {
                 Ok(WorklogTemplateRecord {
                     template_id: r.get(0)?,
-                    profile_id: r.get(1)?,
-                    name: r.get(2)?,
-                    project_id: r.get(3)?,
-                    task_id: r.get(4)?,
-                    connection_id: r.get(5)?,
-                    target_issue_key: r.get(6)?,
-                    duration_input: r.get(7)?,
-                    description: r.get(8)?,
-                    updated_at_utc: r.get(9)?,
+                    name: r.get(1)?,
+                    project_id: r.get(2)?,
+                    task_id: r.get(3)?,
+                    connection_id: r.get(4)?,
+                    target_issue_key: r.get(5)?,
+                    duration_input: r.get(6)?,
+                    description: r.get(7)?,
+                    updated_at_utc: r.get(8)?,
                 })
             })
             .map_err(|err| format!("Failed to list templates: {err}"))?;
@@ -2867,7 +2864,6 @@ impl AppStorage {
             .map_err(|err| format!("Failed to commit template: {err}"))?;
         Ok(WorklogTemplateRecord {
             template_id,
-            profile_id: input.profile_id.to_owned(),
             name: valid_name,
             project_id: input.project_id.map(str::to_owned),
             task_id: input.task_id.map(str::to_owned),
@@ -2945,7 +2941,7 @@ impl AppStorage {
         let conn = open_configured_connection(&self.db_path)?;
         let mut stmt = conn
             .prepare(
-                "SELECT recent_id, profile_id, scope_kind, scope_id, connection_id, label, last_used_at_utc
+                "SELECT recent_id, scope_kind, scope_id, connection_id, label, last_used_at_utc
                  FROM recent_items
                  WHERE profile_id = ?1
                  ORDER BY last_used_at_utc DESC, rowid DESC
@@ -2956,12 +2952,11 @@ impl AppStorage {
             .query_map(params![profile_id], |r| {
                 Ok(RecentItemRecord {
                     recent_id: r.get(0)?,
-                    profile_id: r.get(1)?,
-                    scope_kind: r.get(2)?,
-                    scope_id: r.get(3)?,
-                    connection_id: r.get(4)?,
-                    label: r.get(5)?,
-                    last_used_at_utc: r.get(6)?,
+                    scope_kind: r.get(1)?,
+                    scope_id: r.get(2)?,
+                    connection_id: r.get(3)?,
+                    label: r.get(4)?,
+                    last_used_at_utc: r.get(5)?,
                 })
             })
             .map_err(|err| format!("Failed to list recent items: {err}"))?;
@@ -3220,7 +3215,6 @@ fn inspect_diagnostics(conn: &Connection) -> Result<StorageDiagnosticsSnapshot, 
 #[derive(Debug, Clone)]
 pub struct NoteRecord {
     pub note_id: String,
-    pub profile_id: String,
     pub scope_kind: String,
     pub scope_id: String,
     pub connection_id: Option<String>,
@@ -3232,7 +3226,6 @@ pub struct NoteRecord {
 #[derive(Debug, Clone)]
 pub struct WorklogTemplateRecord {
     pub template_id: String,
-    pub profile_id: String,
     pub name: String,
     pub project_id: Option<String>,
     pub task_id: Option<String>,
@@ -3260,7 +3253,6 @@ pub struct UpsertTemplateInput<'a> {
 #[derive(Debug, Clone)]
 pub struct RecentItemRecord {
     pub recent_id: String,
-    pub profile_id: String,
     pub scope_kind: String,
     pub scope_id: String,
     pub connection_id: Option<String>,
@@ -3341,9 +3333,10 @@ mod tests {
             CANONICAL_MIGRATIONS[0],
             CANONICAL_MIGRATIONS[1],
             CANONICAL_MIGRATIONS[2],
+            CANONICAL_MIGRATIONS[3],
             MigrationDef {
-                version: 4,
-                checksum: "v4-injected-failure",
+                version: 5,
+                checksum: "v5-injected-failure",
                 sql: "CREATE TABLE partial_should_rollback (id TEXT PRIMARY KEY); INVALID SQL SYNTAX HERE;",
             },
         ];
@@ -3353,11 +3346,11 @@ mod tests {
         if let Err(msg) = err {
             assert!(msg.contains("rolled back"));
             assert!(msg.contains("Recovery:"));
-            assert!(msg.contains("pre-migration-v4.bak"));
+            assert!(msg.contains("pre-migration-v5.bak"));
         }
 
-        // Verify previous DB remained at v3 with profile intact and safety backup created.
-        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v4.bak");
+        // Verify previous DB remained at v4 with profile intact and safety backup created.
+        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v5.bak");
         assert!(backup.is_file());
         if let Ok(conn) = open_configured_connection(&db_path) {
             let ver: Result<i64, _> =
@@ -3719,7 +3712,7 @@ mod tests {
                 let diag = storage.diagnostics();
                 assert!(matches!(
                     diag,
-                    Ok(ref d) if d.initialized && d.table_count == EXPECTED_V1_TABLES.len() && !d.has_published_history_table
+                    Ok(ref d) if d.initialized && d.table_count == EXPECTED_V1_TABLES.len() + 3 && !d.has_published_history_table
                 ));
             }
         }
