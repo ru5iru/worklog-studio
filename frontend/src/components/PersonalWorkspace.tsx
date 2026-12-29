@@ -64,6 +64,7 @@ import type {
 import type { ResolvedTheme, ThemePreference } from "../theme";
 import { JiraWorkspace } from "./JiraWorkspace";
 import { OverlayDialog } from "./OverlayDialog";
+import { SummaryWorkspace } from "./SummaryWorkspace";
 import {
   Banner,
   Button,
@@ -76,7 +77,7 @@ import {
   StatusBadge,
 } from "./ui/Controls";
 
-export type WorkspaceSection = "today" | "projects" | "issues" | "pending" | "settings";
+export type WorkspaceSection = "today" | "projects" | "issues" | "pending" | "summary" | "settings";
 
 interface PersonalWorkspaceProps {
   activeSection: WorkspaceSection;
@@ -1230,6 +1231,25 @@ export function PersonalWorkspace({
             setEntryIssueKey(issueKey);
             setEntryStatus(
               `Pre-filled Quick Entry for ${issueKey}. Save commits locally only (zero Jira write).`,
+            );
+            setEntryError("");
+            onNavigateSection("today");
+          }}
+        />
+      )}
+
+      {activeSection === "summary" && (
+        <SummaryWorkspace
+          profileId={profile.profileId}
+          onLogForDate={(localDate, connId, issueKey) => {
+            setEditingEntry(null);
+            setStartLocalIso(`${localDate}T09:00`);
+            setEntryConnectionId(connId);
+            setEntryIssueKey(issueKey);
+            setEntryStatus(
+              issueKey
+                ? `Pre-filled Quick Entry for ${issueKey} on ${localDate} (local save only).`
+                : `Pre-filled Quick Entry for ${localDate} (local save only).`,
             );
             setEntryError("");
             onNavigateSection("today");
