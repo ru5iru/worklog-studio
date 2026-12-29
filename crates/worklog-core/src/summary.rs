@@ -616,15 +616,18 @@ mod tests {
 
     #[test]
     fn merges_overlays_once_excludes_needs_checking_and_reconciles_projects_and_report() {
-        let range = compute_timezone_range(
+        let range_res = compute_timezone_range(
             PeriodKind::WeekMonSun {
                 year: 2026,
                 month: 12,
                 day: 28,
             },
             "UTC",
-        )
-        .expect("range");
+        );
+        assert!(range_res.is_ok());
+        let Ok(range) = range_res else {
+            return;
+        };
         let t0 = range.start_utc_inclusive + 3600; // Mon 01:00 UTC
 
         let locals = vec![
@@ -723,9 +726,12 @@ mod tests {
             },
         );
 
-        let bundle =
-            compute_summary_period_bundle(range, &locals, &remotes, &estimates, true, 28_800)
-                .expect("bundle");
+        let bundle_res =
+            compute_summary_period_bundle(range, &locals, &remotes, &estimates, true, 28_800);
+        assert!(bundle_res.is_ok());
+        let Ok(bundle) = bundle_res else {
+            return;
+        };
 
         // Verified total = 1800 (loc-1) + 2700 (loc-2 overlay) + 3600 (wl-11) = 8100s
         assert_eq!(bundle.metrics.total_seconds, 8100);
@@ -741,25 +747,26 @@ mod tests {
         );
 
         // Report distinguishes selected-period (6300s) from Jira-wide spent (28800s)
-        let proj1 = bundle
-            .report_rows
-            .iter()
-            .find(|r| r.item_key == "PROJ-1")
-            .expect("PROJ-1 report row");
-        assert_eq!(proj1.selected_period_seconds, 6300);
-        assert!(proj1.estimates_available);
-        assert_eq!(proj1.jira_total_spent_secs, Some(28_800));
-        assert_eq!(proj1.original_estimate_secs, Some(36_000));
-        assert_eq!(proj1.variance_secs, Some(-7_200));
+        let proj1_opt = bundle.report_rows.iter().find(|r| r.item_key == "PROJ-1");
+        assert!(proj1_opt.is_some());
+        if let Some(proj1) = proj1_opt {
+            assert_eq!(proj1.selected_period_seconds, 6300);
+            assert!(proj1.estimates_available);
+            assert_eq!(proj1.jira_total_spent_secs, Some(28_800));
+            assert_eq!(proj1.original_estimate_secs, Some(36_000));
+            assert_eq!(proj1.variance_secs, Some(-7_200));
+        }
 
         // Local-only item has estimates_available = false
-        let unassigned = bundle
+        let unassigned_opt = bundle
             .report_rows
             .iter()
-            .find(|r| r.item_key == "Unassigned")
-            .expect("local row");
-        assert!(!unassigned.estimates_available);
-        assert_eq!(unassigned.jira_total_spent_secs, None);
+            .find(|r| r.item_key == "Unassigned");
+        assert!(unassigned_opt.is_some());
+        if let Some(unassigned) = unassigned_opt {
+            assert!(!unassigned.estimates_available);
+            assert_eq!(unassigned.jira_total_spent_secs, None);
+        }
     }
 
     #[test]
@@ -772,12 +779,14 @@ mod tests {
         assert_eq!(classify_issues_level(1), "n1");
         assert_eq!(classify_issues_level(8), "n8");
 
-        let (months, blocks) =
-            compute_three_month_heatmap(2026, 12, "UTC", &[], &[], false, 28_800).expect("hm");
-        assert_eq!(months, vec![(2026, 10), (2026, 11), (2026, 12)]);
-        assert_eq!(blocks.len(), 3);
-        assert_eq!(blocks[0].days.len(), 31);
-        assert_eq!(blocks[1].days.len(), 30);
-        assert_eq!(blocks[2].days.len(), 31);
+        let hm_res = compute_three_month_heatmap(2026, 12, "UTC", &[], &[], false, 28_800);
+        assert!(hm_res.is_ok());
+        if let Ok((months, blocks)) = hm_res {
+            assert_eq!(months, vec![(2026, 10), (2026, 11), (2026, 12)]);
+            assert_eq!(blocks.len(), 3);
+            assert_eq!(blocks[0].days.len(), 31);
+            assert_eq!(blocks[1].days.len(), 30);
+            assert_eq!(blocks[2].days.len(), 31);
+        }
     }
 }
