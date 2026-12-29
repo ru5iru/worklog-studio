@@ -5,7 +5,7 @@ Update when: an owner-approved screen/flow decision, prototype review or scope c
 
 ## Scope and current boundary
 
-Owner direction, 2026-12-29: plan a standalone HTML prototype and finalize screens/flows before further development. This revision inventories and schedules the work; no wireframe, prototype or design approval is created or claimed now. Input: accepted main fd11b91, with 95 DONE/43 TODO and the corrective plan integrated through PR #9.
+Owner direction, 2026-12-29: plan a standalone HTML prototype and finalize screens/flows before further development. The original planning revision inventoried and scheduled the work; it created no prototype or design approval. Subsequent execution is recorded in JWD-139 evidence. Input: accepted main fd11b91, with 95 DONE/43 TODO and the corrective plan integrated through PR #9.
 
 Cover the entire agreed Windows MVP, implemented and planned workflows. Canonical Jira Time Tracker React at bc99b2b remains the reusable-screen/style reference under [STYLE_GUIDE.md](STYLE_GUIDE.md). Preserve local-first/multiple-account/Rust-owned contracts; frozen historical HTML is excluded. Do not add hosted login, multiple local profiles, teams, extra providers, OAuth, cloud sync or automatic publishing/updating. Later desktop/mobile/provider/authentication expansion retains its own owner-selected scope/design.
 

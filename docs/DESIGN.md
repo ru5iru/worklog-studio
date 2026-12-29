@@ -62,7 +62,7 @@ Implementation updates affected G16 (navigation/focus), G13 timer/lifecycle or o
 
 The owner selected HTML and requires screen/flow finalization first. [PROTOTYPE_PLAN.md](PROTOTYPE_PLAN.md) owns all 54 review-surface IDs, state coverage and cross-flow review. JWD-139..150 is a separate, dependency-ordered prototype task set within phase 6; it precedes every existing TODO, including the corrections above. Completed tasks retain their exact objects/evidence.
 
-Prototype assets will live under `prototypes/windows/`, separate from application entry points and business services. They use the established reference style and precomputed fixtures, with explicit OS simulations and proposed accessibility corrections. Review wireframes before styled flows; record decisions one workflow at a time. No new palette/stack/provider/account model is selected here.
+Prototype assets live under `prototypes/windows/`, separate from application entry points and business services. They use the established reference style and precomputed fixtures, with explicit OS simulations and proposed accessibility corrections. Review wireframes before styled flows; record decisions one workflow at a time. No new palette/stack/provider/account model is selected here.
 
 | Prototype workflow | Existing implementation consumers after JWD-150 approval |
 | --- | --- |
@@ -73,3 +73,5 @@ Prototype assets will live under `prototypes/windows/`, separate from applicatio
 | Whole-design review and implementation delta (JWD-150) | All existing 43 TODO tasks; update future mappings, with new IDs above 150 for any uncovered approved changes |
 
 Only explicit owner approval of an exact reviewed artifact closes the design gate. Merge/CI or this planning request does not approve its screens. Before closing JWD-150, reconcile the implementation delta rather than assuming every new layout fits an old correction. Approved interaction changes update affected design diagrams; native verification status never advances because an HTML mock-up works.
+
+JWD-139 execution increment: UI-001/UI-054 have isolated styled drafts following owner-confirmed shell grouping. The [prototype ledger](../prototypes/windows/review.md) records feedback and the open selected-Light-text contrast finding. This remains an unfinished prototype task, not product implementation or JWD-150 design approval.
