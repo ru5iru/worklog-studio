@@ -1355,7 +1355,7 @@ impl JiraServiceState {
                 }
 
                 match self.fetch_one_month_for_connection(conn, month) {
-                    Ok((items, meta, complete, now_utc)) => {
+                    Ok(fetched) => {
                         // Re-check generation before storing to prevent late repopulation
                         let fresh = storage.get_connection(profile_id, &conn.connection_id)?;
                         if fresh.map(|c| c.generation) == Some(conn.generation) {
@@ -1364,11 +1364,11 @@ impl JiraServiceState {
                                     &conn.connection_id,
                                     conn.generation,
                                     month,
-                                    items,
-                                    meta,
-                                    complete,
-                                    Some(now_utc),
-                                    if complete {
+                                    fetched.items,
+                                    fetched.issue_meta,
+                                    fetched.complete,
+                                    Some(fetched.now_utc),
+                                    if fetched.complete {
                                         None
                                     } else {
                                         Some(
@@ -1467,15 +1467,7 @@ impl JiraServiceState {
         &self,
         conn: &ConnectionRecord,
         month: MonthKey,
-    ) -> Result<
-        (
-            Vec<RemoteWorklogItem>,
-            HashMap<String, IssueEstimateMeta>,
-            bool,
-            String,
-        ),
-        String,
-    > {
+    ) -> Result<FetchedMonthSlice, String> {
         let (email, token) = self.load_secret(&conn.credential_ref)?;
         let last_day = last_day_of_month(month.0, month.1);
         let jql = format!(
@@ -1597,8 +1589,20 @@ impl JiraServiceState {
         }
 
         let now_utc = worklog_core::summary::current_utc_iso();
-        Ok((all_worklogs, issue_meta, all_pages_ok, now_utc))
+        Ok(FetchedMonthSlice {
+            items: all_worklogs,
+            issue_meta,
+            complete: all_pages_ok,
+            now_utc,
+        })
     }
+}
+
+struct FetchedMonthSlice {
+    items: Vec<RemoteWorklogItem>,
+    issue_meta: HashMap<String, IssueEstimateMeta>,
+    complete: bool,
+    now_utc: String,
 }
 
 /// On-demand Summary history load result returned to the Tauri adapter (JWD-030).
