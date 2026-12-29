@@ -858,3 +858,52 @@ export interface SummaryHeatmap {
   unavailableScope: string | null;
   months: HeatmapMonthBlock[];
 }
+
+
+// ---------- CSV Export, Notes, Templates, and Recents (JWD-036, 038, 039, 040, 041) ----------
+
+export interface CsvExportResult {
+  outcome: "saved" | "cancelled";
+  filePath: string | null;
+  rowCount: number;
+  scopeLabel: string;
+  remoteComplete: boolean;
+  suggestedFilename: string;
+}
+
+export interface NoteRecord {
+  noteId: string;
+  scopeKind: "local_project" | "local_task" | "external_item";
+  scopeId: string;
+  connectionId: string | null;
+  body: string;
+  updatedAtUtc: string;
+}
+
+export interface NotesFileExchangeResult {
+  outcome: "imported" | "exported" | "cancelled";
+  filePath: string | null;
+  count: number;
+  connectionId: string;
+}
+
+export interface WorklogTemplate {
+  templateId: string;
+  name: string;
+  projectId: string | null;
+  taskId: string | null;
+  connectionId: string | null;
+  targetIssueKey: string | null;
+  durationInput: string;
+  description: string;
+  updatedAtUtc: string;
+}
+
+export interface RecentItem {
+  recentId: string;
+  scopeKind: "local_task" | "external_item";
+  scopeId: string;
+  connectionId: string | null;
+  label: string;
+  lastUsedAtUtc: string;
+}

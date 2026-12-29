@@ -24,6 +24,7 @@ import {
   createLocalTask,
   createLocalWorklog,
   createWorkspaceProfile,
+  deleteTemplate,
   disableAppLock,
   discardTimerSession,
   enableAppLock,
@@ -33,6 +34,8 @@ import {
   listLocalProjects,
   listLocalTasks,
   listLocalWorklogs,
+  listRecentItems,
+  listTemplates,
   lockAppNow,
   openFloatingTimerWindow,
   openTimerReview,
@@ -51,6 +54,7 @@ import {
   subscribeTimerUpdates,
   unlockAppNow,
   updateLocalWorklog,
+  upsertTemplate,
 } from "../bridge";
 import type {
   ActiveTimer,
@@ -59,6 +63,8 @@ import type {
   LocalProject,
   LocalTask,
   LocalWorklog,
+  RecentItem,
+  WorklogTemplate,
   WorkspaceProfile,
 } from "../contracts";
 import type { ResolvedTheme, ThemePreference } from "../theme";
@@ -164,9 +170,18 @@ export function PersonalWorkspace({
   const [quitDuration, setQuitDuration] = useState("15m");
   const [quitErr, setQuitErr] = useState("");
 
+  const [templates, setTemplates] = useState<WorklogTemplate[]>([]);
+  const [tplName, setTplName] = useState("");
+  const [tplDuration, setTplDuration] = useState("30m");
+  const [tplIssueKey, setTplIssueKey] = useState("");
+  const [tplDesc, setTplDesc] = useState("");
+  const [tplMsg, setTplMsg] = useState("");
+  const [tplErr, setTplErr] = useState("");
+  const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
+
   const refreshWorkspaceData = useCallback(
     async (prof: WorkspaceProfile, dateOverride?: string, zoneOverride?: string) => {
-      const [projList, wlList, summary, lockStat, timerStat] = await Promise.all([
+      const [projList, wlList, summary, lockStat, timerStat, tplList, recList] = await Promise.all([
         listLocalProjects(prof.profileId, true),
         listLocalWorklogs(prof.profileId),
         readLocalDailySummary(
@@ -176,12 +191,16 @@ export function PersonalWorkspace({
         ),
         readAppLockStatus(),
         getActiveTimer(prof.profileId),
+        listTemplates(prof.profileId),
+        listRecentItems(prof.profileId),
       ]);
       setProjects(projList);
       setWorklogs(wlList);
       setDailySummary(summary);
       setAppLock(lockStat);
       setActiveTimer(timerStat);
+      setTemplates(tplList);
+      setRecentItems(recList);
     },
     [summaryDate, summaryZone],
   );
@@ -709,6 +728,55 @@ export function PersonalWorkspace({
     }
   };
 
+  const onSaveTemplate = async (e: FormEvent) => {
+    e.preventDefault();
+    setTplErr("");
+    setTplMsg("");
+    try {
+      const saved = await upsertTemplate({
+        profileId: profile.profileId,
+        name: tplName,
+        projectId: entryProjectId || null,
+        taskId: entryTaskId || null,
+        connectionId: entryConnectionId,
+        targetIssueKey: tplIssueKey.trim() || entryIssueKey,
+        durationInput: tplDuration,
+        description: tplDesc,
+      });
+      setTplName("");
+      setTplIssueKey("");
+      setTplDesc("");
+      setTplMsg(`Saved template "${saved.name}".`);
+      await refreshWorkspaceData(profile);
+    } catch (error: unknown) {
+      setTplErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const onApplyTemplate = (tpl: WorklogTemplate) => {
+    setEditingEntry(null);
+    setEntryProjectId(tpl.projectId ?? "");
+    setEntryTaskId(tpl.taskId ?? "");
+    setEntryConnectionId(tpl.connectionId);
+    setEntryIssueKey(tpl.targetIssueKey);
+    setDurationInput(tpl.durationInput);
+    setDescription(tpl.description);
+    setEntryError("");
+    setEntryStatus(`Applied template "${tpl.name}" to Quick Entry (review before saving locally).`);
+  };
+
+  const onDeleteTemplate = async (templateId: string) => {
+    setTplErr("");
+    setTplMsg("");
+    try {
+      await deleteTemplate(profile.profileId, templateId);
+      setTplMsg("Deleted template (worklogs and active timer untouched).");
+      await refreshWorkspaceData(profile);
+    } catch (error: unknown) {
+      setTplErr(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   return (
     <>
       {activeSection === "today" && (
@@ -1002,6 +1070,127 @@ export function PersonalWorkspace({
                   </Banner>
                 )}
               </form>
+            </Panel>
+
+            {/* Reusable Worklog Templates & Recents */}
+            <Panel
+              id="templates-panel"
+              title={`Worklog templates (${templates.length})`}
+              subtitle="Apply a template to pre-fill Quick Entry for review without saving or publishing."
+            >
+              <form onSubmit={onSaveTemplate} className="form-grid-3">
+                <Field label="Template name" htmlFor="tpl-name-input">
+                  <input
+                    id="tpl-name-input"
+                    type="text"
+                    value={tplName}
+                    onChange={(e) => setTplName(e.target.value)}
+                    placeholder="e.g. Daily standup"
+                  />
+                </Field>
+                <Field label="Duration" htmlFor="tpl-dur-input">
+                  <input
+                    id="tpl-dur-input"
+                    type="text"
+                    className="mono"
+                    value={tplDuration}
+                    onChange={(e) => setTplDuration(e.target.value)}
+                    placeholder="e.g. 30m"
+                  />
+                </Field>
+                <Field label="Optional issue key" htmlFor="tpl-key-input">
+                  <input
+                    id="tpl-key-input"
+                    type="text"
+                    className="mono"
+                    value={tplIssueKey}
+                    onChange={(e) => setTplIssueKey(e.target.value)}
+                    placeholder="e.g. WLS-201"
+                  />
+                </Field>
+                <Field label="Description" htmlFor="tpl-desc-input">
+                  <input
+                    id="tpl-desc-input"
+                    type="text"
+                    value={tplDesc}
+                    onChange={(e) => setTplDesc(e.target.value)}
+                    placeholder="Default description"
+                  />
+                </Field>
+                <div className="btn-row">
+                  <Button id="tpl-save-btn" type="submit" variant="primary" size="sm">
+                    <Plus aria-hidden="true" />
+                    <span>Save template</span>
+                  </Button>
+                </div>
+              </form>
+              {tplMsg && (
+                <Banner id="tpl-msg" tone="ok">
+                  {tplMsg}
+                </Banner>
+              )}
+              {tplErr && (
+                <Banner id="tpl-err" tone="err">
+                  {tplErr}
+                </Banner>
+              )}
+              {templates.length > 0 && (
+                <ul id="templates-list" className="list-rows">
+                  {templates.map((tpl) => (
+                    <li key={tpl.templateId} className="list-row">
+                      <div className="list-row-main">
+                        <span className="list-row-title">{tpl.name}</span>
+                        <span className="list-row-meta mono">
+                          {tpl.durationInput}
+                          {tpl.targetIssueKey ? ` · ${tpl.targetIssueKey}` : ""}
+                          {tpl.description ? ` · ${tpl.description}` : ""}
+                        </span>
+                      </div>
+                      <div className="btn-row">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          data-apply-template={tpl.templateId}
+                          onClick={() => onApplyTemplate(tpl)}
+                        >
+                          Apply
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          data-delete-template={tpl.templateId}
+                          onClick={() => void onDeleteTemplate(tpl.templateId)}
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {recentItems.length > 0 && (
+                <div className="btn-row" id="local-recents-strip">
+                  <span className="detail-text">Recent items:</span>
+                  {recentItems.map((r) => (
+                    <Button
+                      key={r.recentId}
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        if (r.scopeKind === "external_item") {
+                          setEntryConnectionId(r.connectionId);
+                          setEntryIssueKey(r.scopeId);
+                        } else {
+                          setEntryTaskId(r.scopeId);
+                        }
+                        setEntryStatus(`Selected recent item ${r.label} (local save only).`);
+                      }}
+                    >
+                      <KeyBadge>{r.label}</KeyBadge>
+                    </Button>
+                  ))}
+                </div>
+              )}
             </Panel>
 
             {/* Daily Total & Saved Drafts */}
