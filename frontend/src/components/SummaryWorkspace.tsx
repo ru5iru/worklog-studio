@@ -19,6 +19,7 @@ import {
   SegmentedControl,
   StatusBadge,
 } from "./ui/Controls";
+import { SummaryWeekView } from "./summary/SummaryWeekView";
 
 export type SummaryTab = "list" | "week" | "projects" | "heatmap" | "report";
 
@@ -83,6 +84,17 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
   useEffect(() => {
     void fetchPeriod(false);
   }, [fetchPeriod]);
+
+  const onStepWeek = (deltaDays: number) => {
+    const parts = startDate.split("-").map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return;
+    const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + deltaDays));
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    setPeriodKind("week");
+    setStartDate(`${y}-${m}-${day}`);
+  };
 
   const q = searchQuery.trim().toLowerCase();
   const filteredRows = (bundle?.rows ?? []).filter((r) => {
@@ -386,15 +398,18 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
           </Panel>
         )}
 
-        {tab !== "list" && (
+        {tab === "week" && bundle && (
+          <SummaryWeekView
+            bundle={bundle}
+            onStepWeek={onStepWeek}
+            onLogForDate={onLogForDate}
+          />
+        )}
+
+        {tab !== "list" && tab !== "week" && (
           <EmptyState
             title="Select a Summary view"
             description="Choose a Summary tab above to inspect your logged work."
-            action={
-              <Button size="sm" onClick={() => onLogForDate(startDate, connectionId || null, null)}>
-                Log locally for {startDate}
-              </Button>
-            }
           />
         )}
       </div>
