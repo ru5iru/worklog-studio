@@ -10,6 +10,7 @@ const complete=()=>{if(state.purpose==='quit'){state.phase='idle';go('UI-016','q
 const review=purpose=>{state.reviewPhase=state.phase;state.purpose=purpose;go('UI-012',purpose==='save'?'normal':purpose);};
 const cancelReview=()=>{state.phase=state.reviewPhase;back('UI-011','normal','timer-review');};
 const elapsed=f=>f==='long-hours'?'124:23:42':f==='day-hours'?'27:05:12':state.fresh?'00:00:00':state.sleepChoice==='included'?'01:05:00':'00:45:00';
+window.prototypeTimerReading=()=>({phase:state.phase,elapsed:elapsed(),context:contexts[state.context]});
 function timer(root,fixture='normal'){
  if(['idle','running','paused'].includes(fixture))state.phase=fixture;
  if(fixture==='issue')state.context='issue';if(fixture==='long')state.context='long';

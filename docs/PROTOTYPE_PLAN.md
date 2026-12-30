@@ -184,3 +184,13 @@ All 44 active MVP FRs are represented below. FR-036 remains retired. Technical N
 | FR-045 | UI-002, UI-003, UI-005 |
 
 [DESIGN.md](DESIGN.md) owns the implementation handoff and [TEST_STRATEGY.md](TEST_STRATEGY.md) separates HTML review from native acceptance. See [current state](CURRENT_STATE.md), [decisions](DECISIONS.md) and [change inventory](REPLANNING_CHANGES.md) for the planning boundary.
+
+
+## Whole-workspace review correction
+
+JWD-150 now includes the owner's rejection of revision 1.0's website-like framing. Revision 1.1 must demonstrate the reference's full-window working structure in default application mode; the catalogue and scenario controls are optional review tools. Compare Today, Issues/Inspector, Summary and Settings in equal-sized windows and both themes, then exercise linked routes and focus restoration. Existing DONE statuses remain historical. The exact artifact requires fresh approval before development resumes.
+
+
+## Windows desktop baseline 2.0 (2026-12-30)
+
+The owner required a full desktop reassessment after the 1.1 proposal. [Desktop UX reassessment](DESKTOP_UX_REDESIGN.md) is the current structure/inventory contract: six workspaces, owned dialogs, Windows menus/commands, keyboard navigation, window/tray previews and 55 review surfaces including UI-055 keyboard help. Revision 2.0 uses Windows Segoe typography with the reference semantic palette and compact components. Earlier top-link / Quick Entry-left compositions are superseded proposals; completed task statuses and evidence are retained. JWD-150 remains IN_PROGRESS pending exact-artifact approval.

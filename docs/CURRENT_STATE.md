@@ -45,3 +45,13 @@ JWD-141 locally DONE on 2026-12-30: UI-005..010 are owner-confirmed styled local
 JWD-142 locally DONE on2026-12-30: UI-011..016 owner-confirmed styled timer/lifecycle drafts,47-state browser and linked-journey checks PASS; independent findings resolved, full quality gate passed. Compact320x96/280x88 previews are logical content only, with native sizing/scaling still pending. UI-017..053 remain planned; JWD-143 is next.
 
 JWD-143 locally DONE on2026-12-30: UI-017..019 owner-confirmed styled connection drafts,36-state Edge journeys and full quality gate PASS; independent findings resolved. UI-020..053 remain planned; JWD-144 next. No actual token/provider/credential operation or complete-design approval.
+
+
+## 2026-12-30: prototype structure revision
+
+The owner rejected revision 1.0's overall composition. JWD-150 remains IN_PROGRESS. Revision 1.1 replaces the permanent review-site frame with a default full-window application workspace, compact rows/toolbars and optional review controls. All completed task statuses remain unchanged. Product development and native acceptance remain gated on final prototype approval; no merge or publication is implied.
+
+
+## Windows desktop baseline 2.0 (2026-12-30)
+
+The owner required a full desktop reassessment after the 1.1 proposal. [Desktop UX reassessment](DESKTOP_UX_REDESIGN.md) is the current structure/inventory contract: six workspaces, owned dialogs, Windows menus/commands, keyboard navigation, window/tray previews and 55 review surfaces including UI-055 keyboard help. Revision 2.0 uses Windows Segoe typography with the reference semantic palette and compact components. Earlier top-link / Quick Entry-left compositions are superseded proposals; completed task statuses and evidence are retained. JWD-150 remains IN_PROGRESS pending exact-artifact approval.

@@ -120,3 +120,24 @@ JWD-139..150 applies this visual language to the [complete prototype inventory](
 Prototype files remain isolated under `prototypes/windows/`, locally runnable with bundled assets/notices, no runtime application bridge, provider calls, credentials, real files or durable browser storage. Show synthetic scenario labels and use precomputed data. Do not copy business validation/timer/report/backup logic into mock JavaScript. Native dialogs/tray/installer are explicitly labelled simulations.
 
 The owner-approved exact artifact under JWD-150 becomes the visual/interaction baseline; document deviations for review and update affected design references in-task. Keep reference token provenance; approve accessibility adaptations deliberately. HTML size/zoom/keyboard findings do not replace actual native DPI/window/lifecycle evidence. The original planning revision claimed no artifact approval. Subsequent shell-layout feedback is recorded in the prototype ledger; complete-design approval remains pending JWD-150.
+
+
+## 2026-12-30: reference structure correction (JWD-150, revision 1.1)
+
+The owner rejected the overall tool feel of revision 1.0. Earlier workflow feedback remains historical; it did not approve the finished visual composition. Completed JWD-139..149 task statuses are unchanged. JWD-150 remains IN_PROGRESS pending review of the corrected artifact.
+
+Root cause: palette/type adoption and individual scenario coverage were treated as sufficient visual parity. The permanent 258px catalogue, review headings, scenario panel and rounded inset workspace consumed the real application viewport. Several screens were composed as isolated forms/cards instead of the reference's toolbar/list/inspector working surface. The default shell still showed placeholder blocks despite finished workflows. Wide/narrow decisions used browser width while the review wrapper removed hundreds of pixels. The review harness became the apparent product.
+
+Reference authority: canonical Jira Time Tracker React `components/layout/Navbar.tsx`, `WorkspaceChrome.tsx`, `styles/workspace.css`, `components/issues/IssueInspector.tsx` and Summary compositions; never the frozen standalone HTML.
+
+Corrections: Today opens by default; UI-001 renders the working Today composition. A full-window workspace uses a 48px top bar and a compact 30px status/review bar (26px reference adapted for accessible review controls), internal content scrolling and persistent global actions. Catalogue/scenario metadata is opt-in via Review screens. Quick Entry occupies a compact left pane and saved rows use the remaining width. Issues has compact account/filter controls, aligned issue/status/due/logged rows and a 320px inspector from 1100px; smaller windows retain a focus-managed overlay. Summary combines a flat metric strip and dated worklog rows. Settings uses section navigation, including from Connections. Global search returns to the invoking route and control on cancellation. Themes, fonts, local/provider distinction, protected notes and publication confirmations remain intact.
+
+Future acceptance must compare full application viewports with the reference at equal sizes, not merely swatches or individual components. Review-mode captures are supplementary. New local/Pending/backup flows adapt the same structure without copying browser business logic.
+
+This revision is a proposed prototype only. No runtime/native or diagram implementation status advances, and no previous approval applies to its changed composition.
+
+
+
+## Windows desktop baseline 2.0 (2026-12-30)
+
+The owner required a full desktop reassessment after the 1.1 proposal. [Desktop UX reassessment](DESKTOP_UX_REDESIGN.md) is the current structure/inventory contract: six workspaces, owned dialogs, Windows menus/commands, keyboard navigation, window/tray previews and 55 review surfaces including UI-055 keyboard help. Revision 2.0 uses Windows Segoe typography with the reference semantic palette and compact components. Earlier top-link / Quick Entry-left compositions are superseded proposals; completed task statuses and evidence are retained. JWD-150 remains IN_PROGRESS pending exact-artifact approval.

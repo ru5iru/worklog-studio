@@ -83,3 +83,13 @@ JWD-141 extends the confirmed shell with Today, local entry, destination, projec
 JWD-142 extends the reference system with owner-confirmed timer/lifecycle prototypes UI-011..016, including compact logical floating frames and composed note/Quit decisions. See [JWD-142 evidence](evidence/JWD-142.md); native geometry and exact-artifact approval remain separate gates.
 
 JWD-143 adds owner-confirmed connection prototypes UI-017..019 in the reference style, with selected identity and preserved account membership/status through prepared outcomes. See [JWD-143 evidence](evidence/JWD-143.md); real provider/native behavior and final design approval remain separate.
+
+
+## JWD-150 structural correction, 2026-12-30
+
+Revision 1.1 corrects the owner-rejected review-site composition. The canonical React reference remains visual authority. Default to a full-window workspace with compact navigation/toolbars, aligned data rows, bounded inspector and fixed status; keep prototype review chrome opt-in. Today remains local-first. Summary presents metrics and working rows together. See prototypes/windows/review.md for the cause, detailed mapping and evidence. This proposed revision awaits owner review; previous completed task objects and native evidence remain unchanged.
+
+
+## Windows desktop baseline 2.0 (2026-12-30)
+
+The owner required a full desktop reassessment after the 1.1 proposal. [Desktop UX reassessment](DESKTOP_UX_REDESIGN.md) is the current structure/inventory contract: six workspaces, owned dialogs, Windows menus/commands, keyboard navigation, window/tray previews and 55 review surfaces including UI-055 keyboard help. Revision 2.0 uses Windows Segoe typography with the reference semantic palette and compact components. Earlier top-link / Quick Entry-left compositions are superseded proposals; completed task statuses and evidence are retained. JWD-150 remains IN_PROGRESS pending exact-artifact approval.

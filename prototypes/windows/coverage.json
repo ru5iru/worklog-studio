@@ -1,5 +1,5 @@
 {
-  "revision": "1.0",
+  "revision": "2.0",
   "surfaces": [
     {
       "id": "UI-001",
@@ -1017,6 +1017,21 @@
       "state": "styled-draft",
       "layoutReview": "owner confirmed shell 2026-12-29",
       "designApproval": "pending"
+    },
+    {
+      "id": "UI-055",
+      "task": "JWD-150",
+      "requirements": [
+        "NFR-006",
+        "NFR-022"
+      ],
+      "location": "index.html#UI-055/normal",
+      "state": "styled-draft",
+      "layoutReview": "Windows desktop revision requested 2026-12-30; candidate pending review",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal"
+      ]
     }
   ]
 }

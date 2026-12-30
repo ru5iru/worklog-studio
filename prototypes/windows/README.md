@@ -1,6 +1,12 @@
-# Windows prototype review
+# Windows desktop prototype 2.0
 
-Open index.html directly in a browser; no install, build or server. Keep the adjacent scripts, stylesheet and assets together. This is the complete JWD-139..149 Windows HTML prototype (revision 1.0, all 54 review surfaces UI-001..054), not a product build.
+Open **index.html** directly in Edge. The default is a Windows desktop workspace, with menus, command bar, navigation pane, working content and status. Use **Review screens** at the bottom for the 55-surface catalogue and failure scenarios. Use File/View/Tools/Help or the navigation pane for normal workflows; F1 opens keyboard help. Window controls and OS handoffs are labelled previews.
+
+The [desktop reassessment and inventory](../../docs/DESKTOP_UX_REDESIGN.md) explains all screens, relationships and design changes. Baseline 2.0 supersedes the 1.x website-like compositions. Final design approval remains pending under JWD-150; completed task history below is retained.
+
+# Earlier workflow implementation record
+
+Open index.html directly in a browser; no install, build or server. Keep the adjacent scripts, stylesheet and assets together. This is the complete JWD-139..149 Windows HTML prototype (revision 1.1, all 54 review surfaces UI-001..054), not a product build.
 
 - UI-001: workspace shell and proposed daily-work hierarchy.
 - UI-054: shared control, row, feedback and nested-dialog styled draft examples.
@@ -15,7 +21,7 @@ Open index.html directly in a browser; no install, build or server. Keep the adj
 - UI-027..029 (JWD-148): Worklog templates (Apply prefills only), bounded account-qualified recents and owner-approved Ctrl+K Command Palette (slash "/" excluded).
 - UI-047..053 (JWD-149): Preferences, automatic local backups (Daily/Never, 3 copies), portable encrypted export proxy, restore preview/recovery consent, privacy/erase, About/licenses and Windows OS handoff storyboards.
 
-Use the left catalogue or hash links such as index.html#UI-054. Search by surface ID, name or task. Browser Back/Forward follows the reviewed surface. Reset clears ephemeral sample inputs and returns to the shell. No data persists after closing/reloading.
+The default entry is the full-window Today workspace. Select **Review screens** in the bottom status bar to reveal the catalogue, scenario, theme and density review controls. Use that optional catalogue or hash links such as index.html#UI-054. Search by surface ID, name or task. Browser Back/Forward follows the reviewed surface. Reset clears ephemeral sample inputs and returns to the shell. No data persists after closing/reloading.
 
 The owner confirmed this shell grouping on 2026-12-29: compact top navigation and bottom status bar, Quick Entry/saved work first, compact timer beside them, project management one action away. At the minimum frame the secondary column stacks below the daily-work section. The catalogue is a review tool outside the product frame, not a new product sidebar.
 
