@@ -1,12 +1,12 @@
 # Prototype review ledger
 
-Artifact revision: 0.2, JWD-139 styled shell draft. Final design approval: pending JWD-150.
+Artifact revision: 0.3, JWD-139/140 shell/components/startup drafts. Final design approval: pending JWD-150.
 
 ## Owner feedback
 
 2026-12-29: owner selected Keep this layout and proceed after reviewing the recommended compact top navigation/status bar with Quick Entry/saved work primary and timer/shortcuts secondary. This confirms the shell arrangement and permits styling. It does not approve future screens or the whole design.
 
-UI-001 and UI-054 have low-fidelity evidence and styled draft states. coverage.json maps all 54 surfaces; remaining surfaces stay planned. UI-054 feedback selector covers normal, empty, loading, success, validation, error, offline, incomplete, unsaved and Needs checking. OS/credential/provider-specific states are inapplicable to this shell and remain owned by later workflow tasks.
+UI-001..004 and UI-054 have low-fidelity evidence and styled draft states. coverage.json maps all 54 surfaces; UI-005..053 stay planned. UI-054 feedback selector covers normal, empty, loading, success, validation, error, offline, incomplete, unsaved and Needs checking. OS/credential/provider-specific states are inapplicable to this shell and remain owned by later workflow tasks.
 
 ## Proposed accessible pairings
 
@@ -40,3 +40,11 @@ Independent review of all twelve styled captures found selected Light catalogue/
 ## JWD-139 contrast resolution - 2026-12-30
 
 The selected Light text role is now #1d4ed8; the reference blue and selection wash are retained. Actual browser-composited ratio is5.498735:1, above4.5:1. All ten feedback fixtures and the theme/density/size/keyboard/navigation matrix passed with zero HTTP requests/runtime errors. Independent re-review inspected six regenerated Light captures and marked the selected-text finding resolved, with no visual regression. This supersedes the open finding above, not final JWD-150 design approval.
+
+## JWD-140 wireframe review - 2026-12-30
+
+UI-002/003/004 supply21 explicitly named startup/profile/OS-lock scenarios. They remain grayscale pending owner flow feedback. Proposed sequence: create one local workspace with optional first project, use local work immediately, manage Jira later; recover storage without automatic replacement; verify Windows before unlocking or changing app lock. Locked content stays hidden, active timer retained. Pre-workspace navigation is hidden. Scenario selector and catalogue are review tools outside the app. No actual storage or OS verification occurs.
+
+Owner confirmed JWD-140 flow on2026-12-30: Keep this flow and proceed. Styling inherits the reference system. Enable/disable lock outcomes now state resulting or unchanged preference explicitly; cancellation/failure does not silently change lock settings or close an already-open workspace. Final design approval remains pending.
+
+JWD-140 styled review: initial21 wireframe scenarios expanded to30, including8 intent-specific lock-setting outcomes and neutral return-to-open-workspace. Owner flow confirmation preceded styling. Independent review resolved preference/body/chrome contradictions; minor copy/traceability labels reconciled. Real browser30-state verification and final repository checks are recorded in JWD-140 evidence. Full bun quality gate passed; native/design acceptance remains separate.
