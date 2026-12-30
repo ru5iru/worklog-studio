@@ -258,3 +258,17 @@ button.btn-icon{width:28px;min-width:28px;height:28px;padding:0}
 .floating-frame .tc-elapsed{display:block;font:600 22px/1.2 JetBrains,monospace;font-variant-numeric:tabular-nums;color:var(--ink)}
 .floating-frame.minimum .tc-elapsed{font-size:19px}
 @media(max-width:760px){.bar-timer-readout .key-badge{display:none}.app-bar .command-trigger span{display:none}}
+
+/* UI QA round fixes: select chevron spacing, icon centering, left-aligned row/card buttons, inspector padding, owned-dialog dedup. */
+select{appearance:none;-webkit-appearance:none;background-image:url("assets/chevron-down.svg");background-repeat:no-repeat;background-position:right 10px center;background-size:13px 13px;padding:4px 30px 4px 10px}
+.summary-tools select{padding:2px 28px 2px 9px;background-position:right 8px center}
+.issue-open,.palette-item,.nav-secondary button{justify-content:flex-start;text-align:left}
+.proj-row{justify-content:stretch;justify-items:stretch;text-align:left}
+.desktop-menu button{justify-content:space-between;text-align:left}
+.caption-buttons button{display:inline-flex;align-items:center;justify-content:center;padding:0;min-height:32px}
+button.btn-icon{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.bar-timer-chip .btn-icon{width:24px;min-width:24px;height:24px;min-height:24px;border-radius:50%}
+.tc-pause .ui-ico[data-icon="play"]{transform:translateX(1px)}
+.inspector-panel{padding:12px 14px 16px 16px}
+.inspector-panel>button:last-child{margin-top:12px}
+.desktop-owned-dialog>.flow-panel>h2:first-child{display:none}

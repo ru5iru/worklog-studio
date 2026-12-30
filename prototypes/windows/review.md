@@ -109,3 +109,12 @@ Verified all 55 surfaces / 371 scenarios at `720x540` in headless Edge (`0` erro
 - **Inline SVG icon kit (`workflow-kit.js`):** Added 30 crisp Lucide-style inline SVG icons (`14px`, `stroke-width: 1.8`, zero external/CDN assets) across sidebar navigation, command bar, status bar, Issues/Inspector, Summary, Templates, and Timer controls.
 - **Redesigned button system (`prototype.css`):** Unified `inline-flex` icon+label alignment, subtle neutral borders, smooth hover/active states, and semantic variants (`primary`, `btn-ghost`, `btn-danger`, `btn-icon`, circular `tc-pause`).
 - **Canonical `jira-time-tracker` TimerChip & FloatingTimer (`timer.js`, `desktop.js`):** Added a live-ticking `TimerChip` pill in the command bar with circular Play/Pause toggle, issue key badge, live `HH:MM:SS` readout, `Pop out` (PiP) icon button, and red `Stop` icon button; upgraded `UI-011` and `UI-013` to match `TimerChip.tsx` / `timer.css`. Verified all 55 surfaces / 371 scenarios in headless Edge (`0` errors, `0` HTTP requests, `0` duplicate IDs, `0` overflow at `720x540`).
+
+### UI QA polish round (2026-12-30)
+
+Completed an 18-screen visual + DOM geometry QA tour (`output/playwright/qa-tour/qa-findings.json`) and resolved all 21 findings (`0` remaining):
+- **Select chevron spacing:** Added local CSP-safe `assets/chevron-down.svg` (`img-src 'self'`) with `appearance: none`, `right 10px center` alignment, and `30px` right padding across all `<select>` controls.
+- **Left alignment for row/card/menu/palette controls:** Explicitly left-aligned `.issue-open`, `.palette-item`, `.nav-secondary button`, `.proj-row`, and `.desktop-menu button`.
+- **Icon centering:** Unified `28px` `.btn-icon` centering, `24px` circular `.bar-timer-chip .btn-icon` capsule alignment, optical `+1px` horizontal centering for `play` inside `.tc-pause`, and centered caption buttons.
+- **Inspector & owned dialogs:** Added balanced padding to `.inspector-panel`, hid duplicate inner `h2` headings inside `.desktop-owned-dialog`, and prevented `dialog.close('reset')` from firing origin-redirect `onClose` handlers.
+Re-verified all 55 surfaces / 371 scenarios at `720x540` (`0` errors, `0` HTTP requests, `0` duplicate IDs, `0` overflow).
