@@ -84,8 +84,8 @@ function renderCommandAndKpis(root, activeId, f) {
     state.account = accSel.value;
     go(activeId, accSel.value === 'local' ? (activeId === 'UI-041' ? 'local-only' : 'offline') : 'normal');
   });
-  const csvBtn = link('Export CSV', 'UI-046', offline ? 'local-only' : 'normal');
-  const refBtn = b('Refresh', () => go(activeId, 'normal'));
+  const csvBtn = link('Export CSV', 'UI-046', offline ? 'local-only' : 'normal', 'download');
+  const refBtn = b('Refresh', () => go(activeId, 'normal'), false, 'refresh');
   refBtn.setAttribute('aria-label', 'Refresh worklogs');
   tools.append(accSel, csvBtn, refBtn);
   cmd.append(tools);
@@ -284,12 +284,13 @@ S['UI-041'] = {
           const r2 = el('div', '', 'wl-row2');
           r2.append(el('span', r.timeRange + ' · ' + r.source, 'wl-meta'), el('span', r.description, 'wl-desc'));
           if (r.editable === 'local') {
-            r2.append(actions(link('Edit', 'UI-006'), link('Remove', 'UI-010')));
+            const rem = link('Remove', 'UI-010', 'normal', 'trash'); rem.className = 'btn-danger';
+            r2.append(actions(link('Edit', 'UI-006', 'normal', 'edit'), rem));
           } else if (r.editable === 'remote') {
             r2.append(actions(
-              b('Stage edit', () => { window.prototypeMaintenanceContext?.fromSummary('UI-041', f); go('UI-030'); }),
-              link('Duplicate', 'UI-031'),
-              link('Split', 'UI-032')
+              b('Stage edit', () => { window.prototypeMaintenanceContext?.fromSummary('UI-041', f); go('UI-030'); }, false, 'edit'),
+              link('Duplicate', 'UI-031', 'normal', 'copy'),
+              link('Split', 'UI-032', 'normal', 'split')
             ));
           } else {
             r2.append(el('span', 'Read-only (other author)', 'local-tag'));

@@ -103,3 +103,9 @@ Aligned remaining prototype screens with canonical `jira-time-tracker` (`IssuesP
 - **Split Worklog (`UI-032`):** Added live `.split-sum` total validation indicator (`1h + 30m = 1h 30m ✓` / mismatch error bar).
 - **Command Palette (`UI-029`):** Added `Esc` badge, grouped sections, `ArrowUp`/`ArrowDown` keyboard highlight, and direct issue-key lookup (`EX-99`).
 Verified all 55 surfaces / 371 scenarios at `720x540` in headless Edge (`0` errors, `0` HTTP requests, `0` duplicate IDs, `0` overflow).
+
+### Button, icon and TimerChip redesign (2026-12-30)
+
+- **Inline SVG icon kit (`workflow-kit.js`):** Added 30 crisp Lucide-style inline SVG icons (`14px`, `stroke-width: 1.8`, zero external/CDN assets) across sidebar navigation, command bar, status bar, Issues/Inspector, Summary, Templates, and Timer controls.
+- **Redesigned button system (`prototype.css`):** Unified `inline-flex` icon+label alignment, subtle neutral borders, smooth hover/active states, and semantic variants (`primary`, `btn-ghost`, `btn-danger`, `btn-icon`, circular `tc-pause`).
+- **Canonical `jira-time-tracker` TimerChip & FloatingTimer (`timer.js`, `desktop.js`):** Added a live-ticking `TimerChip` pill in the command bar with circular Play/Pause toggle, issue key badge, live `HH:MM:SS` readout, `Pop out` (PiP) icon button, and red `Stop` icon button; upgraded `UI-011` and `UI-013` to match `TimerChip.tsx` / `timer.css`. Verified all 55 surfaces / 371 scenarios in headless Edge (`0` errors, `0` HTTP requests, `0` duplicate IDs, `0` overflow at `720x540`).
