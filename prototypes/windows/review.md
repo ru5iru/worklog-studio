@@ -94,3 +94,12 @@ The owner required a full desktop reassessment after the 1.1 proposal. [Desktop 
 ### Summary UI reference parity update (2026-12-30)
 
 Aligned `UI-040`..`UI-046` with canonical `jira-time-tracker` (`SummaryPage.tsx`, `SummaryViews.tsx`, `summary.css`) inside the Windows desktop shell: single command row (period preset chips, `< >` date stepper, view tabs, inline account scope, `Export CSV`, `Refresh`), 4-column KPI strip (`This Week total`, `Average / logged day`, `Top issue`, `Target completion` + explicit `Needs checking` exclusion line), Monday–Sunday `week-table` with daily target progress bars and Day Details dialog, date-grouped 2-row List entries, expandable Projects allocation drilldown, 3-month side-by-side Heatmap calendar grid with 8-level legend, and filterable Estimate Report table contrasting Period hours against Jira-wide Estimate/Logged/Remaining/Variance. Verified all 28 Summary scenarios in headless Edge (`0` errors, `0` HTTP requests, `0` duplicate IDs, `0` overflow at `720x540`).
+
+### Other screens reference parity update (2026-12-30)
+
+Aligned remaining prototype screens with canonical `jira-time-tracker` (`IssuesPage.tsx`, `FilterBar.tsx`, `IssueInspector.tsx`, `TemplatesDrawer.tsx`, `SplitWorklogModal.tsx`, `CommandPalette.tsx`):
+- **Issues & Inspector (`UI-020`, `UI-022`):** Added status filter chips with live counts (`All`, `In Progress`, `To Do`, `Done`), `Bulk log` / `Find by key` / `Refresh` toolbar actions, sort direction toggle, status category dots, and rich `IssueInspector` with identity header, Details KV, inline Quick Log (local draft), and Recent Worklogs list.
+- **Templates (`UI-027`):** On-demand `+ New template` toggle keeping `.wl-entry` template cards compact and unobstructed during Apply.
+- **Split Worklog (`UI-032`):** Added live `.split-sum` total validation indicator (`1h + 30m = 1h 30m ✓` / mismatch error bar).
+- **Command Palette (`UI-029`):** Added `Esc` badge, grouped sections, `ArrowUp`/`ArrowDown` keyboard highlight, and direct issue-key lookup (`EX-99`).
+Verified all 55 surfaces / 371 scenarios at `720x540` in headless Edge (`0` errors, `0` HTTP requests, `0` duplicate IDs, `0` overflow).
