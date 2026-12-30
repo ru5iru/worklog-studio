@@ -317,3 +317,8 @@ button.btn-icon{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;
 .status-sep{display:inline-block;width:1px;height:12px;background:var(--line)}
 .shortcut-group-title{font-size:11px;font-weight:600;color:var(--muted);margin:12px 0 4px}
 .keycap{display:inline-block;margin:0;padding:2px 6px;border:1px solid var(--control);border-radius:4px;background:var(--soft);color:var(--ink);font:600 11px JetBrains,monospace}
+
+/* Phase 2 approved Today & Quick Entry polish: compact subhead, duration preset chips, bordered entry cards. */
+.today-subhead{align-items:flex-end;margin-bottom:8px}.today-subhead h3{margin:0;font-size:14px}.today-subhead .help{margin:2px 0 0}
+.today-entry-list{display:grid;gap:6px;margin-top:8px}
+.duration-presets{margin-top:-4px}.duration-presets .chip{min-height:22px;padding:1px 8px;font-size:11px;font-family:JetBrains,monospace}
