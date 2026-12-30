@@ -291,5 +291,12 @@ window.prototypeLaunchIssueTimer = (account, key) => {
   if (state.phase === 'idle') { begin(); state.context = state.nextContext; notifyListeners(); go('UI-011'); }
   else review('switch');
 };
+window.prototypeLaunchLocalTimer = (projectName, taskName) => {
+  const label = taskName ? projectName + ' / ' + taskName : projectName;
+  contexts.localCustom = { key: 'LOCAL', label, full: label };
+  state.nextContext = 'localCustom';
+  if (state.phase === 'idle') { begin(); state.context = 'localCustom'; notifyListeners(); go('UI-011'); }
+  else review('switch');
+};
 for (const id of ['UI-011', 'UI-012', 'UI-013', 'UI-014', 'UI-015', 'UI-016']) S[id].status = () => 'Local timer | nothing published';
 })();
