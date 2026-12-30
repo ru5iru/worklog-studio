@@ -2332,7 +2332,7 @@ Verification:
 - Dependencies: JWD-149
 - Requirements: NFR-006, NFR-016, NFR-021, NFR-022
 - Surface: HTML prototype: prototypes/windows/index.html; complete inventory and explicit owner approval
-- Deliverable: A locally runnable linked HTML review artifact for all 54 Windows review surfaces with wireframes, styled scenarios and review evidence.
+- Deliverable: A locally runnable Windows desktop HTML prototype with 55 review surfaces, including keyboard help, a cohesive window/menu/workspace hierarchy and exact-artifact review evidence.
 - Gate: Explicit owner approval of the exact reviewed artifact and required review evidence is mandatory before DONE; existing development waits for accepted integration of this gate.
 
 Acceptance:
@@ -2344,6 +2344,7 @@ Acceptance:
 - Update DESIGN/STYLE_GUIDE, implementation mappings and affected G16/G13/G14/G15 sources/renders/catalog where approved flows actually change, retaining historical DONE evidence and native verification distinctions.
 - Later mobile, OAuth and provider expansion retain their own owner-selected designs. The Windows baseline does not approve new scope or satisfy native/provider/storage/security/performance/release gates.
 - Before closing the gate, reconcile approved screens/states against the existing implementation backlog and record an owner-reviewed implementation delta. Add narrowly scoped TODO follow-ups with new IDs above JWD-150 if needed, or refine existing TODO scope; every new implementation task depends on JWD-150. Never reopen DONE tasks or implement product changes to finish prototype review.
+- Resolve the owner-rejected website framing using docs/DESKTOP_UX_REDESIGN.md: desktop menus, commands, navigation pane, owned dialogs, window/OS previews and keyboard interactions across all 55 surfaces. Obtain fresh approval of baseline 2.0 or its successor.
 
 Verification:
 

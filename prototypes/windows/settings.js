@@ -21,7 +21,7 @@ let state = initial();
 (window.prototypeResetters ||= []).push(() => { state = initial(); });
 
 function settingsNav(root, activeId) {
-  const nav = el('div', '', 'actions');
+  const nav = el('div', '', 'actions section-tabs');
   for (const [id, label] of [
     ['UI-017', 'Connections'],
     ['UI-047', 'Preferences'],
@@ -29,8 +29,7 @@ function settingsNav(root, activeId) {
     ['UI-049', 'Portable Export'],
     ['UI-050', 'Restore'],
     ['UI-051', 'Privacy & Erase'],
-    ['UI-052', 'About & Licenses'],
-    ['UI-053', 'OS Handoffs']
+    ['UI-052', 'About & Licenses']
   ]) {
     const btn = link(label, id);
     if (id === activeId) btn.setAttribute('aria-pressed', 'true');

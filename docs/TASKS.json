@@ -3881,7 +3881,7 @@
         "NFR-021",
         "NFR-022"
       ],
-      "deliverable": "A locally runnable linked HTML review artifact for all 54 Windows review surfaces with wireframes, styled scenarios and review evidence.",
+      "deliverable": "A locally runnable Windows desktop HTML prototype with 55 review surfaces, including keyboard help, a cohesive window/menu/workspace hierarchy and exact-artifact review evidence.",
       "acceptance": [
         "Complete a linked surface/state/requirement/cross-flow manifest for UI-001..054, all 44 active MVP FRs and S1..S12, with reasons for inapplicable states. S0 and actual native acceptance remain separate.",
         "Independently review real browser-rendered flows, captures, keyboard/overlay/contrast/resize and all RA-020..026 responses. Resolve blocking findings and open scope/shortcut/navigation choices; review the compact floating composition specifically with the owner.",
@@ -3889,7 +3889,8 @@
         "Mark this task DONE only after explicit approval and real review evidence; require accepted-main integration before existing TODO work resumes. Future changes to approved screens/flows require explicit review of deviations.",
         "Update DESIGN/STYLE_GUIDE, implementation mappings and affected G16/G13/G14/G15 sources/renders/catalog where approved flows actually change, retaining historical DONE evidence and native verification distinctions.",
         "Later mobile, OAuth and provider expansion retain their own owner-selected designs. The Windows baseline does not approve new scope or satisfy native/provider/storage/security/performance/release gates.",
-        "Before closing the gate, reconcile approved screens/states against the existing implementation backlog and record an owner-reviewed implementation delta. Add narrowly scoped TODO follow-ups with new IDs above JWD-150 if needed, or refine existing TODO scope; every new implementation task depends on JWD-150. Never reopen DONE tasks or implement product changes to finish prototype review."
+        "Before closing the gate, reconcile approved screens/states against the existing implementation backlog and record an owner-reviewed implementation delta. Add narrowly scoped TODO follow-ups with new IDs above JWD-150 if needed, or refine existing TODO scope; every new implementation task depends on JWD-150. Never reopen DONE tasks or implement product changes to finish prototype review.",
+        "Resolve the owner-rejected website framing using docs/DESKTOP_UX_REDESIGN.md: desktop menus, commands, navigation pane, owned dialogs, window/OS previews and keyboard interactions across all 55 surfaces. Obtain fresh approval of baseline 2.0 or its successor."
       ],
       "verification": [
         "Open the local HTML entry in a real browser without build/install/remote assets; use keyboard and linked scenarios, capture reviewed states and record exact artifact revision and observations.",

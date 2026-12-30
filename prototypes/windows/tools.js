@@ -15,14 +15,22 @@ const initial = () => ({
 let state = initial();
 (window.prototypeResetters ||= []).push(() => { state = initial(); });
 
+let paletteReturn={id:'UI-005',scenario:'normal',focus:'screen'};
+function openPalette(){
+  const [id,scenario='normal']=location.hash.slice(1).split('/');
+  paletteReturn={id:window.prototypeScreens[id]?id:'UI-005',scenario,focus:document.activeElement?.id||'screen'};
+  go('UI-029','normal');
+}
+function closePalette(){back(paletteReturn.id,paletteReturn.scenario,paletteReturn.focus);}
+document.getElementById('command-trigger').addEventListener('click',e=>{e.preventDefault();openPalette();});
 /* Owner decision (2026-12-30): Ctrl+K is the single command palette shortcut.
    Excluded whenever a modal dialog is open or focus is inside an editable field. */
 document.addEventListener('keydown', e => {
   if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'k') {
     const tag = document.activeElement?.tagName;
-    if (document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+    if (window.prototypeDesktopMenuOpen?.() || document.body.dataset.desktopGate==='true' || document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
     e.preventDefault();
-    go('UI-029', 'normal');
+    openPalette();
   }
 });
 
@@ -131,11 +139,11 @@ S['UI-029'] = {
     ['excluded', 'Shortcut excluded inside editor/modal']
   ],
   render(root, f) {
-    const d = dialog(root, 'Command palette (Ctrl+K)', () => back('UI-005', 'normal', 'screen'));
+    const d = dialog(root, 'Command palette (Ctrl+K)', closePalette);
     d.append(el('p', 'Approved single shortcut: Ctrl+K (resolved against slash "/" on 2026-12-30). Ctrl+K is ignored when focus is inside a text input, textarea, select or another modal dialog.', 'help'));
     if (f === 'excluded') {
       note(d, 'Shortcut exclusion demo: while typing inside an editor or open modal dialog, Ctrl+K does not steal focus or discard dirty content.');
-      d.append(link('Close preview', 'UI-005'));
+      d.append(b('Close preview', closePalette));
       return;
     }
     if (f === 'loading') { note(d, 'Loading local commands and recent items...'); return; }
@@ -161,7 +169,7 @@ S['UI-029'] = {
       }
     }
     paint();
-    d.append(actions(link('Cancel (Escape)', 'UI-005')));
+    d.append(actions(b('Cancel (Escape)', closePalette)));
   }
 };
 })();

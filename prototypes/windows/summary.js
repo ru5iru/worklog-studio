@@ -19,7 +19,7 @@ let state = initial();
 (window.prototypeResetters ||= []).push(() => { state = initial(); });
 
 function summaryTabs(root, activeId) {
-  const nav = el('div', '', 'actions');
+  const nav = el('div', '', 'actions section-tabs');
   for (const [id, label] of [
     ['UI-040', 'Overview'],
     ['UI-041', 'List'],
@@ -73,18 +73,24 @@ S['UI-040'] = {
     if (f === 'incomplete') note(root, 'Incomplete Jira coverage: 1 of 2 accounts failed to refresh. Totals are partial until refreshed.', true);
     if (f === 'empty') { note(root, 'No confirmed or local worklogs in this period.'); root.append(link('Log work in Today', 'UI-006')); return; }
 
-    const kpis = el('div', '', 'gallery');
+    const kpis = el('div', '', 'summary-strip');
     for (const [k, v] of [
       ['Selected period total', f === 'offline' ? F.period.week.localOnly : F.period[state.range].total],
       ['Unresolved / Needs checking', F.period.week.unknown],
-      ['Heatmap window', 'Independent 3-month anchor (UI-044)'],
-      ['Estimate report', 'Explicitly Jira-wide totals (UI-045)']
+      ['Heatmap window', 'Independent 3-month window'],
+      ['Estimate report', 'Jira-wide totals']
     ]) {
       const box = el('section', '', 'block');
       box.append(el('h3', k), el('p', v));
       kpis.append(box);
     }
     root.append(kpis);
+    const detail=el('section','','summary-detail');
+    S['UI-041'].render(detail,f==='offline'?'local-only':'normal');
+    detail.querySelector('.section-tabs')?.remove();
+    detail.querySelector('.entry-heading')?.remove();
+    detail.querySelector(':scope > .help')?.remove();
+    root.append(detail);
   }
 };
 
