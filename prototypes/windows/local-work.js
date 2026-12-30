@@ -103,7 +103,13 @@ function projects(root,fixture='normal'){
      titleWrap.append(U.icon('folder',15),el('h3',p.name),el('span',p.archived?'Archived':'Active','local-tag'),el('span',p.tasks.length?p.tasks.length+(p.tasks.length===1?' task':' tasks'):'No tasks','help'));
      const control=(label,kind,task,ico='')=>{const b=U.button(label,()=>{context(p,task,b.id);go('UI-009',kind);},false,ico);b.id=(task?'task-'+task.id:'project-'+p.id)+'-'+kind;return b;};
      const tools=el('div','','actions');
-     if(!p.archived)tools.append(control('Add task','task',null,'plus'));
+     if(!p.archived){
+       const startProj=U.button('',()=>window.prototypeLaunchLocalTimer?.(p.name),false,'play');
+       startProj.className='btn-icon';
+       startProj.setAttribute('aria-label','Start timer for '+p.name);
+       startProj.title='Start timer for '+p.name;
+       tools.append(startProj,control('Add task','task',null,'plus'));
+     }
      tools.append(control('Edit','edit',null,'edit'),control(p.archived?'Unarchive':'Archive',p.archived?'unarchive':'archive',null,p.archived?'upload':'layers'));
      head.append(titleWrap,tools);
      card.append(head);
@@ -117,6 +123,13 @@ function projects(root,fixture='normal'){
          row.append(left);
          if(!p.archived){
            const tAct=el('div','','actions');
+           if(!t.archived){
+             const startTask=U.button('',()=>window.prototypeLaunchLocalTimer?.(p.name,t.name),false,'play');
+             startTask.className='btn-icon';
+             startTask.setAttribute('aria-label','Start timer for '+p.name+' / '+t.name);
+             startTask.title='Start timer for '+p.name+' / '+t.name;
+             tAct.append(startTask);
+           }
            tAct.append(control('Edit','task-edit',t,'edit'),control(t.archived?'Unarchive':'Archive',t.archived?'task-unarchive':'task-archive',t,t.archived?'upload':'layers'));
            row.append(tAct);
          }

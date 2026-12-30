@@ -41,7 +41,7 @@ function assigned(root,f='normal'){
  root.append(el('p',context().split(' | '+state.issue.key)[0]+' · Assigned to you. Direct lookups do not redefine this list.','summary-scope-bar'));
  if(['loading','error','offline'].includes(f)){note(root,f==='loading'?'Loading assigned issues for this account...':f==='offline'?'Offline. Assigned issues are unavailable in this prepared snapshot; local work remains available.':'Assigned issues could not be loaded. No empty or complete result is implied.',f==='error');root.append(link('Refresh sample','UI-020'));return;}
  note(root,f==='incomplete'?'Incomplete: 1 of 2 prepared issues available. Refresh before relying on coverage.':'Complete sample query · last refreshed 30 Dec 2026, 10:15 Asia/Colombo.');
- const cols=el('div','','issue-column-head');cols.append(el('span','Issue / summary'),el('span','Status'),el('span','Due'),el('span','Logged'));root.append(cols);
+ const cols=el('div','','issue-column-head');cols.append(el('span','Issue / summary'),el('span','Status'),el('span','Due'),el('span','Logged'),el('span','Timer'));root.append(cols);
  const list=el('ul','','issue-list');root.append(list);
  function paint(){
    list.replaceChildren();
@@ -55,7 +55,11 @@ function assigned(root,f='normal'){
      open.id='issue-row-'+i.key;open.className='issue-open';open.setAttribute('aria-pressed',String(state.issue.key===i.key));
      const st=issueStatus(i),dotCls=st==='In progress'?'s-inprog':st==='Done'?'s-done':'s-todo';
      const statusCell=el('span','','issue-status-cell');statusCell.append(el('span','',`gh-dot ${dotCls}`),document.createTextNode(st));
-     item.append(open,statusCell,el('span',i.due,'issue-due-cell'),el('span',i.spent,'issue-spent-cell'));
+     const timerBtn=b('',e=>{e.stopPropagation();window.prototypeLaunchIssueTimer?.(state.account,i.key);},false,'play');
+     timerBtn.className='btn-icon issue-timer-btn';
+     timerBtn.setAttribute('aria-label','Start timer for '+i.key);
+     timerBtn.title='Start timer for '+i.key;
+     item.append(open,statusCell,el('span',i.due,'issue-due-cell'),el('span',i.spent,'issue-spent-cell'),timerBtn);
      list.append(item);
    }
  }
