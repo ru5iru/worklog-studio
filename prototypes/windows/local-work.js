@@ -68,17 +68,67 @@ screens['UI-007']={layoutReviewed:true,status:f=>f==='no-connections'?'Local wor
  const fs=el('fieldset');fs.append(el('legend','One destination'));const form=el('div','','flow-form');select(form,'binding-account','Jira account',Object.entries(F.accounts).map(([id,a])=>[id,a.name+' | '+a.email+' | '+a.site]),state.connection,v=>state.connection=v);select(form,'binding-issue','Issue',[['EX-42','EX-42 | Review the worklog interface']],'EX-42',()=>{});fs.append(form);d.append(fs,el('p','The same issue key can exist in both accounts. Account and site are part of the destination.','help'));if(fixture==='error')note(d,'The sample destination could not be saved. The local draft and its previous destination remain.',true);d.append(actions(btn('Save destination locally',()=>{state.boundConnection=state.connection;state.boundId=state.selected.id;go('UI-007','bound');},true),btn('Cancel',()=>d.close())));
 }};
 function projects(root,fixture='normal'){
- const header=el('div','','entry-heading'),create=btn('Create project',()=>{state.projectReturn=fixture;state.projectTrigger='create-project';go('UI-009');});create.id='create-project';header.append(el('h2','Local projects'),create);root.append(header,el('p','Organize your work independently of Jira. Tasks are optional.'));
- const active=jump('Active','UI-008'),archived=jump('Archived','UI-008','archived');active.setAttribute('aria-pressed',String(!['archived','personal-archived','website-archived'].includes(fixture)));archived.setAttribute('aria-pressed',String(['archived','personal-archived','website-archived'].includes(fixture)));root.append(actions(active,archived,jump('Back to Today','UI-005')));
- if(fixture==='error'){note(root,'Local projects could not be loaded. Existing worklog relationships are retained.',true);root.append(jump('Retry sample','UI-008'));return;}
- const filter=el('input','','entry-filter');filter.type='search';filter.setAttribute('aria-label','Filter local projects and tasks');filter.placeholder='Filter projects and tasks';filter.value=fixture==='no-results'?'No matching sample':'';root.append(filter);const list=el('ul','','project-list');root.append(list);
+ const U=window.prototypeUI;
+ const isArchivedView=['archived','personal-archived','website-archived'].includes(fixture);
  const data=fixture==='empty'?[]:F.projects[fixture]||F.projects.normal;
+
+ // Compact desktop toolbar: Active/Archived chips + search + primary + New project
+ const toolbar=el('div','','projects-toolbar');
+ const chips=el('div','','chip-group');chips.setAttribute('aria-label','Project status filter');
+ const active=jump('Active','UI-008');active.className='chip'+(!isArchivedView?' active':'');active.setAttribute('aria-pressed',String(!isArchivedView));
+ const archived=jump('Archived','UI-008','archived');archived.className='chip'+(isArchivedView?' active':'');archived.setAttribute('aria-pressed',String(isArchivedView));
+ chips.append(active,archived);
+
+ const filter=el('input','','projects-search');filter.type='search';filter.setAttribute('aria-label','Filter local projects and tasks');filter.placeholder='Filter projects and tasks…';filter.value=fixture==='no-results'?'No matching sample':'';
+
+ const create=U.button('New project',()=>{state.projectReturn=fixture;state.projectTrigger='create-project';go('UI-009');},true,'plus');create.id='create-project';
+ toolbar.append(chips,filter,create);
+ root.append(toolbar,el('p','Organize local work independently of Jira. Tasks are optional; archiving preserves all existing worklog links.','summary-scope-bar'));
+
+ if(fixture==='error'){note(root,'Local projects could not be loaded. Existing worklog relationships are retained.',true);root.append(jump('Retry sample','UI-008'));return;}
+
+ const list=el('div','','local-proj-list');root.append(list);
  const context=(p,t,trigger)=>{state.project=p;state.task=t||p.tasks[0]||{id:'new',name:'Review layout'};state.projectReturn=fixture;state.projectTrigger=trigger;};
- function paint(){list.replaceChildren();const found=data.filter(p=>(p.name+' '+p.tasks.map(t=>t.name).join(' ')).toLowerCase().includes(filter.value.toLowerCase()));if(!found.length){list.append(el('li',fixture==='empty'?'No local projects yet. You can keep logging unassigned work.':'No projects match this filter.'));return;}
- for(const p of found){const li=el('li');li.append(el('h3',p.name),el('p',p.archived?'Archived | existing work remains linked':'Active local project'));
- const control=(label,kind,task)=>{const b=btn(label,()=>{context(p,task,b.id);go('UI-009',kind);});b.id=(task?'task-'+task.id:'project-'+p.id)+'-'+kind;return b;};
- const tools=actions(control('Edit project','edit'),control(p.archived?'Unarchive':'Archive',p.archived?'unarchive':'archive'));if(!p.archived)tools.append(control('Add task','task'));li.append(tools);
- if(p.tasks.length){const tasks=el('ul','','task-list');for(const t of p.tasks){const item=el('li');item.append(el('span',t.name+' | '+(t.archived?'Archived':'Active')));if(!p.archived)item.append(actions(control('Edit task','task-edit',t),control(t.archived?'Unarchive task':'Archive task',t.archived?'task-unarchive':'task-archive',t)));tasks.append(item);}li.append(tasks);}list.append(li);}}
+ function paint(){
+   list.replaceChildren();
+   const found=data.filter(p=>(p.name+' '+p.tasks.map(t=>t.name).join(' ')).toLowerCase().includes(filter.value.toLowerCase()));
+   if(!found.length){
+     note(list,fixture==='empty'?'No local projects yet. You can keep logging unassigned work or create a project above.':'No projects or tasks match this filter.');
+     return;
+   }
+   for(const p of found){
+     const card=el('section','','local-proj-card'+(p.archived?' is-archived':''));
+     const head=el('div','','local-proj-head');
+     const titleWrap=el('div','','local-proj-title');
+     titleWrap.append(U.icon('folder',15),el('h3',p.name),el('span',p.archived?'Archived':'Active','local-tag'),el('span',p.tasks.length?p.tasks.length+(p.tasks.length===1?' task':' tasks'):'No tasks','help'));
+     const control=(label,kind,task,ico='')=>{const b=U.button(label,()=>{context(p,task,b.id);go('UI-009',kind);},false,ico);b.id=(task?'task-'+task.id:'project-'+p.id)+'-'+kind;return b;};
+     const tools=el('div','','actions');
+     if(!p.archived)tools.append(control('Add task','task',null,'plus'));
+     tools.append(control('Edit','edit',null,'edit'),control(p.archived?'Unarchive':'Archive',p.archived?'unarchive':'archive',null,p.archived?'upload':'layers'));
+     head.append(titleWrap,tools);
+     card.append(head);
+
+     const body=el('div','','local-task-list');
+     if(p.tasks.length){
+       for(const t of p.tasks){
+         const row=el('div','','local-task-row');
+         const left=el('div','','local-task-name');
+         left.append(el('span','','gh-dot '+(t.archived?'s-todo':'s-done')),el('span',t.name),el('span',t.archived?'Archived':'Active','local-tag'));
+         row.append(left);
+         if(!p.archived){
+           const tAct=el('div','','actions');
+           tAct.append(control('Edit','task-edit',t,'edit'),control(t.archived?'Unarchive':'Archive',t.archived?'task-unarchive':'task-archive',t,t.archived?'upload':'layers'));
+           row.append(tAct);
+         }
+         body.append(row);
+       }
+     }else{
+       body.append(el('p','No optional tasks — worklogs can be logged directly to '+p.name+'.','local-task-empty'));
+     }
+     card.append(body);
+     list.append(card);
+   }
+ }
  filter.addEventListener('input',paint);paint();
 }
 screens['UI-008']={layoutReviewed:true,scenarios:[['normal','Active projects'],['archived','Archived projects'],['personal-archived','Personal work archived'],['website-archived','Website refresh archived'],['empty','No projects'],['error','Load failed'],['no-results','No results'],['saved','Created-project result'],['research-active','Unarchived Research result'],['planning-archived','Planning task archived'],['design-archived','Design task archived']],render:projects};
