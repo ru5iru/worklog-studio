@@ -36,3 +36,7 @@ Ratios use WCAG sRGB luminance on opaque reference backgrounds. Disabled control
 ## Styled review follow-up
 
 Independent review of all twelve styled captures found selected Light catalogue/navigation text below normal-text contrast: primary #2563eb on the 14-percent blue selection wash is approximately 4.25:1. The opaque-background table above does not cover this composed state. Correct the selected-text semantic role and reverify the composed states before JWD-139 is DONE. No complete styled-review PASS is claimed.
+
+## JWD-139 contrast resolution - 2026-12-30
+
+The selected Light text role is now #1d4ed8; the reference blue and selection wash are retained. Actual browser-composited ratio is5.498735:1, above4.5:1. All ten feedback fixtures and the theme/density/size/keyboard/navigation matrix passed with zero HTTP requests/runtime errors. Independent re-review inspected six regenerated Light captures and marked the selected-text finding resolved, with no visual regression. This supersedes the open finding above, not final JWD-150 design approval.
