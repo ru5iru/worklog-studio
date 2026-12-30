@@ -28,12 +28,12 @@
   function shell() {
     const title = el('div', '', 'title-row'); const t = el('div'); t.append(el('h2','Today'),el('p','Quick Entry first, saved work next. No account required.')); title.append(t,link('Manage projects','UI-008'));
     const cols = el('div','','columns'); const primary = el('div'); const entry = block('Quick Entry','Duration / date / time / zone / project or unassigned / description');
-    entry.append(el('div','','skeleton'),el('div','','skeleton short'),link('Review entry layout (planned)','UI-006'));
+    entry.append(el('div','','skeleton'),el('div','','skeleton short'),link('Open Quick Entry','UI-006'));
     const saved = block('Saved entries','The daily list and total belong here. Rows will distinguish local work, destination and publication state.');
-    saved.append(el('div','','skeleton'),el('div','','skeleton short'),link('Review saved entries (planned)','UI-005')); primary.append(entry,saved);
+    saved.append(el('div','','skeleton'),el('div','','skeleton short'),link('Open saved entries','UI-005')); primary.append(entry,saved);
     const secondary = el('div'); secondary.append(block('Timer','Compact idle / running / paused control. Full lifecycle is JWD-142.'),block('Shortcuts','Apply a template or reopen a recent item. Full template management stays secondary.'));
     cols.append(primary,secondary); byId('canvas').append(title,cols);
-    const actions = el('div','','actions');actions.append(link('Inspect shared components','UI-054'),el('small','Shell layout confirmed; daily-work surfaces remain planned.')); byId('canvas').append(actions);
+    const actions = el('div','','actions');actions.append(link('Inspect shared components','UI-054'),el('small','Shell and local-work layouts confirmed; remaining workflows are in the catalogue.')); byId('canvas').append(actions);
   }
   function gallery() {
     const header=el('div','','title-row');header.append(el('h2','Shared components'),link('Back to shell','UI-001'));byId('canvas').append(header);
@@ -47,18 +47,21 @@
     grid.append(controls,fields,rows,states);byId('canvas').append(grid);
   }
   function render() {
+    window.prototypeDialogReturn=null;
     const s=catalogue.find(x=>x.id===currentId()); byId('surface-id').textContent=s.id+' | '+s.form+' | '+s.task;
     byId('surface-name').textContent=s.name;byId('surface-description').textContent=s.id==='UI-001'?'Owner-confirmed shell hierarchy; styled draft for review.':s.id==='UI-054'?'Shared components: theme, density, state and keyboard review.':'This surface has not been built. Its scope is shown for traceable review.';
     byId('stage').textContent=s.stage==='wireframe'?'Styled draft | layout confirmed':'Planned | not implemented';
     byId('canvas').replaceChildren();byId('canvas').dataset.scenario=location.hash.split('/')[1] || 'normal';byId('feedback').hidden=true;
     document.querySelectorAll('.app-bar nav a').forEach(a=>a.removeAttribute('aria-current'));
     const workflow=window.prototypeScreens?.[s.id];
+    const number=Number(s.id.slice(3));const navTarget=number<=10?'UI-005':number>=20&&number<=26?'UI-020':number>=34&&number<=39?'UI-034':number>=40&&number<=46?'UI-040':number>=47||number>=17&&number<=19?'UI-017':null;
+    for(const a of document.querySelectorAll('.app-bar nav a')){if(a.hash==='#'+navTarget)a.setAttribute('aria-current','page');}
     const scenario=location.hash.split('/')[1] || 'normal';
     const controls=byId('workflow-controls');controls.replaceChildren();controls.hidden=!workflow;
     document.documentElement.dataset.fidelity=workflow && !workflow.layoutReviewed ? 'wireframe' : 'styled';
     const locked=s.id==='UI-004' && ['normal','verifying','cancelled','failed','unavailable'].includes(scenario);
     document.querySelector('.app-bar nav').hidden=['UI-002','UI-003'].includes(s.id) || locked;
-    document.querySelector('.status-bar span').textContent=s.id==='UI-002'?'Opening local workspace':s.id==='UI-003'?'Local setup | works offline':locked?'Workspace locked | contents hidden':'Local workspace | no connected accounts';
+    document.querySelector('.status-bar span').textContent=workflow?.status ? workflow.status(scenario) : s.id==='UI-002'?'Opening local workspace':s.id==='UI-003'?'Local setup | works offline':locked?'Workspace locked | contents hidden':'Local workspace | no connected accounts';
     if(workflow){
       byId('stage').textContent=workflow.layoutReviewed?'Styled draft | review pending':'Wireframe | layout review pending';
       byId('surface-description').textContent='Synthetic scenario. No actual storage, OS verification or provider operation.';
@@ -82,5 +85,5 @@
   function applyTheme(){document.documentElement.dataset.theme=byId('theme').value==='system'?(media.matches?'light':'dark'):byId('theme').value;}
   byId('theme').addEventListener('change',applyTheme);media.addEventListener('change',applyTheme);
   byId('density').addEventListener('change',()=>{document.documentElement.dataset.density=byId('density').value;});
-  window.addEventListener('hashchange',()=>{render();byId('screen').focus();});render();
+  window.addEventListener('hashchange',()=>{render();const target=window.prototypeFocusTarget;window.prototypeFocusTarget=null;(target&&document.getElementById(target)||byId('screen')).focus();});render();
 })();

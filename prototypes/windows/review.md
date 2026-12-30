@@ -1,12 +1,12 @@
 # Prototype review ledger
 
-Artifact revision: 0.3, JWD-139/140 shell/components/startup drafts. Final design approval: pending JWD-150.
+Artifact revision: 0.4, JWD-139..141 shell/components/startup/local-work drafts. Final design approval: pending JWD-150.
 
 ## Owner feedback
 
 2026-12-29: owner selected Keep this layout and proceed after reviewing the recommended compact top navigation/status bar with Quick Entry/saved work primary and timer/shortcuts secondary. This confirms the shell arrangement and permits styling. It does not approve future screens or the whole design.
 
-UI-001..004 and UI-054 have low-fidelity evidence and styled draft states. coverage.json maps all 54 surfaces; UI-005..053 stay planned. UI-054 feedback selector covers normal, empty, loading, success, validation, error, offline, incomplete, unsaved and Needs checking. OS/credential/provider-specific states are inapplicable to this shell and remain owned by later workflow tasks.
+UI-001..010 and UI-054 have low-fidelity evidence and styled draft states. coverage.json maps all 54 surfaces; UI-011..053 stay planned. UI-054 feedback selector covers normal, empty, loading, success, validation, error, offline, incomplete, unsaved and Needs checking. OS/credential/provider-specific states are inapplicable to this shell and remain owned by later workflow tasks.
 
 ## Proposed accessible pairings
 
@@ -48,3 +48,9 @@ UI-002/003/004 supply21 explicitly named startup/profile/OS-lock scenarios. They
 Owner confirmed JWD-140 flow on2026-12-30: Keep this flow and proceed. Styling inherits the reference system. Enable/disable lock outcomes now state resulting or unchanged preference explicitly; cancellation/failure does not silently change lock settings or close an already-open workspace. Final design approval remains pending.
 
 JWD-140 styled review: initial21 wireframe scenarios expanded to30, including8 intent-specific lock-setting outcomes and neutral return-to-open-workspace. Owner flow confirmation preceded styling. Independent review resolved preference/body/chrome contradictions; minor copy/traceability labels reconciled. Real browser30-state verification and final repository checks are recorded in JWD-140 evidence. Full bun quality gate passed; native/design acceptance remains separate.
+
+## JWD-141 flow feedback - 2026-12-30
+
+Owner selected Keep this local-work flow and proceed after the six wireframes: Quick Entry beside saved work (stacking narrow), focused destination/project/removal dialogs, templates/publication secondary. Styling follows this layout. Normal/year-boundary/repeated-hour/edit-start data and all totals are precomputed; no business clock/conversion/aggregation engine is introduced. Typed presentation drafts remain ephemeral through navigation/failures. No final design approval.
+
+JWD-141 styled review: all 59 scenarios passed actual Edge narrow overflow/unique-ID checks, with 36 normal captures across both themes and three sizes. Expanded journeys verified all three selected-row Details/Edit/Remove paths and exact trigger restoration, Planning/Design task prefills, second repeated-hour UTC-05:00, bound destination close/cancel, removed/failed/expired Undo persistence, explicit restoration, project filtering and task edit/archive/unarchive. Fresh independent review findings were corrected, including selected Personal/Website archive/unarchive prepared results; final focused verdict PASS. UI detector retains the two known compact-reference metadata/type-hierarchy warnings, not a clean PASS. Full Bun quality gate and applicable source/secret/project checks passed; evidence is in JWD-141. No native or complete-design approval.
