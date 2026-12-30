@@ -208,8 +208,17 @@ S['UI-032'] = {
     field(fs2, 'split-b-desc', 'Part 2 description', state.splitBDesc, v => { state.splitBDesc = v; }, 'textarea');
     form.append(fs2);
 
+    const sumOk = f !== 'validation-total' && f !== 'validation-zero';
+    const sumText = f === 'validation-total'
+      ? '45m + 30m = 1h 15m ≠ 1h 30m ✗ (total must match original)'
+      : f === 'validation-zero'
+        ? '0m + 30m = 30m ≠ 1h 30m ✗ (both parts must be > 0m)'
+        : state.splitA + ' + ' + state.splitB + ' = ' + src.duration + ' ✓';
+    form.append(el('div', sumText, 'split-sum ' + (sumOk ? 'ok' : 'bad')));
+
     const submit = el('button', 'Stage split pair locally', 'primary');
     submit.type = 'submit';
+    submit.disabled = !sumOk;
     form.append(actions(submit, b('Cancel', returnOrigin)));
     d.append(form);
   }

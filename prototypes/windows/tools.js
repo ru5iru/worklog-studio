@@ -1,4 +1,4 @@
-/* JWD-148: Templates, bounded Recents and owner-approved Ctrl+K Command Palette (not /). */
+/* JWD-148: Templates (on-demand + New toggle & cards), bounded Recents and owner-approved Ctrl+K Command Palette (with Esc badge, sections & ArrowUp/Down). */
 (() => {
 'use strict';
 const { el, go, button: b, link, actions, note, field, panel, dialog, back } = window.prototypeUI;
@@ -7,30 +7,24 @@ const S = window.prototypeScreens;
 
 const initial = () => ({
   templates: F.templates.map(t => ({ ...t })),
+  showNewForm: false,
   newName: '',
   newDuration: '30m',
   newDesc: '',
-  query: ''
+  query: '',
+  selIdx: 0
 });
 let state = initial();
 (window.prototypeResetters ||= []).push(() => { state = initial(); });
 
-let paletteReturn={id:'UI-005',scenario:'normal',focus:'screen'};
-function openPalette(){
-  const [id,scenario='normal']=location.hash.slice(1).split('/');
-  paletteReturn={id:window.prototypeScreens[id]?id:'UI-005',scenario,focus:document.activeElement?.id||'screen'};
-  go('UI-029','normal');
-}
-function closePalette(){back(paletteReturn.id,paletteReturn.scenario,paletteReturn.focus);}
-document.getElementById('command-trigger').addEventListener('click',e=>{e.preventDefault();openPalette();});
 /* Owner decision (2026-12-30): Ctrl+K is the single command palette shortcut.
    Excluded whenever a modal dialog is open or focus is inside an editable field. */
 document.addEventListener('keydown', e => {
   if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'k') {
     const tag = document.activeElement?.tagName;
-    if (window.prototypeDesktopMenuOpen?.() || document.body.dataset.desktopGate==='true' || document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+    if (document.body.dataset.desktopGate === 'true' || window.prototypeDesktopMenuOpen?.() || document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
     e.preventDefault();
-    openPalette();
+    go('UI-029', 'normal');
   }
 });
 
@@ -46,52 +40,63 @@ S['UI-027'] = {
   ],
   render(root, f) {
     const p = panel(root, 'Worklog templates', 'Applying a template only prefills Quick Entry (UI-006) without publishing or overwriting dirty notes.');
-    if (f === 'empty') note(p, 'No saved templates yet. Create a reusable template below.');
+    const showForm = state.showNewForm || f === 'create-invalid' || f === 'save-error';
+    p.append(actions(
+      b(showForm ? 'Hide new template form' : '+ New template', () => { state.showNewForm = !showForm; go('UI-027', 'normal'); }, !showForm),
+      link('Open Today', 'UI-005')
+    ));
+    if (f === 'empty') note(p, 'No saved templates yet. Use "+ New template" to save a reusable entry.');
     if (f === 'create-invalid') note(p, 'Enter a template name and positive duration (for example 30m).', true);
     if (f === 'save-error') note(p, 'Could not save template locally in this sample. Your inputs remain below.', true);
     if (f === 'delete-error') note(p, 'Could not remove template in this sample. Existing templates remain unchanged.', true);
 
+    if (showForm) {
+      const form = el('form', '', 'flow-form tpl-form-box');
+      form.noValidate = true;
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        if (!state.newName.trim() || !state.newDuration.trim()) { go('UI-027', 'create-invalid'); return; }
+        state.templates.push({ id: 'TPL-' + (state.templates.length + 1), name: state.newName.trim(), duration: state.newDuration.trim(), context: 'Local workspace', description: state.newDesc.trim() || 'Reusable entry' });
+        state.newName = '';
+        state.newDesc = '';
+        state.showNewForm = false;
+        go('UI-027', 'normal');
+      });
+      const nameInput = field(form, 'tpl-name', 'Template name', state.newName, v => { state.newName = v; });
+      if (f === 'create-invalid') nameInput.setAttribute('aria-invalid', 'true');
+      const pair = el('div', '', 'field-pair');
+      field(pair, 'tpl-duration', 'Default duration', state.newDuration, v => { state.newDuration = v; });
+      field(pair, 'tpl-desc', 'Default description', state.newDesc, v => { state.newDesc = v; });
+      form.append(pair);
+      const submit = el('button', 'Save template locally', 'primary');
+      submit.type = 'submit';
+      form.append(actions(submit, b('Cancel', () => { state.showNewForm = false; go('UI-027', 'normal'); })));
+      p.append(form);
+    }
+
     if (f !== 'empty') {
-      const ul = el('ul', '', 'entry-list');
+      const list = el('div', '', 'tpl-card-list');
       for (const tpl of state.templates) {
-        const li = el('li', '', 'entry-item');
-        const row = el('div', '', 'row');
-        row.append(el('strong', tpl.name + ' (' + tpl.duration + ')'), el('span', tpl.context, 'local-tag'));
-        li.append(row, el('p', tpl.description, 'help'));
-        const applyBtn = b('Apply to Quick Entry', () => {
+        const card = el('article', '', 'wl-entry');
+        const r1 = el('div', '', 'wl-row1');
+        r1.append(el('div', tpl.name, 'wl-title'), el('span', tpl.context, 'key-badge'), el('span', tpl.duration, 'wl-dur'));
+        const r2 = el('div', '', 'wl-row2');
+        r2.append(el('span', tpl.description, 'wl-desc'));
+        const applyBtn = b('Apply', () => {
           window.prototypeIssueEntry = { context: tpl.context, description: tpl.description };
           go('UI-006', 'from-issue');
         }, true);
-        const delBtn = b('Remove "' + tpl.name + '"', () => {
+        const delBtn = b('Remove', () => {
           state.templates = state.templates.filter(x => x.id !== tpl.id);
           go('UI-027', state.templates.length ? 'normal' : 'empty');
         });
-        li.append(actions(applyBtn, delBtn));
-        ul.append(li);
+        delBtn.setAttribute('aria-label', 'Remove template ' + tpl.name);
+        r2.append(actions(applyBtn, delBtn));
+        card.append(r1, r2);
+        list.append(card);
       }
-      p.append(ul);
+      p.append(list);
     }
-
-    const form = el('form', '', 'flow-form');
-    form.noValidate = true;
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      if (!state.newName.trim() || !state.newDuration.trim()) { go('UI-027', 'create-invalid'); return; }
-      state.templates.push({ id: 'TPL-' + (state.templates.length + 1), name: state.newName.trim(), duration: state.newDuration.trim(), context: 'Local workspace', description: state.newDesc.trim() || 'Reusable entry' });
-      state.newName = '';
-      state.newDesc = '';
-      go('UI-027', 'normal');
-    });
-    const nameInput = field(form, 'tpl-name', 'New template name', state.newName, v => { state.newName = v; });
-    if (f === 'create-invalid') nameInput.setAttribute('aria-invalid', 'true');
-    const pair = el('div', '', 'field-pair');
-    field(pair, 'tpl-duration', 'Default duration', state.newDuration, v => { state.newDuration = v; });
-    field(pair, 'tpl-desc', 'Default description', state.newDesc, v => { state.newDesc = v; });
-    form.append(pair);
-    const submit = el('button', 'Save template locally', 'primary');
-    submit.type = 'submit';
-    form.append(actions(submit, link('Open Today', 'UI-005')));
-    p.append(form);
   }
 };
 
@@ -139,37 +144,58 @@ S['UI-029'] = {
     ['excluded', 'Shortcut excluded inside editor/modal']
   ],
   render(root, f) {
-    const d = dialog(root, 'Command palette (Ctrl+K)', closePalette);
-    d.append(el('p', 'Approved single shortcut: Ctrl+K (resolved against slash "/" on 2026-12-30). Ctrl+K is ignored when focus is inside a text input, textarea, select or another modal dialog.', 'help'));
+    const d = dialog(root, 'Command palette (Ctrl+K)', () => back('UI-005', 'normal', 'command-trigger'));
+    d.append(el('p', 'Approved single shortcut: Ctrl+K (slash "/" excluded). Use ArrowUp/ArrowDown and Enter, or Esc to close.', 'help'));
     if (f === 'excluded') {
       note(d, 'Shortcut exclusion demo: while typing inside an editor or open modal dialog, Ctrl+K does not steal focus or discard dirty content.');
-      d.append(b('Close preview', closePalette));
+      d.append(link('Close preview', 'UI-005'));
       return;
     }
     if (f === 'loading') { note(d, 'Loading local commands and recent items...'); return; }
     if (f === 'error') { note(d, 'Command index failed to load in this sample. Top navigation remains available.', true); return; }
 
-    const input = field(d, 'palette-query', 'Search actions, templates or recents', f === 'empty' ? 'zzz-unknown' : state.query, v => { state.query = v; paint(); }, 'search');
-    const ul = el('ul', '', 'entry-list');
-    d.append(ul);
+    const searchRow = el('div', '', 'palette-search-row');
+    const input = field(searchRow, 'palette-query', 'Type an issue key or search commands', f === 'empty' ? 'zzz-unknown' : state.query, v => { state.query = v; state.selIdx = 0; paint(); }, 'search');
+    input.placeholder = 'Type an issue key (e.g. EX-99) or search actions…';
+    searchRow.append(el('kbd', 'Esc', 'palette-esc'));
+    d.append(searchRow);
+
+    const listBox = el('div', '', 'palette-results');
+    d.append(listBox);
+
+    let currentRows = [];
     function paint() {
-      ul.replaceChildren();
-      const q = input.value.trim().toLowerCase();
-      const found = F.commands.filter(c => (c.label + ' ' + c.group).toLowerCase().includes(q));
-      if (!found.length) {
-        ul.append(el('li', 'No matching commands. Press Escape to close without changing your current screen.'));
+      listBox.replaceChildren();
+      const q = input.value.trim();
+      const ql = q.toLowerCase();
+      currentRows = F.commands.filter(c => (c.label + ' ' + c.group).toLowerCase().includes(ql));
+      if (/^[a-z]+-\d+$/i.test(q)) {
+        currentRows = [{ id: 'DIRECT', group: 'Direct lookup', label: 'Find issue ' + q.toUpperCase() + ' in active account', target: 'UI-021' }, ...currentRows];
+      }
+      if (!currentRows.length) {
+        listBox.append(el('p', 'No matching commands. Press Escape to close without changing your current screen.', 'help'));
         return;
       }
-      for (const c of found) {
-        const li = el('li', '', 'entry-item');
-        const btn = b(c.group + ' | ' + c.label, () => go(c.target));
-        btn.className = 'issue-open';
-        li.append(btn);
-        ul.append(li);
-      }
+      let lastGroup = '';
+      currentRows.forEach((c, idx) => {
+        if (c.group !== lastGroup) {
+          lastGroup = c.group;
+          listBox.append(el('div', c.group, 'palette-group-label'));
+        }
+        const btn = b(c.label, () => go(c.target));
+        btn.className = 'palette-item' + (idx === state.selIdx ? ' selected' : '');
+        btn.setAttribute('aria-selected', String(idx === state.selIdx));
+        listBox.append(btn);
+      });
     }
+    input.addEventListener('keydown', e => {
+      if (!currentRows.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); state.selIdx = Math.min(state.selIdx + 1, currentRows.length - 1); paint(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); state.selIdx = Math.max(state.selIdx - 1, 0); paint(); }
+      else if (e.key === 'Enter') { e.preventDefault(); go(currentRows[state.selIdx].target); }
+    });
     paint();
-    d.append(actions(b('Cancel (Escape)', closePalette)));
+    d.append(actions(link('Cancel (Escape)', 'UI-005')));
   }
 };
 })();
