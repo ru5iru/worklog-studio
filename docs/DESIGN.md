@@ -79,3 +79,5 @@ JWD-139 execution increment: UI-001/UI-054 have isolated styled drafts following
 JWD-140 adds owner-confirmed startup/profile/lock drafts with30 synthetic scenarios. [Task evidence](evidence/JWD-140.md) records intent-specific lock outcomes, browser and independent review, and quality checks. No runtime flow/diagram implementation status changes.
 
 JWD-141 extends the confirmed shell with Today, local entry, destination, project/task and local removal/Undo prototypes (UI-005..010), inheriting the reference visual system. Owner flow review preceded styling; prepared date/zone/offset snapshots preserve selected context without business calculations. See [JWD-141 evidence](evidence/JWD-141.md); final exact-artifact approval remains JWD-150.
+
+JWD-142 extends the reference system with owner-confirmed timer/lifecycle prototypes UI-011..016, including compact logical floating frames and composed note/Quit decisions. See [JWD-142 evidence](evidence/JWD-142.md); native geometry and exact-artifact approval remain separate gates.

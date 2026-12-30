@@ -1,12 +1,12 @@
 # Prototype review ledger
 
-Artifact revision: 0.4, JWD-139..141 shell/components/startup/local-work drafts. Final design approval: pending JWD-150.
+Artifact revision: 0.5, JWD-139..142 shell/components/startup/local-work/timer drafts. Final design approval: pending JWD-150.
 
 ## Owner feedback
 
 2026-12-29: owner selected Keep this layout and proceed after reviewing the recommended compact top navigation/status bar with Quick Entry/saved work primary and timer/shortcuts secondary. This confirms the shell arrangement and permits styling. It does not approve future screens or the whole design.
 
-UI-001..010 and UI-054 have low-fidelity evidence and styled draft states. coverage.json maps all 54 surfaces; UI-011..053 stay planned. UI-054 feedback selector covers normal, empty, loading, success, validation, error, offline, incomplete, unsaved and Needs checking. OS/credential/provider-specific states are inapplicable to this shell and remain owned by later workflow tasks.
+UI-001..016 and UI-054 have low-fidelity evidence and styled draft states. coverage.json maps all 54 surfaces; UI-017..053 stay planned. UI-054 feedback selector covers normal, empty, loading, success, validation, error, offline, incomplete, unsaved and Needs checking. OS/credential/provider-specific states are inapplicable to this shell and remain owned by later workflow tasks.
 
 ## Proposed accessible pairings
 
@@ -30,7 +30,7 @@ Ratios use WCAG sRGB luminance on opaque reference backgrounds. Disabled control
 - Fresh independent review accepted the grayscale shell/component arrangement for owner review only, inspecting all six wireframe captures. No material structural issue found.
 - Impeccable detector reported small metadata and compact type-hierarchy warnings, not a clean PASS. The pinned STYLE_GUIDE mandates 13px body and compact metadata/headings; status text has been raised to 12px. Final readability remains reviewable.
 - Slash versus Ctrl+K remains an explicit JWD-148 owner decision.
-- Floating geometry remains a working STYLE_GUIDE target until JWD-142 and later native measurement.
+- Floating composition is reviewed under JWD-142 in logical browser frames; native sizing/scaling remains with JWD-137 and later native acceptance.
 - Final baseline artifact hashes and complete owner approval are created only under JWD-150.
 
 ## Styled review follow-up
@@ -54,3 +54,7 @@ JWD-140 styled review: initial21 wireframe scenarios expanded to30, including8 i
 Owner selected Keep this local-work flow and proceed after the six wireframes: Quick Entry beside saved work (stacking narrow), focused destination/project/removal dialogs, templates/publication secondary. Styling follows this layout. Normal/year-boundary/repeated-hour/edit-start data and all totals are precomputed; no business clock/conversion/aggregation engine is introduced. Typed presentation drafts remain ephemeral through navigation/failures. No final design approval.
 
 JWD-141 styled review: all 59 scenarios passed actual Edge narrow overflow/unique-ID checks, with 36 normal captures across both themes and three sizes. Expanded journeys verified all three selected-row Details/Edit/Remove paths and exact trigger restoration, Planning/Design task prefills, second repeated-hour UTC-05:00, bound destination close/cancel, removed/failed/expired Undo persistence, explicit restoration, project filtering and task edit/archive/unarchive. Fresh independent review findings were corrected, including selected Personal/Website archive/unarchive prepared results; final focused verdict PASS. UI detector retains the two known compact-reference metadata/type-hierarchy warnings, not a clean PASS. Full Bun quality gate and applicable source/secret/project checks passed; evidence is in JWD-141. No native or complete-design approval.
+
+## JWD-142 flow and styled review - 2026-12-30
+
+Owner confirmed the six wireframes before styling: Keep this timer flow and proceed. Compact 320x96/280x88 floating composition, main review before save/switch/discard, sleep include/exclude, close-to-tray retention and dirty-note guard before three timer Quit choices are confirmed for styled review. Actual Edge47-state matrix and end-to-end journeys passed; 36 normal captures at three sizes in both themes reset each surface to the original sample, plus12 floating variants. Independent findings in shared fresh-session values, failure state, idle lifecycle, note guard and purpose-aware saving were corrected; focused final review PASS. Sleep include/exclude show prepared65m/45m once-only consequences. Full Bun and final repository/security checks passed. Detector retains two compact-reference typography warnings, not a clean PASS. No native, runtime clock or complete-design approval.
