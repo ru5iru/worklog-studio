@@ -1,5 +1,5 @@
 {
-  "revision": "0.4",
+  "revision": "0.5",
   "surfaces": [
     {
       "id": "UI-001",
@@ -248,9 +248,19 @@
         "FR-011"
       ],
       "location": "index.html#UI-011",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "idle",
+        "running",
+        "paused",
+        "issue",
+        "long",
+        "error"
+      ],
+      "inapplicableStates": "No real clock, native window/tray/instance, storage or provider operation. Timers and sleep totals are prepared snapshots; browser dimensions exclude native decoration and do not prove DPI, lock or process lifecycle."
     },
     {
       "id": "UI-012",
@@ -259,9 +269,22 @@
         "FR-011"
       ],
       "location": "index.html#UI-012",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "quit",
+        "switch",
+        "discard",
+        "validation",
+        "saving",
+        "error",
+        "saved",
+        "switched",
+        "discarded"
+      ],
+      "inapplicableStates": "No real clock, native window/tray/instance, storage or provider operation. Timers and sleep totals are prepared snapshots; browser dimensions exclude native decoration and do not prove DPI, lock or process lifecycle."
     },
     {
       "id": "UI-013",
@@ -271,9 +294,22 @@
         "NFR-021"
       ],
       "location": "index.html#UI-013",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "running",
+        "paused",
+        "minimum",
+        "long",
+        "day-hours",
+        "long-hours",
+        "no-session",
+        "error",
+        "hidden"
+      ],
+      "inapplicableStates": "No real clock, native window/tray/instance, storage or provider operation. Timers and sleep totals are prepared snapshots; browser dimensions exclude native decoration and do not prove DPI, lock or process lifecycle."
     },
     {
       "id": "UI-014",
@@ -282,9 +318,18 @@
         "FR-035"
       ],
       "location": "index.html#UI-014",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "pending",
+        "included",
+        "excluded",
+        "repeated",
+        "error"
+      ],
+      "inapplicableStates": "No real clock, native window/tray/instance, storage or provider operation. Timers and sleep totals are prepared snapshots; browser dimensions exclude native decoration and do not prove DPI, lock or process lifecycle."
     },
     {
       "id": "UI-015",
@@ -294,9 +339,16 @@
         "FR-042"
       ],
       "location": "index.html#UI-015",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "hidden",
+        "second-launch",
+        "error"
+      ],
+      "inapplicableStates": "No real clock, native window/tray/instance, storage or provider operation. Timers and sleep totals are prepared snapshots; browser dimensions exclude native decoration and do not prove DPI, lock or process lifecycle."
     },
     {
       "id": "UI-016",
@@ -307,9 +359,22 @@
         "FR-017"
       ],
       "location": "index.html#UI-016",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "dirty-note",
+        "note-error",
+        "note-saved",
+        "save-error",
+        "quit-saved",
+        "quit-paused",
+        "quit-idle",
+        "cancelled",
+        "no-session"
+      ],
+      "inapplicableStates": "No real clock, native window/tray/instance, storage or provider operation. Timers and sleep totals are prepared snapshots; browser dimensions exclude native decoration and do not prove DPI, lock or process lifecycle."
     },
     {
       "id": "UI-017",

@@ -1,12 +1,13 @@
 # Windows prototype review
 
-Open index.html directly in a browser; no install, build or server. Keep the adjacent scripts, stylesheet and assets together. This is a JWD-139..141 shell, component, startup and local-work prototype increment, not a product build.
+Open index.html directly in a browser; no install, build or server. Keep the adjacent scripts, stylesheet and assets together. This is a JWD-139..142 shell, component, startup, local-work and timer prototype increment, not a product build.
 
 - UI-001: workspace shell and proposed daily-work hierarchy.
 - UI-054: shared control, row, feedback and nested-dialog styled draft examples.
 - UI-002/003/004: styled startup, local-profile and OS-lock drafts with 30 explicit scenarios.
 - UI-005..010: six owner-confirmed styled local-work surfaces with 59 named scenarios.
-- UI-011..053: planned; no working screen is implied.
+- UI-011..016: six owner-confirmed styled timer/lifecycle surfaces with 47 scenarios.
+- UI-017..053: planned; no working screen is implied.
 
 Use the left catalogue or hash links such as index.html#UI-054. Search by surface ID, name or task. Browser Back/Forward follows the reviewed surface. Reset clears ephemeral sample inputs and returns to the shell. No data persists after closing/reloading.
 
@@ -19,3 +20,5 @@ Local fonts: JetBrains Mono 6.0.1 (assets/jetbrains-mono-LICENSE.txt) and IBM Pl
 Startup flow confirmed by owner on 2026-12-30, after wireframes and before styling. Scenario selector and hashes such as `index.html#UI-004/enable-failed` are review controls outside the product frame. Setup inputs remain ephemeral through failures/navigation; Reset returns sample values and the shell. Windows verification/storage results are labelled simulations.
 
 Local-work flow confirmed by owner on 2026-12-30 before styling. Review `index.html#UI-005/dst` or `index.html#UI-010/undo-error`. Selected-row context carries explicit start/date/zone/offset and optional project/task into detail, edit and removal; result states select prepared snapshots, not a working database. Navigation/save-failure retain ephemeral typed drafts; Reset clears them. A destination remains unpublished, local removal never deletes provider records, and only explicit Undo restores its sample. Project/task archive results preserve selected context.
+
+Timer flow confirmed before styling on 2026-12-30. Review `index.html#UI-013/minimum` and `index.html#UI-016/dirty-note`. One ephemeral session is shared across main/floating/review; all elapsed/start/sleep values are prepared. Reset returns the original running sample. Floating frames are 320x96/280x88 logical client previews, excluding browser/OS decoration. No native always-on-top, DPI, tray, sleep detection or actual Quit is performed.
