@@ -1,85 +1,116 @@
-/* Windows desktop shell, icons, menu bar, live jira-time-tracker TimerChip in command bar & owned dialogs. */
+/* Phase 1 approved Windows desktop shell: title bar, menu bar, command bar, Fluent sidebar, status bar & UI-055 keycap help. */
 (() => {
 'use strict';
 const U = window.prototypeUI, { el, icon, button: b, go, dialog } = U;
 const workspace = document.querySelector('.workspace'), canvas = document.getElementById('canvas'), bar = document.querySelector('.app-bar'), nav = document.querySelector('.workspace-nav');
 
-// 32px Windows Title bar preview
+// 1.1 Title bar (32px): 16x16 app icon + Worklog Studio (no subtitle) + Maximize/Restore icon toggle
 const caption = el('header', '', 'desktop-caption');
-caption.append(el('span', 'Worklog Studio', 'caption-name'), el('span', 'Windows desktop prototype', 'caption-preview'));
+const appImg = el('img', '', 'caption-icon');
+appImg.src = 'assets/app-icon.svg'; appImg.alt = ''; appImg.width = 16; appImg.height = 16;
+caption.append(appImg, el('span', 'Worklog Studio', 'caption-name'));
+
 const windowButtons = el('div', '', 'caption-buttons');
 function windowPreview(kind) { const d = dialog(canvas, kind + ' window preview', () => {}); d.append(el('p', 'This HTML prototype cannot control a native Windows window. The application retains its current work and active timer.')); d.append(b('Restore Worklog Studio', () => d.close(), true)); }
-for (const [label, path, fn] of [
-  ['Minimize window preview', 'M4 8h8', () => windowPreview('Minimized')],
-  ['Maximize or restore window preview', 'M4 3h8v8H4z', () => document.body.classList.toggle('window-restored')],
-  ['Close to tray preview', 'M4 3l8 8M12 3l-8 8', () => document.body.dataset.desktopGate === 'true' ? windowPreview('Hidden locked') : go('UI-015', 'hidden')]
-]) {
-  const button = b('', fn);
-  button.setAttribute('aria-label', label);
-  button.title = label;
+const makeCaptionSvg = dPath => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
-  const p = document.createElementNS(svg.namespaceURI, 'path'); p.setAttribute('d', path);
-  svg.append(p); button.append(svg); windowButtons.append(button);
-}
+  const p = document.createElementNS(svg.namespaceURI, 'path'); p.setAttribute('d', dPath);
+  svg.append(p); return svg;
+};
+const minBtn = b('', () => windowPreview('Minimized'));
+minBtn.setAttribute('aria-label', 'Minimize window preview'); minBtn.title = 'Minimize';
+minBtn.append(makeCaptionSvg('M4 8h8'));
+
+const maxBtn = b('', () => {
+  const restored = document.body.classList.toggle('window-restored');
+  maxBtn.replaceChildren(makeCaptionSvg(restored ? 'M5 2.5h7.5v7.5M3.5 5.5h7.5v7.5H3.5z' : 'M3.5 3.5h9v9h-9z'));
+  maxBtn.setAttribute('aria-label', restored ? 'Maximize window preview' : 'Restore window preview');
+  maxBtn.title = restored ? 'Maximize' : 'Restore';
+});
+maxBtn.setAttribute('aria-label', 'Maximize or restore window preview'); maxBtn.title = 'Restore';
+maxBtn.append(makeCaptionSvg('M3.5 3.5h9v9h-9z'));
+
+const closeBtn = b('', () => document.body.dataset.desktopGate === 'true' ? windowPreview('Hidden locked') : go('UI-015', 'hidden'));
+closeBtn.setAttribute('aria-label', 'Close to tray preview'); closeBtn.title = 'Close to tray';
+closeBtn.append(makeCaptionSvg('M4 4l8 8M12 4l-8 8'));
+
+windowButtons.append(minBtn, maxBtn, closeBtn);
 caption.append(windowButtons); workspace.prepend(caption);
 
-// 28px File / View / Tools / Help menu bar
+// 1.2 Menu bar (28px): File / View / Tools / Help with dividers, Projects/Settings in View, Review screens in Help
 const menus = el('div', '', 'desktop-menubar');
 menus.setAttribute('role', 'menubar'); menus.setAttribute('aria-label', 'Application menu');
 caption.after(menus);
 
-// Collapsible desktop sidebar with crisp icons
+// 1.4 Left Sidebar (164px): Workspace + Pending count badge + Personal tools (Templates, Recent work) + bottom Settings footer
 const body = el('div', '', 'desktop-body'), side = el('aside', '', 'desktop-sidebar');
 side.setAttribute('aria-label', 'Workspace navigation');
 side.append(el('div', 'Workspace', 'nav-heading'), nav);
 canvas.before(body); body.append(side, canvas);
 
 nav.replaceChildren();
-for (const [id, label, ico] of [
-  ['UI-005', 'Today', 'clock'],
-  ['UI-008', 'Projects', 'folder'],
-  ['UI-020', 'Issues', 'list'],
-  ['UI-034', 'Pending', 'send'],
-  ['UI-040', 'Summary', 'chart'],
-  ['UI-017', 'Settings', 'settings']
+for (const [id, label, ico, badge] of [
+  ['UI-005', 'Today', 'clock', ''],
+  ['UI-008', 'Projects', 'folder', ''],
+  ['UI-020', 'Issues', 'list', ''],
+  ['UI-034', 'Pending', 'send', '5'],
+  ['UI-040', 'Summary', 'chart', '']
 ]) {
   const a = el('a', '');
   a.href = '#' + id + '/normal'; a.dataset.route = id; a.id = 'nav-' + id;
-  a.append(icon(ico, 14), document.createTextNode(label));
+  a.append(icon(ico, 14), el('span', label, 'nav-label'));
+  if (badge) a.append(el('span', badge, 'nav-badge'));
   nav.append(a);
 }
+
 const sideTools = el('div', '', 'nav-secondary');
 sideTools.append(
   el('div', 'Personal tools', 'nav-heading'),
   b('Templates', () => go('UI-027'), false, 'bookmark'),
-  b('Recent work', () => go('UI-028'), false, 'clock'),
-  b('Keyboard shortcuts', () => go('UI-055'), false, 'keyboard')
+  b('Recent work', () => go('UI-028'), false, 'clock')
 );
 side.append(sideTools);
 
-// 42px Command bar with icons + live jira-time-tracker TimerChip
+const sideFooter = el('div', '', 'nav-footer');
+const settingsLink = el('a', '');
+settingsLink.href = '#UI-017/normal'; settingsLink.dataset.route = 'UI-017'; settingsLink.id = 'nav-UI-017';
+settingsLink.append(icon('settings', 14), el('span', 'Settings', 'nav-label'));
+sideFooter.append(settingsLink);
+side.append(sideFooter);
+
+// 1.3 Command bar (42px): Icon-only navigation toggle, crisp desktop title, smart + New entry, Search Ctrl+K, live TimerChip
 const heading = bar.querySelector('strong'); heading.id = 'desktop-location'; heading.textContent = 'Today';
-const collapse = b('Navigation', () => {
+const collapse = b('', () => {
   document.body.classList.toggle('nav-collapsed');
   collapse.setAttribute('aria-expanded', String(!document.body.classList.contains('nav-collapsed')));
 }, false, 'menu');
-collapse.id = 'navigation-toggle'; collapse.className = 'btn-ghost'; collapse.setAttribute('aria-expanded', 'true');
+collapse.id = 'navigation-toggle'; collapse.className = 'btn-icon btn-ghost';
+collapse.setAttribute('aria-label', 'Toggle navigation sidebar'); collapse.title = 'Toggle navigation';
+collapse.setAttribute('aria-expanded', 'true');
 bar.prepend(collapse);
 
-const newEntry = b('New entry', () => go('UI-006'), true, 'plus');
+const newEntry = b('New entry', () => {
+  const id = location.hash.slice(1).split('/')[0] || 'UI-005';
+  const inlineDur = document.getElementById('entry-duration');
+  if ((id === 'UI-005' || id === 'UI-001') && inlineDur && window.innerWidth > 760) {
+    inlineDur.focus();
+    inlineDur.select?.();
+    return;
+  }
+  go('UI-006');
+}, true, 'plus');
 newEntry.id = 'new-entry-command'; newEntry.title = 'New local entry (Ctrl+N)';
 const toolsWrap = document.querySelector('.workspace-tools');
 bar.insertBefore(newEntry, toolsWrap);
 
-// Enhance command-trigger with search icon
 const cmdTrigger = document.getElementById('command-trigger');
 if (cmdTrigger) {
   cmdTrigger.replaceChildren(icon('search', 13), el('span', 'Search / quick log'), el('kbd', 'Ctrl+K'));
 }
 for (const a of toolsWrap.querySelectorAll('a')) if (['Templates', 'Recent', 'Timer'].includes(a.textContent.trim())) a.remove();
 
-// Live compact TimerChip in command bar (Play/Pause, key, live HH:MM:SS, Pop out, Stop)
+// Live compact TimerChip in command bar
 const barTimer = el('div', '', 'bar-timer-chip');
 barTimer.id = 'desktop-timer-chip';
 toolsWrap.append(barTimer);
@@ -122,13 +153,30 @@ function renderBarTimer() {
 }
 window.prototypeTimerReading?.().subscribe(renderBarTimer);
 
-// Add icons to status bar buttons
-const themeBtn = document.getElementById('workspace-theme');
-if (themeBtn) themeBtn.prepend(icon('sun', 12));
-const reviewBtn = document.getElementById('review-toggle');
-if (reviewBtn) reviewBtn.prepend(icon('eye', 12));
+// 1.5 Status bar (26px): status indicator dot + active theme label + divider before Review screens
+const statusLeft = document.querySelector('.status-bar > span:first-child');
+const statusDot = el('span', '', 'status-dot');
+const statusText = el('span', statusLeft?.textContent || 'Local workspace');
+if (statusLeft) { statusLeft.replaceChildren(statusDot, statusText); statusLeft.className = 'status-left'; }
 
-// Menus
+const themeBtn = document.getElementById('workspace-theme');
+const syncThemeLabel = () => {
+  if (!themeBtn) return;
+  const isLight = document.documentElement.dataset.theme === 'light';
+  themeBtn.replaceChildren(icon('sun', 12), document.createTextNode(isLight ? 'Light' : 'Dark'));
+};
+syncThemeLabel();
+document.getElementById('theme')?.addEventListener('change', syncThemeLabel);
+themeBtn?.addEventListener('click', () => setTimeout(syncThemeLabel, 0));
+
+const reviewBtn = document.getElementById('review-toggle');
+if (reviewBtn) {
+  const sep = el('span', '', 'status-sep'); sep.setAttribute('aria-hidden', 'true');
+  reviewBtn.before(sep);
+  reviewBtn.prepend(icon('eye', 12));
+}
+
+// Menus with dividers
 let activeMenu = null;
 window.prototypeDesktopMenuOpen = () => Boolean(activeMenu);
 function closeMenu(restore = true) { if (!activeMenu) return; const { popup, trigger } = activeMenu; activeMenu = null; popup.remove(); trigger.setAttribute('aria-expanded', 'false'); if (restore) trigger.focus(); }
@@ -142,7 +190,9 @@ function showMenu(trigger, entries) {
   (dialogs.at(-1) || document.body).append(popup);
   trigger.setAttribute('aria-expanded', 'true');
   activeMenu = { popup, trigger };
-  for (const [label, fn, shortcut] of entries) {
+  for (const entry of entries) {
+    if (entry === 'sep') { popup.append(el('hr', '', 'menu-sep')); continue; }
+    const [label, fn, shortcut] = entry;
     const item = b(label, () => { closeMenu(false); fn(); });
     item.setAttribute('role', 'menuitem');
     if (shortcut) item.append(el('kbd', shortcut));
@@ -158,11 +208,48 @@ function showMenu(trigger, entries) {
     e.stopPropagation();
   });
 }
+
 const menuData = {
-  File: [['New local entry', () => go('UI-006'), 'Ctrl+N'], ['Projects', () => go('UI-008')], ['Export backup', () => go('UI-049')], ['Restore backup', () => go('UI-050')], ['Lock workspace', () => go('UI-004')], ['Quit...', () => go('UI-016')]],
-  View: [['Today', () => go('UI-005'), 'Ctrl+1'], ['Issues', () => go('UI-020'), 'Ctrl+2'], ['Pending changes', () => go('UI-034'), 'Ctrl+3'], ['Summary', () => go('UI-040'), 'Ctrl+4'], ['Toggle navigation', () => collapse.click()], ['Toggle theme', () => document.getElementById('workspace-theme').click()], ['Review screens', () => document.getElementById('review-toggle').click()]],
-  Tools: [['Command palette', () => document.getElementById('command-trigger').click(), 'Ctrl+K'], ['Timer', () => go('UI-011')], ['Floating timer preview', () => go('UI-013')], ['Templates', () => go('UI-027')], ['Recent work', () => go('UI-028')], ['Connections', () => go('UI-017')], ['Preferences', () => go('UI-047')]],
-  Help: [['Keyboard shortcuts', () => go('UI-055'), 'F1'], ['About and licenses', () => go('UI-052')], ['Window and tray behavior', () => go('UI-015')]]
+  File: [
+    ['New local entry', () => go('UI-006'), 'Ctrl+N'],
+    ['Projects', () => go('UI-008'), 'Ctrl+5'],
+    'sep',
+    ['Export backup', () => go('UI-049')],
+    ['Restore backup', () => go('UI-050')],
+    'sep',
+    ['Lock workspace', () => go('UI-004')],
+    ['Quit...', () => go('UI-016')]
+  ],
+  View: [
+    ['Today', () => go('UI-005'), 'Ctrl+1'],
+    ['Issues', () => go('UI-020'), 'Ctrl+2'],
+    ['Pending changes', () => go('UI-034'), 'Ctrl+3'],
+    ['Summary', () => go('UI-040'), 'Ctrl+4'],
+    ['Projects', () => go('UI-008'), 'Ctrl+5'],
+    ['Settings', () => go('UI-017'), 'Ctrl+,'],
+    'sep',
+    ['Toggle navigation', () => collapse.click()],
+    ['Toggle theme', () => document.getElementById('workspace-theme').click()]
+  ],
+  Tools: [
+    ['Command palette', () => document.getElementById('command-trigger').click(), 'Ctrl+K'],
+    'sep',
+    ['Timer', () => go('UI-011')],
+    ['Floating timer preview', () => go('UI-013')],
+    'sep',
+    ['Templates', () => go('UI-027')],
+    ['Recent work', () => go('UI-028')],
+    'sep',
+    ['Connections', () => go('UI-017')],
+    ['Preferences', () => go('UI-047')]
+  ],
+  Help: [
+    ['Keyboard shortcuts', () => go('UI-055'), 'F1'],
+    ['About and licenses', () => go('UI-052')],
+    ['Window and tray behavior', () => go('UI-015')],
+    'sep',
+    ['Review screens (prototype)', () => document.getElementById('review-toggle').click()]
+  ]
 };
 for (const [name, items] of Object.entries(menuData)) {
   const trigger = b(name, () => activeMenu?.trigger === trigger ? closeMenu() : showMenu(trigger, items));
@@ -176,21 +263,74 @@ document.addEventListener('pointerdown', e => { if (activeMenu && !activeMenu.po
 canvas.addEventListener('contextmenu', e => { const row = e.target.closest('.entry-item,.issue-list>li,.wl-entry'); if (!row) return; const commands = [...row.querySelectorAll('button')]; if (!commands.length) return; e.preventDefault(); const trigger = commands[0]; showMenu(trigger, commands.map(c => [c.textContent.trim() || c.getAttribute('aria-label') || 'Action', () => c.click()])); });
 canvas.addEventListener('keydown', e => { if (e.key === 'F10' && e.shiftKey) { const row = e.target.closest('.entry-item,.issue-list>li,.wl-entry'); if (row) { e.preventDefault(); row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); } } if (['ArrowDown', 'ArrowUp'].includes(e.key) && e.target.matches('.issue-open')) { const rows = [...canvas.querySelectorAll('.issue-open')], i = rows.indexOf(e.target); e.preventDefault(); rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus(); } });
 
-// UI-055 Keyboard help
-const shortcuts = [['Ctrl+N', 'New local entry'], ['Ctrl+K', 'Command palette'], ['Ctrl+1 / 2 / 3 / 4', 'Today / Issues / Pending / Summary'], ['F6 / Shift+F6', 'Move between navigation, commands, content and status'], ['Alt+F / V / T / H', 'Open File / View / Tools / Help'], ['Arrow keys, Home, End', 'Move within a menu; arrows move between issue rows'], ['Enter / Space', 'Activate the focused control'], ['Shift+F10', 'Open commands for the focused worklog or issue row'], ['Escape', 'Dismiss the topmost menu or dialog'], ['F1', 'Keyboard help']];
+// 1.6 Keyboard Help Dialog (UI-055, F1) with grouped sections & styled <kbd> keycaps
+const shortcutGroups = [
+  ['Navigation', [
+    [['Ctrl', '1'], 'Today workspace'],
+    [['Ctrl', '2'], 'Assigned Issues'],
+    [['Ctrl', '3'], 'Pending changes'],
+    [['Ctrl', '4'], 'Summary & reports'],
+    [['Ctrl', '5'], 'Local projects & tasks'],
+    [['Ctrl', ','], 'Settings & connections'],
+    [['F6'], 'Cycle between sidebar, command bar, content and status bar']
+  ]],
+  ['Actions', [
+    [['Ctrl', 'N'], 'New local entry (focuses Quick Entry on Today)'],
+    [['Ctrl', 'K'], 'Open Command Palette (slash "/" excluded)'],
+    [['F1'], 'Open Keyboard shortcuts help']
+  ]],
+  ['Menus & Dialogs', [
+    [['Alt', 'F / V / T / H'], 'Open File, View, Tools or Help menu'],
+    [['↑ / ↓ / Home / End'], 'Navigate menus and issue rows'],
+    [['Shift', 'F10'], 'Open context commands for focused row'],
+    [['Esc'], 'Dismiss topmost menu or dialog']
+  ]]
+];
 window.prototypeCatalogue.push({ id: 'UI-055', name: 'Keyboard and desktop interaction help', form: 'Help dialog', task: 'JWD-150', requirements: ['NFR-006', 'NFR-022'], states: 'Shortcut reference; keyboard-only interaction and window-preview limitations.', stage: 'wireframe' });
-window.prototypeScreens['UI-055'] = { layoutReviewed: true, scenarios: [['normal', 'Keyboard reference']], render(root) { const d = dialog(root, 'Keyboard shortcuts', () => { location.hash = previousWorkspace; }); const table = el('table', '', 'shortcut-table'); for (const [keys, action] of shortcuts) { const row = el('tr'); row.append(el('th', keys), el('td', action)); table.append(row); } d.append(table, el('p', 'App shortcuts do not interrupt text fields or another open dialog. Window controls, tray and file pickers are labelled previews here. Native Windows behavior needs the installed application.', 'help')); } };
+window.prototypeScreens['UI-055'] = {
+  layoutReviewed: true,
+  scenarios: [['normal', 'Keyboard reference']],
+  render(root) {
+    const d = dialog(root, 'Keyboard shortcuts', () => { location.hash = previousWorkspace; });
+    for (const [grpName, rows] of shortcutGroups) {
+      d.append(el('h3', grpName, 'shortcut-group-title'));
+      const table = el('table', '', 'shortcut-table');
+      for (const [keys, action] of rows) {
+        const row = el('tr');
+        const th = el('th');
+        keys.forEach((k, i) => { if (i > 0) th.append(document.createTextNode(' + ')); th.append(el('kbd', k, 'keycap')); });
+        row.append(th, el('td', action));
+        table.append(row);
+      }
+      d.append(table);
+    }
+    d.append(el('p', 'App shortcuts never interrupt text fields or another open dialog. Window controls, tray and file pickers are labelled previews here.', 'help'));
+  }
+};
 
 const workspaces = id => { const n = Number(id.slice(3)); return n <= 7 ? 'UI-005' : n <= 10 ? 'UI-008' : n <= 16 ? 'UI-005' : n <= 19 ? 'UI-017' : n <= 26 ? 'UI-020' : n <= 29 ? 'UI-005' : n <= 39 ? 'UI-034' : n <= 46 ? 'UI-040' : 'UI-017'; };
+const desktopTitles = { 'UI-005': 'Today', 'UI-008': 'Projects', 'UI-020': 'Issues', 'UI-034': 'Pending', 'UI-040': 'Summary', 'UI-017': 'Settings' };
 let previousWorkspace = '#UI-005/normal', previousBackground = null;
 
 window.desktopRender = (surface, scenario) => {
   closeMenu(false);
   const id = surface.id, gated = ['UI-002', 'UI-003'].includes(id) || id === 'UI-004' && ['normal', 'verifying', 'cancelled', 'failed', 'unavailable'].includes(scenario);
   document.body.dataset.desktopGate = String(gated); side.hidden = gated; bar.hidden = gated; menus.hidden = gated;
-  heading.textContent = surface.name.replace(' and Entries', '').replace('Assigned Issues', 'Issues');
-  nav.querySelectorAll('a').forEach(a => { a.removeAttribute('aria-current'); if (a.dataset.route === workspaces(id)) a.setAttribute('aria-current', 'page'); });
+  const route = workspaces(id);
+  heading.textContent = desktopTitles[route] || surface.name;
+  for (const a of side.querySelectorAll('a[data-route]')) {
+    a.removeAttribute('aria-current');
+    if (a.dataset.route === route) a.setAttribute('aria-current', 'page');
+  }
   renderBarTimer();
+  // Update status dot (amber for offline/error/checking, green otherwise)
+  const rawStatus = document.querySelector('.status-bar > span:first-child')?.textContent || '';
+  if (statusLeft) {
+    statusText.textContent = rawStatus;
+    statusLeft.replaceChildren(statusDot, statusText);
+    const warn = /offline|error|unavailable|locked|checking/i.test(rawStatus + ' ' + scenario);
+    statusDot.className = 'status-dot' + (warn ? ' warn' : '');
+  }
   if (['UI-006', 'UI-021', 'UI-027', 'UI-028'].includes(id) && !canvas.querySelector('dialog')) {
     const nodes = [...canvas.childNodes], target = previousWorkspace;
     const d = dialog(canvas, surface.name, () => { window.prototypeFocusTarget = 'new-entry-command'; location.hash = target; });
@@ -204,7 +344,6 @@ window.desktopRender = (surface, scenario) => {
     previousWorkspace = '#' + id + '/' + scenario; previousBackground = el('div'); for (const node of canvas.children) previousBackground.append(node.cloneNode(true));
   }
   document.body.dataset.floating = String(id === 'UI-013');
-  document.querySelector('.caption-preview').textContent = 'Windows desktop prototype';
 };
 
 document.addEventListener('keydown', e => {
@@ -214,7 +353,10 @@ document.addEventListener('keydown', e => {
   if (editing) return;
   if (e.altKey && !e.ctrlKey) { const index = { f: 0, v: 1, t: 2, h: 3 }[e.key.toLowerCase()]; if (index !== undefined) { e.preventDefault(); menus.children[index].click(); return; } }
   if (e.key === 'F1') { e.preventDefault(); go('UI-055'); }
-  if (e.ctrlKey && !e.altKey && !e.shiftKey) { const target = { n: 'UI-006', '1': 'UI-005', '2': 'UI-020', '3': 'UI-034', '4': 'UI-040' }[e.key.toLowerCase()]; if (target) { e.preventDefault(); go(target); } }
+  if (e.ctrlKey && !e.altKey && !e.shiftKey) {
+    const target = { n: 'UI-006', '1': 'UI-005', '2': 'UI-020', '3': 'UI-034', '4': 'UI-040', '5': 'UI-008', ',': 'UI-017' }[e.key.toLowerCase()];
+    if (target) { e.preventDefault(); go(target); }
+  }
 });
 window.dispatchEvent(new Event('hashchange'));
 })();

@@ -301,3 +301,19 @@ button.btn-icon{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;
 @media(max-width:1250px){.issue-inspector-grid .issue-column-head,.issue-inspector-grid .issue-list>li{grid-template-columns:minmax(150px,1fr) 95px 60px 36px}}
 @media(max-width:900px){.issue-column-head,.issue-list>li{grid-template-columns:minmax(150px,1fr) 95px 65px 36px}}
 @media(max-width:760px){.issue-list>li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.issue-timer-btn{margin-left:auto}}
+
+/* Phase 1 approved shell polish: app icon, menu dividers, Fluent sidebar footer, Pending badge, status dot, keycaps. */
+.caption-icon{display:block;flex-shrink:0}.desktop-caption{gap:8px}
+.menu-sep{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.desktop-sidebar{display:flex;flex-direction:column}
+.nav-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nav-badge{font:600 10px JetBrains,monospace;padding:1px 6px;border-radius:10px;background:color-mix(in srgb,var(--accent) 18%,var(--panel));color:var(--selected-text)}
+.nav-secondary button{color:var(--muted)}.nav-secondary button:hover{color:var(--ink)}
+.nav-footer{margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.nav-footer a{display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 10px;border-radius:4px;text-decoration:none;white-space:nowrap}
+.nav-footer a[aria-current=page]{background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--selected-text);font-weight:600}
+.status-left{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex-shrink:0}.status-dot.warn{background:var(--warning)}
+.status-sep{display:inline-block;width:1px;height:12px;background:var(--line)}
+.shortcut-group-title{font-size:11px;font-weight:600;color:var(--muted);margin:12px 0 4px}
+.keycap{display:inline-block;margin:0;padding:2px 6px;border:1px solid var(--control);border-radius:4px;background:var(--soft);color:var(--ink);font:600 11px JetBrains,monospace}
