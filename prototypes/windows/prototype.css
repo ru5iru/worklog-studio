@@ -322,3 +322,9 @@ button.btn-icon{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;
 .today-subhead{align-items:flex-end;margin-bottom:8px}.today-subhead h3{margin:0;font-size:14px}.today-subhead .help{margin:2px 0 0}
 .today-entry-list{display:grid;gap:6px;margin-top:8px}
 .duration-presets{margin-top:-4px}.duration-presets .chip{min-height:22px;padding:1px 8px;font-size:11px;font-family:JetBrains,monospace}
+
+/* Phase 3 approved Local Projects collapsible header toggle. */
+.local-proj-toggle{padding:2px 6px 2px 2px;gap:8px;justify-content:flex-start;color:var(--ink)}
+.local-proj-toggle h3{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
+.local-proj-toggle .help{margin:0}.local-proj-toggle .ui-ico{color:var(--selected-text)}
+.proj-caret{width:12px;text-align:center;color:var(--muted);font-size:11px}
