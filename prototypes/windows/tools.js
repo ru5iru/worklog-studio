@@ -42,8 +42,8 @@ S['UI-027'] = {
     const p = panel(root, 'Worklog templates', 'Applying a template only prefills Quick Entry (UI-006) without publishing or overwriting dirty notes.');
     const showForm = state.showNewForm || f === 'create-invalid' || f === 'save-error';
     p.append(actions(
-      b(showForm ? 'Hide new template form' : '+ New template', () => { state.showNewForm = !showForm; go('UI-027', 'normal'); }, !showForm),
-      link('Open Today', 'UI-005')
+      b(showForm ? 'Hide new template form' : 'New template', () => { state.showNewForm = !showForm; go('UI-027', 'normal'); }, !showForm, showForm ? 'x' : 'plus'),
+      link('Open Today', 'UI-005', 'normal', 'clock')
     ));
     if (f === 'empty') note(p, 'No saved templates yet. Use "+ New template" to save a reusable entry.');
     if (f === 'create-invalid') note(p, 'Enter a template name and positive duration (for example 30m).', true);
@@ -85,11 +85,12 @@ S['UI-027'] = {
         const applyBtn = b('Apply', () => {
           window.prototypeIssueEntry = { context: tpl.context, description: tpl.description };
           go('UI-006', 'from-issue');
-        }, true);
+        }, true, 'check');
         const delBtn = b('Remove', () => {
           state.templates = state.templates.filter(x => x.id !== tpl.id);
           go('UI-027', state.templates.length ? 'normal' : 'empty');
-        });
+        }, false, 'trash');
+        delBtn.className = 'btn-danger';
         delBtn.setAttribute('aria-label', 'Remove template ' + tpl.name);
         r2.append(actions(applyBtn, delBtn));
         card.append(r1, r2);

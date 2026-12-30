@@ -77,7 +77,7 @@ textarea{padding:6px 8px;border-radius:4px}.flow-form .primary{min-height:28px}
 .issue-controls{grid-template-columns:minmax(200px,1.5fr) minmax(180px,1fr) minmax(120px,.6fr) minmax(140px,.7fr);gap:10px;padding:10px 0;border-block:1px solid var(--line)}
 .issue-controls:has(>#sum-range),.issue-controls:has(#sum-range){grid-template-columns:repeat(2,minmax(160px,280px))}
 .issue-list>li{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.65fr);align-items:center;padding:5px 0;gap:12px}
-.issue-open{border-color:transparent;background:none;border-radius:0;min-height:36px;font-weight:500}
+.issue-open{border-color:transparent;background:none;border-radius:0;min-height:36px;font-weight:500;justify-content:flex-start}
 .issue-list>li>p{font-size:12px;margin:0}.issue-list{margin:8px 0}.issue-inspector-grid{gap:0;min-height:100%}
 .issue-inspector-grid>section:first-child{padding-right:16px}.inspector-panel{padding:0 0 0 16px;background:var(--panel)}
 .issue-inspector-grid .issue-controls{grid-template-columns:1fr 1fr}
@@ -211,3 +211,50 @@ body[data-floating=true] .canvas .flow-panel{max-width:600px}.caption-preview{po
 .palette-results{display:grid;gap:3px;margin-bottom:10px}.palette-group-label{font-size:11px;color:var(--muted);padding:6px 4px 2px;font-weight:600}
 .palette-item{width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:6px 8px;border-radius:4px;font-size:12px}
 .palette-item:hover,.palette-item.selected{background:color-mix(in srgb,var(--accent) 14%,var(--panel));border-color:var(--accent);color:var(--selected-text);font-weight:500}
+
+/* Redesigned desktop buttons, inline SVG icons, and jira-time-tracker TimerChip / FloatingTimer parity. */
+.ui-ico{display:inline-block;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:4px 10px;border:1px solid color-mix(in srgb,var(--control) 65%,var(--line));border-radius:5px;background:var(--soft);color:var(--ink);font-size:12px;font-weight:500;line-height:1.2;transition:background .12s,border-color .12s,filter .12s}
+button:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 8%,var(--soft));border-color:var(--control)}
+button:active:not(:disabled){transform:translateY(0.5px)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.08);border-color:var(--accent)}
+button.btn-ghost{background:transparent;border-color:transparent;color:var(--muted)}
+button.btn-ghost:hover:not(:disabled){background:var(--soft);border-color:transparent;color:var(--ink)}
+button.btn-danger{background:color-mix(in srgb,var(--error) 10%,var(--panel));border-color:color-mix(in srgb,var(--error) 45%,transparent);color:var(--error)}
+button.btn-danger:hover:not(:disabled){background:color-mix(in srgb,var(--error) 18%,var(--panel));border-color:var(--error)}
+button.btn-icon{width:28px;min-width:28px;height:28px;padding:0}
+.workspace-nav a,.nav-secondary button{display:flex;align-items:center;gap:8px;justify-content:flex-start}
+.workspace-nav a .ui-ico,.nav-secondary button .ui-ico{opacity:.8}
+.workspace-nav a[aria-current=page] .ui-ico{opacity:1;color:var(--selected-text)}
+.app-bar .command-trigger{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px;border-radius:5px;background:var(--canvas);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.app-bar .command-trigger:hover{border-color:var(--control);color:var(--ink)}
+.app-bar .command-trigger kbd{margin-left:auto;padding:1px 5px;border-radius:3px;border:1px solid var(--line);background:var(--soft);font-size:10px}
+.prototype-tools button{display:inline-flex;align-items:center;gap:5px}
+
+/* Canonical jira-time-tracker TimerChip (command bar + UI-011) and FloatingTimer (UI-013) */
+.bar-timer-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 4px 2px 3px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:20px;background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.bar-timer-chip[data-paused="true"]{border-color:var(--line);background:var(--soft)}
+.bar-timer-chip[data-paused="true"] .tc-elapsed{color:var(--muted)}
+.bar-timer-readout{padding:2px 6px;min-height:24px;gap:6px;border-radius:4px}
+.bar-timer-readout .tc-elapsed{font:600 13px JetBrains,monospace;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tc-pause{width:34px;height:34px;min-width:34px;padding:0;border-radius:50%;background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tc-pause:hover:not(:disabled){background:var(--accent);filter:brightness(1.1)}
+.tc-pause.tc-pause-sm{width:24px;height:24px;min-width:24px;min-height:24px}
+.tc-pause.tc-pause-sm .ui-ico{width:12px;height:12px}
+.timer-chip{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:8px;margin:12px 0}
+.timer-chip[data-paused="true"]{border-color:var(--line)}
+.timer-chip[data-paused="true"] .tc-elapsed{color:var(--muted)}
+.timer-chip .tc-details{flex:1;min-width:120px}
+.timer-chip .tc-key{display:block;font:600 12px JetBrains,monospace;color:var(--selected-text)}
+.timer-chip .tc-sum{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.timer-chip .tc-elapsed{font:600 20px JetBrains,monospace;font-variant-numeric:tabular-nums;color:var(--ink);min-width:8ch}
+.timer-chip .tc-actions{display:flex;align-items:center;gap:6px}
+.floating-frame{display:flex;align-items:center;gap:10px;padding:10px 12px;width:320px;height:96px;border-radius:8px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--panel)}
+.floating-frame.minimum{width:280px;height:88px;gap:8px;padding:8px 10px}
+.floating-frame[data-paused="true"] .tc-elapsed{opacity:.55}
+.floating-frame .tc-readout{flex:1;min-width:0}
+.floating-frame .tc-key{display:block;font:500 11px JetBrains,monospace;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.floating-frame .tc-elapsed{display:block;font:600 22px/1.2 JetBrains,monospace;font-variant-numeric:tabular-nums;color:var(--ink)}
+.floating-frame.minimum .tc-elapsed{font-size:19px}
+@media(max-width:760px){.bar-timer-readout .key-badge{display:none}.app-bar .command-trigger span{display:none}}

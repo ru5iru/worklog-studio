@@ -24,7 +24,7 @@ function assigned(root,f='normal'){
    chips.append(c);
  }
  const rightTools=el('div','','summary-tools');
- rightTools.append(link('Bulk log','UI-033'),link('Find by key','UI-021'),link('Refresh','UI-020'));
+ rightTools.append(link('Bulk log','UI-033','normal','layers'),link('Find by key','UI-021','normal','search'),link('Refresh','UI-020','normal','refresh'));
  toolbar.append(chips,rightTools);
  root.append(toolbar);
 
@@ -71,7 +71,7 @@ function inspectorContent(p,f){
  // Canonical IssueInspector layout: Identity header + Details KV + inline Quick Log + Recent Worklogs
  const head=el('div','','insp-h');
  const ident=el('div','','inspector-identity');
- const external=link('Open in Jira','UI-022','open-jira');external.id='inspector-external';
+ const external=link('Open in Jira','UI-022','open-jira','external');external.id='inspector-external';
  ident.append(el('span',state.issue.key,'key-badge'),el('span',account().label,'help'),external);
  head.append(ident,el('h2',state.issue.title));
  p.append(head);
@@ -94,9 +94,9 @@ function inspectorContent(p,f){
  field(pair,'insp-quick-date','Date',state.quickDate,v=>{state.quickDate=v;},'date');
  secLog.append(pair);
  const desc=field(secLog,'insp-quick-note','Description',state.quickNote,v=>{state.quickNote=v;},'textarea');desc.rows=2;desc.placeholder='What did you work on?';
- const log=b('Log locally',()=>{window.prototypeIssueEntry={...window.prototypeIssuePresentation.get(),description:state.quickNote||state.issue.title};go('UI-006','from-issue');},true);log.id='inspector-log';
- const start=b('Start / switch timer',()=>{window.prototypeLaunchIssueTimer?.(state.account,state.issue.key);});start.id='inspector-timer';
- const notes=link('Notes','UI-025');notes.id='inspector-notes';
+ const log=b('Log locally',()=>{window.prototypeIssueEntry={...window.prototypeIssuePresentation.get(),description:state.quickNote||state.issue.title};go('UI-006','from-issue');},true,'check');log.id='inspector-log';
+ const start=b('Start timer',()=>{window.prototypeLaunchIssueTimer?.(state.account,state.issue.key);},false,'play');start.id='inspector-timer';
+ const notes=link('Notes','UI-025','normal','notebook');notes.id='inspector-notes';
  secLog.append(actions(log,start,notes));
  p.append(secLog);
 
