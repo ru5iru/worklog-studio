@@ -3673,7 +3673,7 @@
         "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
       ],
       "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "HTML prototype: prototypes/windows/index.html; UI-020, UI-021, UI-022, UI-023, UI-024, UI-025, UI-026"
     },
     {
@@ -3709,7 +3709,7 @@
         "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
       ],
       "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "HTML prototype: prototypes/windows/index.html; UI-030, UI-031, UI-032, UI-033"
     },
     {
@@ -3748,7 +3748,7 @@
         "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
       ],
       "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "HTML prototype: prototypes/windows/index.html; UI-034, UI-035, UI-036, UI-037, UI-038, UI-039"
     },
     {
@@ -3788,7 +3788,7 @@
         "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
       ],
       "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "HTML prototype: prototypes/windows/index.html; UI-040, UI-041, UI-042, UI-043, UI-044, UI-045, UI-046"
     },
     {
@@ -3820,7 +3820,7 @@
         "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
       ],
       "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "HTML prototype: prototypes/windows/index.html; UI-027, UI-028, UI-029"
     },
     {
@@ -3863,7 +3863,7 @@
         "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
       ],
       "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "HTML prototype: prototypes/windows/index.html; UI-047, UI-048, UI-049, UI-050, UI-051, UI-052, UI-053"
     },
     {
@@ -3897,7 +3897,7 @@
         "Walk S1..S12 end to end and independently reconcile every screen/active functional requirement, explicit owner decision, artifact hash and implementation consumer. No product task is implemented or advanced by prototype acceptance."
       ],
       "gate": "Explicit owner approval of the exact reviewed artifact and required review evidence is mandatory before DONE; existing development waits for accepted integration of this gate.",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "surface": "HTML prototype: prototypes/windows/index.html; complete inventory and explicit owner approval"
     },
     {

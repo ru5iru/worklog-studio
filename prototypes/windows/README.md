@@ -1,6 +1,6 @@
 # Windows prototype review
 
-Open index.html directly in a browser; no install, build or server. Keep the adjacent scripts, stylesheet and assets together. This is a JWD-139..143 shell, component, startup, local-work, timer and connection prototype increment, not a product build.
+Open index.html directly in a browser; no install, build or server. Keep the adjacent scripts, stylesheet and assets together. This is the complete JWD-139..149 Windows HTML prototype (revision 1.0, all 54 review surfaces UI-001..054), not a product build.
 
 - UI-001: workspace shell and proposed daily-work hierarchy.
 - UI-054: shared control, row, feedback and nested-dialog styled draft examples.
@@ -8,7 +8,12 @@ Open index.html directly in a browser; no install, build or server. Keep the adj
 - UI-005..010: six owner-confirmed styled local-work surfaces with 59 named scenarios.
 - UI-011..016: six owner-confirmed styled timer/lifecycle surfaces with 47 scenarios.
 - UI-017..019: three owner-confirmed styled connection surfaces with 36 scenarios.
-- UI-020..053: planned; no working screen is implied.
+- UI-020..026 (JWD-144): Assigned Issues, Find by key, responsive Inspector, transient worklogs, separate status transition, protected notes and file exchange.
+- UI-030..033 (JWD-145): Remote edit/delete/Undo staging, duplicate worklog, split staging (original ID preserved on Part 1) and bulk local creation.
+- UI-034..039 (JWD-146): Pending queue, exact per-entry approval, split/bulk outcomes, Base/Local/Latest conflict resolution, Needs checking reconciliation and minimal receipts.
+- UI-040..046 (JWD-147): Summary range/KPIs, List, Week, Projects, independent Heatmap, Jira-wide Estimate Report and combined/local-only CSV export proxy.
+- UI-027..029 (JWD-148): Worklog templates (Apply prefills only), bounded account-qualified recents and owner-approved Ctrl+K Command Palette (slash "/" excluded).
+- UI-047..053 (JWD-149): Preferences, automatic local backups (Daily/Never, 3 copies), portable encrypted export proxy, restore preview/recovery consent, privacy/erase, About/licenses and Windows OS handoff storyboards.
 
 Use the left catalogue or hash links such as index.html#UI-054. Search by surface ID, name or task. Browser Back/Forward follows the reviewed surface. Reset clears ephemeral sample inputs and returns to the shell. No data persists after closing/reloading.
 

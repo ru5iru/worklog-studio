@@ -1,0 +1,83 @@
+{
+  "artifact": "prototypes/windows/index.html",
+  "revision": "1.0",
+  "date": "2026-12-30",
+  "approvalStatus": "pending_owner_approval",
+  "gateTask": "JWD-150",
+  "surfacesTotal": 54,
+  "surfacesImplemented": 54,
+  "ownerDecisions": [
+    {
+      "date": "2026-12-29",
+      "scope": "JWD-139",
+      "decision": "Compact top navigation/status bar with Quick Entry/saved work primary and timer/shortcuts secondary."
+    },
+    {
+      "date": "2026-12-30",
+      "scope": "JWD-140..143",
+      "decision": "Confirmed startup/lock, local-work, compact 320x96/280x88 floating timer, and multi-connection flows."
+    },
+    {
+      "date": "2026-12-30",
+      "scope": "JWD-148",
+      "decision": "Single approved Command Palette shortcut is Ctrl+K (slash '/' excluded; ignored in inputs/textareas/selects and open modal dialogs)."
+    },
+    {
+      "date": "2026-12-30",
+      "scope": "JWD-144..149",
+      "decision": "Completed all remaining surfaces UI-020..053 as styled clickable drafts; final whole-design approval pending JWD-150."
+    }
+  ],
+  "journeys": {
+    "S1": "UI-017..026 (optional multiple Jira accounts)",
+    "S2": "UI-006/007, UI-034..039 (Save locally then publish)",
+    "S3": "UI-011..013 (timer review/switch & compact floating window)",
+    "S4": "UI-002/004, UI-013..016 (tray, second launch, sleep, Quit)",
+    "S5": "UI-023, UI-030..039 (maintenance, split, bulk & exact approvals)",
+    "S6": "UI-040..046, UI-006, UI-030, UI-034 (Summary views & CSV scopes)",
+    "S7": "UI-025..029, UI-047 (notes, templates, recents, Ctrl+K palette, preferences)",
+    "S8": "UI-019, UI-034, UI-038, UI-051 (disconnect vs local erase)",
+    "S9": "UI-034..039, UI-050 (Needs checking reconciliation & restore safety)",
+    "S10": "UI-002..010 (offline first use, local profile & OS lock)",
+    "S11": "UI-048..051 (automatic & portable encrypted backups, safe restore)",
+    "S12": "UI-001..054 (Dark/Light/System, density, contrast, keyboard & 720x540/1120x760/1440x900 reflow)"
+  },
+  "treeSha256": "438f0746f75ee14e342f289b0c8ce0628a8c8e6dcae899631ffa1dbe85f8f917",
+  "files": {
+    "assets/app-icon.svg": "5684b2fcf277c147d7cf95e41692ad154d0b420267485b7c4b9cd72296046bc2",
+    "assets/ibm-plex-sans-latin-400-normal.woff2": "3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e",
+    "assets/ibm-plex-sans-latin-500-normal.woff2": "0717336fb31fcdcde4b8deb3675bb4a0f7f6d484864afcd6751ac29975962203",
+    "assets/ibm-plex-sans-latin-600-normal.woff2": "8960851d691c054ed38e259bdcf1a6190d157b4203ed5bb32c632a863fb8ec2f",
+    "assets/ibm-plex-sans-LICENSE.txt": "d0283623ef57e722fd0eb688a8041589670c608ab780cd3612d06ba6f153d3fd",
+    "assets/jetbrains-mono-latin-400-normal.woff2": "bec5cb12f6f0ef6b7c4c3629e16c110d5fd5b5a222ad4f7c2af968aa5b21e2e5",
+    "assets/jetbrains-mono-latin-600-normal.woff2": "8a3a6b3c215f3fa0d799328aa8467c60e8069a2dad9b848de8209a9c9d079c76",
+    "assets/jetbrains-mono-LICENSE.txt": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
+    "catalogue.js": "6d20c5b9c7c0bdc657a8d032825fb30d0383b62eb7b6d311f0a800c61af9db4d",
+    "connection-fixtures.js": "243e3abda9756d3d8be15a713dcf0badddf08bdc2a0c4082ad67b951a5af2d15",
+    "connections.js": "cf057b53b491b334f5f16d42cca4b6ffe4820fa1139f4e7c63fd3f7159d2ddf6",
+    "coverage.json": "777945954b188891421ee63cd1b9e866ad34515ce743e60320597fa16e0ca56e",
+    "index.html": "e700a1a3b3eef8ce33190ee82e09a904982de9b667d42069353a45b341c6d104",
+    "issue-fixtures.js": "776bca3215a766cba63f72b995be7d2daba87fba8f95082cd561fd9692313b7d",
+    "issue-notes.js": "4275632be4a6258e20fa6dedb8df3c7959288aabc1d984c370e3452ac84b82b5",
+    "issues.js": "a02cea8e1c5527b1461606ba92fcc136a251b8362bbc78ccf6d27999c48f7a92",
+    "local-fixtures.js": "2cd4a970eae000a8e3897f267ab9e514fe824cc011662aaa4021225b3dde46e8",
+    "local-work.js": "82ccfe5f958de2f0c764af9062f9a33e18d6edb2a4ffa207d7ef214fab7363fe",
+    "maintenance-fixtures.js": "9a2382d2156f6f5407c5ff38e1aaed1c7db36a32bfb753c82f9405279fa50652",
+    "maintenance.js": "1cceacbdc5cf39fcb64ff70813ecfee344831dec4191bbcfd70ed723b52620bd",
+    "pending-fixtures.js": "3d97f0727ab4053ce478a396753c9342247432aaf491a1f2d5a9619da5171764",
+    "pending.js": "af29c0a5880b70ec9d0705e5dad15cb63391f50c5d2539eebc327b28d5597408",
+    "prototype.css": "1f27cf3d230cbcf7ce67e9d4a985265f3cd182213bb9cba9e3255c946d769bf4",
+    "prototype.js": "59e6457b06d9fce4b7860eeff85b66de13079a8c12be96f2b3b03447f90df241",
+    "README.md": "67be971630e57851f5172fcb2ebc412db9486cd23826a888cacb8cf44f607ca1",
+    "review.md": "1e9c23b2700fdccb83e114e413b2d265ec5841463fc639e74ab0f48911a8ea0e",
+    "settings-fixtures.js": "fb11911630cbc38b0864d827b1f6a676bb017003debd1c8c6f8f921505db40be",
+    "settings.js": "29438a8ef65b0765ccd845fa6991d1d33b9ebaf43d15a23ce0718a3973e8459b",
+    "startup.js": "bd95cd4a38e071433c2ae3a2ef3d237e3b964fd7501351b448a9af89d84f8575",
+    "summary-fixtures.js": "349717ed07ae74a8c50abd14ff75766c16292324f550a28238ac7b32ea658ebe",
+    "summary.js": "e10cfc9f1e10438d5d0bc52dd78eff73c41b45204b475555480b853b8fee7a70",
+    "timer.js": "67b20a6f20718121560fe0eff0a66859cb4b587dda37945c25754822ffa225df",
+    "tools-fixtures.js": "af80e4c7d5ae71feae563834a95db361c0ccd7b91ec89d9ab05da9453509aed4",
+    "tools.js": "decf8c59c4c2675233a6b270cb9c05e8d41bf895fa1e8e6da1570ee327841978",
+    "workflow-kit.js": "3772f9902f05da17694e27a7d8c918327bec8d9018ff708066b2092bd06cc43e"
+  }
+}

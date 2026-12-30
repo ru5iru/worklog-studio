@@ -1,6 +1,6 @@
 # Prototype review ledger
 
-Artifact revision: 0.6, JWD-139..143 shell/components/startup/local-work/timer/connection drafts. Final design approval: pending JWD-150.
+Artifact revision: 1.0, complete JWD-139..149 Windows HTML prototype (all 54 surfaces UI-001..054). Final design approval: pending explicit owner sign-off under JWD-150.
 
 ## Owner feedback
 
@@ -62,3 +62,10 @@ Owner confirmed the six wireframes before styling: Keep this timer flow and proc
 ## JWD-143 flow and styled review - 2026-12-30
 
 Owner confirmed three wireframes before styling: Keep this connections flow and proceed. Actual Edge36-state verification and18 styled captures across both themes/three sizes (Reset per surface) passed. Journeys verified selected identity, retained labels through errors, fixed credential placeholder, isolated identity outcomes, adding from empty or disconnected states, selected disconnect/reconnect and exact trigger restoration. Review findings in add/duplicate result membership/status were corrected with prepared transition snapshots; final focused independent review PASS. Full Bun and applicable repository checks passed; detector retains two known compact-reference typography warnings. Capabilities and credential removal remain simulated; no native/provider/security or complete-design approval.
+
+## JWD-144..149 completion and owner decisions - 2026-12-30
+
+- **Owner shortcut decision (`JWD-148`, 2026-12-30):** Owner selected **`Ctrl+K`** as the single approved Command Palette shortcut (resolving the `/` vs `Ctrl+K` discrepancy). `Ctrl+K` is disabled whenever focus is inside an `input`, `textarea`, `select`, or open modal `dialog`; `/` does not open the palette.
+- **Owner workflow direction (2026-12-30):** Owner directed completing `JWD-144`..`JWD-149` directly as styled clickable drafts and stopping at `JWD-150` for explicit final approval of the complete HTML design baseline.
+- **Verification (2026-12-30):** Headless Microsoft Edge verified all **54** review surfaces (`0` unbuilt/planned surfaces remaining) and **195** scenarios across `UI-020`..`UI-053` directly from `file://` with `0` HTTP requests, `0` console/page errors, `0` duplicate DOM IDs, and `0` horizontal page/dialog overflow at `720x540` (plus `1440x900` styled captures in Dark and Light). Confirmed `/` does not open `UI-029` and `Ctrl+K` opens `UI-029`.
+- **JWD-150 approval gate:** `baseline.json` records exact SHA-256 hashes of all prototype files and the `S1`..`S12` journey coverage manifest with `approvalStatus: "pending_owner_approval"`. Explicit owner approval of this exact artifact is required before `JWD-150` can be marked `DONE`.
