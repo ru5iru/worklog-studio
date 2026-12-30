@@ -81,3 +81,5 @@ JWD-140 adds owner-confirmed startup/profile/lock drafts with30 synthetic scenar
 JWD-141 extends the confirmed shell with Today, local entry, destination, project/task and local removal/Undo prototypes (UI-005..010), inheriting the reference visual system. Owner flow review preceded styling; prepared date/zone/offset snapshots preserve selected context without business calculations. See [JWD-141 evidence](evidence/JWD-141.md); final exact-artifact approval remains JWD-150.
 
 JWD-142 extends the reference system with owner-confirmed timer/lifecycle prototypes UI-011..016, including compact logical floating frames and composed note/Quit decisions. See [JWD-142 evidence](evidence/JWD-142.md); native geometry and exact-artifact approval remain separate gates.
+
+JWD-143 adds owner-confirmed connection prototypes UI-017..019 in the reference style, with selected identity and preserved account membership/status through prepared outcomes. See [JWD-143 evidence](evidence/JWD-143.md); real provider/native behavior and final design approval remain separate.

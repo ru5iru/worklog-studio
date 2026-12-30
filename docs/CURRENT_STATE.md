@@ -43,3 +43,5 @@ JWD-140 is locally DONE on2026-12-30: UI-002/003/004 are owner-confirmed styled 
 JWD-141 locally DONE on 2026-12-30: UI-005..010 are owner-confirmed styled local-work drafts, 59 scenarios and selected-row/DST/Undo/project/task regressions passed actual Edge. Independent findings resolved; full Bun and applicable repository checks passed. UI-011..053 remain planned; JWD-142 is next in the batch. Prepared fixture outcomes do not prove storage or provider behavior.
 
 JWD-142 locally DONE on2026-12-30: UI-011..016 owner-confirmed styled timer/lifecycle drafts,47-state browser and linked-journey checks PASS; independent findings resolved, full quality gate passed. Compact320x96/280x88 previews are logical content only, with native sizing/scaling still pending. UI-017..053 remain planned; JWD-143 is next.
+
+JWD-143 locally DONE on2026-12-30: UI-017..019 owner-confirmed styled connection drafts,36-state Edge journeys and full quality gate PASS; independent findings resolved. UI-020..053 remain planned; JWD-144 next. No actual token/provider/credential operation or complete-design approval.
