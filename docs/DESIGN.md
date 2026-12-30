@@ -74,4 +74,6 @@ Prototype assets live under `prototypes/windows/`, separate from application ent
 
 Only explicit owner approval of an exact reviewed artifact closes the design gate. Merge/CI or this planning request does not approve its screens. Before closing JWD-150, reconcile the implementation delta rather than assuming every new layout fits an old correction. Approved interaction changes update affected design diagrams; native verification status never advances because an HTML mock-up works.
 
-JWD-139 execution increment: UI-001/UI-054 have isolated styled drafts following owner-confirmed shell grouping. The [prototype ledger](../prototypes/windows/review.md) records feedback and the selected-Light-text contrast finding and its2026-12-30 resolution. This remains an unfinished prototype task, not product implementation or JWD-150 design approval.
+JWD-139 execution increment: UI-001/UI-054 have isolated styled drafts following owner-confirmed shell grouping. The [prototype ledger](../prototypes/windows/review.md) records feedback and the selected-Light-text contrast finding and its2026-12-30 resolution. JWD-139 is locally DONE at2a42d46; this is not product implementation or JWD-150 design approval.
+
+JWD-140 adds owner-confirmed startup/profile/lock drafts with30 synthetic scenarios. [Task evidence](evidence/JWD-140.md) records intent-specific lock outcomes, browser and independent review, and quality checks. No runtime flow/diagram implementation status changes.

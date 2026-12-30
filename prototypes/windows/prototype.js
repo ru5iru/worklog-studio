@@ -7,7 +7,7 @@
   const link = (text, id) => { const a = el('a', text); a.href = '#' + id; return a; };
   const groups = { 'JWD-139':'Shell & shared components', 'JWD-140':'Startup & lock', 'JWD-141':'Today & local work', 'JWD-142':'Timer & Windows lifecycle', 'JWD-143':'Connections', 'JWD-144':'Issues & notes', 'JWD-145':'Worklog maintenance', 'JWD-146':'Pending & recovery', 'JWD-147':'Summary & export', 'JWD-148':'Personal tools', 'JWD-149':'Settings & recovery' };
   const orderedTasks = Object.keys(groups);
-  const currentId = () => catalogue.some(s => s.id === location.hash.slice(1)) ? location.hash.slice(1) : 'UI-001';
+  const currentId = () => catalogue.some(s => s.id === location.hash.slice(1).split('/')[0]) ? location.hash.slice(1).split('/')[0] : 'UI-001';
   function renderCatalogue() {
     const query = byId('search').value.trim().toLowerCase();
     const visible = catalogue.filter(s => (s.id + ' ' + s.name + ' ' + s.task).toLowerCase().includes(query));
@@ -16,7 +16,7 @@
       const surfaces = visible.filter(s => s.task === task); if (!surfaces.length) continue;
       byId('catalogue').append(el('div', groups[task], 'group'));
       for (const s of surfaces) {
-        const a = link(s.name, s.id); a.append(el('small', s.id + ' | ' + (s.stage === 'wireframe' ? 'Styled draft' : 'Planned')));
+        const a = link(s.name, s.id); a.append(el('small', s.id + ' | ' + (window.prototypeScreens?.[s.id] ? (window.prototypeScreens[s.id].layoutReviewed ? 'Styled draft' : 'Wireframe for review') : s.stage === 'wireframe' ? 'Styled draft' : 'Planned')));
         if (s.id === currentId()) a.setAttribute('aria-current', 'page');
         byId('catalogue').append(a);
       }
@@ -50,15 +50,31 @@
     const s=catalogue.find(x=>x.id===currentId()); byId('surface-id').textContent=s.id+' | '+s.form+' | '+s.task;
     byId('surface-name').textContent=s.name;byId('surface-description').textContent=s.id==='UI-001'?'Owner-confirmed shell hierarchy; styled draft for review.':s.id==='UI-054'?'Shared components: theme, density, state and keyboard review.':'This surface has not been built. Its scope is shown for traceable review.';
     byId('stage').textContent=s.stage==='wireframe'?'Styled draft | layout confirmed':'Planned | not implemented';
-    byId('canvas').replaceChildren();byId('feedback').hidden=true;
+    byId('canvas').replaceChildren();byId('canvas').dataset.scenario=location.hash.split('/')[1] || 'normal';byId('feedback').hidden=true;
     document.querySelectorAll('.app-bar nav a').forEach(a=>a.removeAttribute('aria-current'));
-    if(s.id==='UI-001') { document.querySelector('.app-bar nav a').setAttribute('aria-current','page');shell(); }
+    const workflow=window.prototypeScreens?.[s.id];
+    const scenario=location.hash.split('/')[1] || 'normal';
+    const controls=byId('workflow-controls');controls.replaceChildren();controls.hidden=!workflow;
+    document.documentElement.dataset.fidelity=workflow && !workflow.layoutReviewed ? 'wireframe' : 'styled';
+    const locked=s.id==='UI-004' && ['normal','verifying','cancelled','failed','unavailable'].includes(scenario);
+    document.querySelector('.app-bar nav').hidden=['UI-002','UI-003'].includes(s.id) || locked;
+    document.querySelector('.status-bar span').textContent=s.id==='UI-002'?'Opening local workspace':s.id==='UI-003'?'Local setup | works offline':locked?'Workspace locked | contents hidden':'Local workspace | no connected accounts';
+    if(workflow){
+      byId('stage').textContent=workflow.layoutReviewed?'Styled draft | review pending':'Wireframe | layout review pending';
+      byId('surface-description').textContent='Synthetic scenario. No actual storage, OS verification or provider operation.';
+      const label=el('label','Scenario');label.htmlFor='workflow-scenario';const select=el('select');select.id='workflow-scenario';
+      for(const [value,name] of workflow.scenarios){const o=el('option',name);o.value=value;select.append(o);}select.value=workflow.scenarios.some(x=>x[0]===scenario)?scenario:'normal';
+      select.addEventListener('change',()=>{location.hash=s.id+'/'+select.value;});
+      controls.append(label,select,el('span',workflow.layoutReviewed?'Styled draft after owner layout review':'Review layout and paths before styling.','help'));
+    }
+    if(workflow) workflow.render(byId('canvas'),scenario);
+    else if(s.id==='UI-001') { document.querySelector('.app-bar nav a').setAttribute('aria-current','page');shell(); }
     else if(s.id==='UI-054') gallery();
     else {const pane=el('div','','empty');pane.append(el('h3',s.name+' is planned'),el('p',s.states),el('p','Owner: '+s.task+' | Requirements: '+s.requirements.join(', ')),link('Return to shell','UI-001'));byId('canvas').append(pane);}
     renderCatalogue();
   }
   byId('search').addEventListener('input',renderCatalogue);
-  byId('reset').addEventListener('click',()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close('reset'));byId('search').value='';byId('sample-description').value='Review the local worklog flow';if(location.hash==='#UI-001')render();else location.hash='UI-001';byId('screen').focus();});
+  byId('reset').addEventListener('click',()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close('reset'));byId('search').value='';(window.prototypeResetters || []).forEach(reset=>reset());byId('sample-description').value='Review the local worklog flow';if(location.hash==='#UI-001')render();else location.hash='UI-001';byId('screen').focus();});
   byId('nested-open').addEventListener('click',()=>byId('confirm-dialog').showModal());
   byId('confirm-dialog').addEventListener('close',()=>{if(byId('confirm-dialog').returnValue==='discard'){byId('sample-description').value='';} });
   byId('sample-dialog').addEventListener('close',()=>{if(byId('sample-dialog').returnValue==='save'){byId('feedback').textContent='Sample save only - nothing was saved to disk or published.';byId('feedback').hidden=false;}});

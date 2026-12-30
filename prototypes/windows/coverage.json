@@ -1,5 +1,5 @@
 {
-  "revision": "0.2",
+  "revision": "0.3",
   "surfaces": [
     {
       "id": "UI-001",
@@ -23,9 +23,19 @@
         "NFR-008"
       ],
       "location": "index.html#UI-002",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "ready",
+        "interrupted",
+        "unsupported",
+        "unavailable",
+        "corrupt",
+        "second-launch"
+      ],
+      "inapplicableStates": "No provider history, pagination, publication or actual OS authentication; offline is the default. Empty profile input is validation, not a missing-data dashboard."
     },
     {
       "id": "UI-003",
@@ -36,9 +46,17 @@
         "FR-045"
       ],
       "location": "index.html#UI-003",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "validation",
+        "creating",
+        "failure",
+        "created"
+      ],
+      "inapplicableStates": "No provider history, pagination, publication or actual OS authentication; offline is the default. Empty profile input is validation, not a missing-data dashboard."
     },
     {
       "id": "UI-004",
@@ -48,9 +66,30 @@
         "FR-011"
       ],
       "location": "index.html#UI-004",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "verifying",
+        "cancelled",
+        "failed",
+        "unavailable",
+        "unlocked",
+        "lock-settings",
+        "enable",
+        "disable",
+        "enable-success",
+        "disable-success",
+        "enable-cancelled",
+        "disable-cancelled",
+        "enable-failed",
+        "disable-failed",
+        "enable-unavailable",
+        "disable-unavailable",
+        "open"
+      ],
+      "inapplicableStates": "No provider history, pagination, publication or actual OS authentication; offline is the default. Empty profile input is validation, not a missing-data dashboard."
     },
     {
       "id": "UI-005",

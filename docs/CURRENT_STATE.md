@@ -30,10 +30,12 @@ After plan acceptance/integration, JWD-139 is the first eligible task. Existing 
 
 The preceding audit ran 34 frontend tests and TypeScript checks successfully, compared source tokens and reviewed saved native captures. The Impeccable source detector reported no pattern findings. These checks did not repeat the live native interaction, performance, minimum-size or DPI walkthrough. Reviewed PNGs are 1920x1013; do not infer 720x540 or floating-window acceptance from them. Source-backed defects and the owner floating-size observation require fresh exact-candidate native evidence in their implementing tasks. Historical evidence and DONE status remain intact.
 
-## JWD-139 prototype work in progress
+## Historical JWD-139 checkpoint (2026-12-29)
 
 The prototype plan was integrated through PR #10 at 45cbb22. The owner requested the first three prototype tasks (JWD-139..141) as a consecutive batch. The isolated shell and shared-component prototype draft now exists at `prototypes/windows/index.html` on `task/jwd-139-prototype-shell`. JWD-139 is IN_PROGRESS: the owner confirmed shell grouping before styling; styled browser checks passed. Independent review found selected Light navigation text contrast below target; correction and final local acceptance remain pending. UI-002..053 are explicitly planned, not implemented; JWD-140/141 remain TODO. No full-design approval, production/native change or completed-task status change is claimed. See [JWD-139 evidence](evidence/JWD-139.md) and [prototype instructions](../prototypes/windows/README.md).
 
 ## Prototype batch progress - 2026-12-30
 
 JWD-139 is locally DONE after selected-Light-text contrast correction (rendered5.50:1), repeated browser interactions/theme/density/size coverage, independent fix review and fresh complete bun quality gate. The owner authorized completion of the prototype task set as a consecutive same-phase batch. Each next workflow retains wireframe review before styling and its own record/checks/commit. UI-002..053 are still planned at this increment; JWD-150 exact-artifact approval and integration remain mandatory before existing development resumes.
+
+JWD-140 is locally DONE on2026-12-30: UI-002/003/004 are owner-confirmed styled drafts with30 explicit scenarios, separate lock/unlock and preference-change outcomes, retained local setup inputs and labelled OS/storage simulations. Browser and full quality gates passed; independent findings resolved. UI-005..053 remain planned. JWD-141 is next in the authorized batch. No production behavior or JWD-150 approval is claimed.
