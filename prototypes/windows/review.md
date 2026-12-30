@@ -1,12 +1,12 @@
 # Prototype review ledger
 
-Artifact revision: 0.5, JWD-139..142 shell/components/startup/local-work/timer drafts. Final design approval: pending JWD-150.
+Artifact revision: 0.6, JWD-139..143 shell/components/startup/local-work/timer/connection drafts. Final design approval: pending JWD-150.
 
 ## Owner feedback
 
 2026-12-29: owner selected Keep this layout and proceed after reviewing the recommended compact top navigation/status bar with Quick Entry/saved work primary and timer/shortcuts secondary. This confirms the shell arrangement and permits styling. It does not approve future screens or the whole design.
 
-UI-001..016 and UI-054 have low-fidelity evidence and styled draft states. coverage.json maps all 54 surfaces; UI-017..053 stay planned. UI-054 feedback selector covers normal, empty, loading, success, validation, error, offline, incomplete, unsaved and Needs checking. OS/credential/provider-specific states are inapplicable to this shell and remain owned by later workflow tasks.
+UI-001..019 and UI-054 have low-fidelity evidence and styled draft states. coverage.json maps all 54 surfaces; UI-020..053 stay planned. UI-054 feedback selector covers normal, empty, loading, success, validation, error, offline, incomplete, unsaved and Needs checking. OS/credential/provider-specific states are inapplicable to this shell and remain owned by later workflow tasks.
 
 ## Proposed accessible pairings
 
@@ -58,3 +58,7 @@ JWD-141 styled review: all 59 scenarios passed actual Edge narrow overflow/uniqu
 ## JWD-142 flow and styled review - 2026-12-30
 
 Owner confirmed the six wireframes before styling: Keep this timer flow and proceed. Compact 320x96/280x88 floating composition, main review before save/switch/discard, sleep include/exclude, close-to-tray retention and dirty-note guard before three timer Quit choices are confirmed for styled review. Actual Edge47-state matrix and end-to-end journeys passed; 36 normal captures at three sizes in both themes reset each surface to the original sample, plus12 floating variants. Independent findings in shared fresh-session values, failure state, idle lifecycle, note guard and purpose-aware saving were corrected; focused final review PASS. Sleep include/exclude show prepared65m/45m once-only consequences. Full Bun and final repository/security checks passed. Detector retains two compact-reference typography warnings, not a clean PASS. No native, runtime clock or complete-design approval.
+
+## JWD-143 flow and styled review - 2026-12-30
+
+Owner confirmed three wireframes before styling: Keep this connections flow and proceed. Actual Edge36-state verification and18 styled captures across both themes/three sizes (Reset per surface) passed. Journeys verified selected identity, retained labels through errors, fixed credential placeholder, isolated identity outcomes, adding from empty or disconnected states, selected disconnect/reconnect and exact trigger restoration. Review findings in add/duplicate result membership/status were corrected with prepared transition snapshots; final focused independent review PASS. Full Bun and applicable repository checks passed; detector retains two known compact-reference typography warnings. Capabilities and credential removal remain simulated; no native/provider/security or complete-design approval.

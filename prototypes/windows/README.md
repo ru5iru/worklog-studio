@@ -1,13 +1,14 @@
 # Windows prototype review
 
-Open index.html directly in a browser; no install, build or server. Keep the adjacent scripts, stylesheet and assets together. This is a JWD-139..142 shell, component, startup, local-work and timer prototype increment, not a product build.
+Open index.html directly in a browser; no install, build or server. Keep the adjacent scripts, stylesheet and assets together. This is a JWD-139..143 shell, component, startup, local-work, timer and connection prototype increment, not a product build.
 
 - UI-001: workspace shell and proposed daily-work hierarchy.
 - UI-054: shared control, row, feedback and nested-dialog styled draft examples.
 - UI-002/003/004: styled startup, local-profile and OS-lock drafts with 30 explicit scenarios.
 - UI-005..010: six owner-confirmed styled local-work surfaces with 59 named scenarios.
 - UI-011..016: six owner-confirmed styled timer/lifecycle surfaces with 47 scenarios.
-- UI-017..053: planned; no working screen is implied.
+- UI-017..019: three owner-confirmed styled connection surfaces with 36 scenarios.
+- UI-020..053: planned; no working screen is implied.
 
 Use the left catalogue or hash links such as index.html#UI-054. Search by surface ID, name or task. Browser Back/Forward follows the reviewed surface. Reset clears ephemeral sample inputs and returns to the shell. No data persists after closing/reloading.
 
@@ -22,3 +23,5 @@ Startup flow confirmed by owner on 2026-12-30, after wireframes and before styli
 Local-work flow confirmed by owner on 2026-12-30 before styling. Review `index.html#UI-005/dst` or `index.html#UI-010/undo-error`. Selected-row context carries explicit start/date/zone/offset and optional project/task into detail, edit and removal; result states select prepared snapshots, not a working database. Navigation/save-failure retain ephemeral typed drafts; Reset clears them. A destination remains unpublished, local removal never deletes provider records, and only explicit Undo restores its sample. Project/task archive results preserve selected context.
 
 Timer flow confirmed before styling on 2026-12-30. Review `index.html#UI-013/minimum` and `index.html#UI-016/dirty-note`. One ephemeral session is shared across main/floating/review; all elapsed/start/sleep values are prepared. Reset returns the original running sample. Floating frames are 320x96/280x88 logical client previews, excluding browser/OS decoration. No native always-on-top, DPI, tray, sleep detection or actual Quit is performed.
+
+Connections flow confirmed before styling on2026-12-30. Review `index.html#UI-017/empty` and `index.html#UI-018/mismatch`. Tokens are fixed read-only placeholders, identities use .invalid domains, and capabilities/credential removal are simulated. Selected-account outcomes preserve other account membership/status and retain unpublished/Needs checking data. Display labels are ephemeral and Reset restores them. No future provider or Jira OAuth login is presented as working.

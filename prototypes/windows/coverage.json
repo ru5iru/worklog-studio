@@ -1,5 +1,5 @@
 {
-  "revision": "0.5",
+  "revision": "0.6",
   "surfaces": [
     {
       "id": "UI-001",
@@ -384,9 +384,33 @@
         "FR-028"
       ],
       "location": "index.html#UI-017",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "empty",
+        "loading",
+        "error",
+        "offline",
+        "unavailable",
+        "long",
+        "added",
+        "renamed",
+        "work-disconnected",
+        "personal-disconnected",
+        "client-disconnected",
+        "work-personal-disconnected",
+        "added-personal-disconnected",
+        "added-personal-client-disconnected",
+        "added-work-disconnected",
+        "added-work-client-disconnected",
+        "added-work-personal-disconnected",
+        "added-work-personal-client-disconnected",
+        "client-only",
+        "client-only-disconnected"
+      ],
+      "inapplicableStates": "Fixed read-only sample token and .invalid identities. No credential input, verification network request, real capabilities, credential removal or persistence. Prepared membership/status outcomes preserve unrelated accounts; provider/native/security acceptance remains separate."
     },
     {
       "id": "UI-018",
@@ -396,9 +420,23 @@
         "FR-027"
       ],
       "location": "index.html#UI-018",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "edit",
+        "reverify",
+        "verifying",
+        "verified",
+        "invalid",
+        "timeout",
+        "mismatch",
+        "duplicate",
+        "error",
+        "saved"
+      ],
+      "inapplicableStates": "Fixed read-only sample token and .invalid identities. No credential input, verification network request, real capabilities, credential removal or persistence. Prepared membership/status outcomes preserve unrelated accounts; provider/native/security acceptance remains separate."
     },
     {
       "id": "UI-019",
@@ -408,9 +446,16 @@
         "FR-027"
       ],
       "location": "index.html#UI-019",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "disconnecting",
+        "error",
+        "disconnected"
+      ],
+      "inapplicableStates": "Fixed read-only sample token and .invalid identities. No credential input, verification network request, real capabilities, credential removal or persistence. Prepared membership/status outcomes preserve unrelated accounts; provider/native/security acceptance remains separate."
     },
     {
       "id": "UI-020",
