@@ -142,3 +142,52 @@ body[data-floating=true] .canvas .flow-panel{max-width:600px}.caption-preview{po
 @media(max-width:760px){:root{--desktop-nav:112px}.app-bar strong{display:none}.app-bar{gap:6px;padding:0 8px}.app-bar .workspace-tools{gap:2px}.desktop-body>.canvas{padding:10px 8px}.daily-grid{display:flex;flex-direction:column;gap:16px}.saved-region{width:100%;padding:0;order:0}.quick-entry-pane{width:100%;padding:12px 0 0;border:0;border-top:1px solid var(--line);order:1}.quick-entry-pane .field-pair{grid-template-columns:1fr 1fr}.desktop-sidebar a{padding:7px 8px}.caption-preview{display:none}.issue-list>li{display:flex;flex-wrap:wrap;gap:4px 10px}.issue-open{flex-basis:100%}.status-bar>span:first-child{max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prototype-tools>span{display:none}.section-tabs{gap:2px}.section-tabs button{padding:4px 6px}.desktop-body .flow-panel{max-width:100%}}
 
 .daily-grid{min-height:0}.desktop-owned-dialog{max-width:780px}.desktop-owned-dialog>.flow-panel{margin:0}.desktop-owned-background{pointer-events:none}
+
+/* Canonical jira-time-tracker Summary alignment (command row, 4-KPI strip, Week table, List entries, Projects drilldown, 3-month Heatmap, Estimate Report). */
+.summary-command-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.chip-group{display:inline-flex;gap:4px;flex-wrap:wrap}.chip{min-height:26px;padding:3px 9px;font-size:12px;border-radius:4px;background:var(--soft);border:1px solid var(--line)}
+.chip.active{background:color-mix(in srgb,var(--accent) 16%,var(--panel));border-color:var(--accent);color:var(--selected-text);font-weight:600}
+.summary-date-stepper{display:inline-flex;align-items:center;gap:6px;font-size:12px}.summary-date-stepper button{min-height:26px;padding:2px 8px}
+.summary-view-tabs{border-bottom:0;margin:0;padding:0;gap:2px}
+.summary-tools{display:inline-flex;align-items:center;gap:6px;margin-left:auto}.summary-tools select{width:auto;min-height:26px;padding:2px 8px;font-size:12px}
+.summary-dates{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}.summary-dates .flow-field{width:170px}
+.summary-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line);margin-bottom:8px}
+.summary-kpi{padding:8px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}.summary-kpi:last-child{border-right:0}
+.summary-kpi .stat-label{font-size:11px;color:var(--muted)}.summary-kpi strong{font:600 18px/1.2 JetBrains,monospace;font-variant-numeric:tabular-nums}.summary-kpi .stat-sub{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.summary-scope-bar{font-size:11px;color:var(--muted);margin:0 0 12px}
+.summary-table-wrap{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.week-table,.report-table{width:100%;border-collapse:collapse;font-size:12px}
+.week-table th,.week-table td,.report-table th,.report-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.week-table thead th,.report-table thead th{background:var(--soft);font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+.week-table th.day,.week-table td.day{text-align:center;min-width:64px}.week-table td.weekend,.week-table th.weekend{background:color-mix(in srgb,var(--soft) 55%,var(--panel))}
+.week-table .dnum{font-weight:600;color:var(--ink)}.week-table .ddow{font-size:10px;color:var(--muted)}
+.week-table .issue-cell{display:flex;flex-direction:column;gap:2px;min-width:170px}.week-table .issue-cell .ttl{font-weight:400;color:var(--muted);font-size:11px}
+.week-table .total,.report-table .mono-cell{text-align:right;font-family:JetBrains,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.summary-day-button{width:100%;min-height:30px;padding:3px 4px;border:0;background:transparent;font-family:JetBrains,monospace;font-size:12px;color:var(--muted);border-radius:4px}
+.summary-day-button:hover{background:var(--soft)}.week-table td.has .summary-day-button{color:var(--selected-text);font-weight:600}
+.week-table .target-row progress,.summary-projects progress{width:100%;height:7px;accent-color:var(--accent)}
+.week-table .foot th,.week-table .foot td,.report-summary-row th,.report-summary-row td{font-weight:600;background:var(--soft);border-bottom:0}
+.key-badge{display:inline-block;padding:1px 6px;border-radius:4px;background:color-mix(in srgb,var(--accent) 15%,var(--panel));color:var(--selected-text);font:600 11px JetBrains,monospace;width:fit-content}
+.summary-search{max-width:420px;margin-bottom:12px}
+.day-group{margin-bottom:14px}.day-header{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:var(--soft);border:1px solid var(--line);border-radius:4px;font-size:12px;font-weight:600;margin-bottom:6px}
+.day-total{font-family:JetBrains,monospace;color:var(--selected-text)}
+.wl-entry{padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--panel);margin-bottom:6px}
+.wl-row1{display:flex;align-items:center;gap:8px;margin-bottom:4px}.wl-title{flex:1;font-weight:500;min-width:0;overflow-wrap:anywhere}.wl-dur{font:600 12px JetBrains,monospace;white-space:nowrap}
+.wl-row2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.wl-desc{flex:1;min-width:140px}.wl-meta{white-space:nowrap}
+.summary-projects{display:grid;gap:8px}.proj-section{border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:hidden}
+.proj-row{width:100%;display:grid;grid-template-columns:110px minmax(60px,1fr) 120px;align-items:center;gap:12px;padding:10px 12px;border:0;background:transparent;text-align:left;border-radius:0}
+.proj-key{font:600 12px JetBrains,monospace}.proj-meta{text-align:right;font:12px JetBrains,monospace;color:var(--muted)}
+.proj-drilldown{border-top:1px solid var(--line);padding:6px 12px;display:grid;gap:6px;background:var(--canvas)}
+.proj-drill-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.proj-drill-title{flex:1;min-width:140px;color:var(--muted)}.proj-drill-dur{font-family:JetBrains,monospace}
+.heatmap-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hm-months-wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hm-month-block{border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--panel);min-width:0}.hm-month-title{font-size:13px;margin:0 0 8px}
+.hm-dow-headers,.hm-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.hm-dow-headers span{text-align:center;font-size:10px;color:var(--muted);margin-bottom:4px}
+.hm-cell{min-height:26px;padding:0;border:1px solid transparent;border-radius:4px;font-size:11px;display:flex;align-items:center;justify-content:center}
+.hm-cell.hm-empty{visibility:hidden}.hm-cell.hm-today{border-color:var(--accent);font-weight:700}
+.hm-0{background:var(--soft);color:var(--muted)}.hm-low1{background:color-mix(in srgb,var(--accent) 18%,var(--panel))}.hm-low2{background:color-mix(in srgb,var(--accent) 34%,var(--panel))}.hm-low3{background:color-mix(in srgb,var(--accent) 52%,var(--panel))}.hm-goal{background:var(--success);color:#071323;font-weight:600}.hm-over1{background:var(--warning);color:#071323}.hm-over2{background:color-mix(in srgb,var(--error) 75%,var(--panel));color:#071323}.hm-over3{background:var(--error);color:#071323}
+.hm-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:11px;color:var(--muted)}.summary-legend-item{display:inline-flex;align-items:center;gap:4px}.hm-legend .hm-cell{width:14px;height:14px;min-height:14px;pointer-events:none}
+.summary-heatmap-detail{margin-top:12px;border-left:2px solid var(--accent);padding:6px 12px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}.summary-heatmap-detail strong{color:var(--ink)}
+.report-filter-chips{margin-bottom:10px}.summary-report-title{min-width:180px}.variance{font-family:JetBrains,monospace;font-weight:600}.variance.over{color:var(--error)}.variance.under{color:var(--success)}.variance.none{color:var(--muted)}
+@media(max-width:950px){.summary-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-kpi{border-bottom:1px solid var(--line)}.hm-months-wrap{grid-template-columns:1fr}.summary-tools{margin-left:0}}
