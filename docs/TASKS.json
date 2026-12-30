@@ -3562,7 +3562,7 @@
         "Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior."
       ],
       "gate": "Review this workflow with the owner and record feedback; final complete-design approval belongs to JWD-150, not a screenshot or synthetic success.",
-      "status": "TODO",
+      "status": "DONE",
       "surface": "HTML prototype: prototypes/windows/index.html; UI-005, UI-006, UI-007, UI-008, UI-009, UI-010"
     },
     {

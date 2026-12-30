@@ -1,5 +1,5 @@
 {
-  "revision": "0.3",
+  "revision": "0.4",
   "surfaces": [
     {
       "id": "UI-001",
@@ -100,9 +100,25 @@
         "FR-039"
       ],
       "location": "index.html#UI-005",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "bound",
+        "empty",
+        "offline",
+        "error",
+        "no-results",
+        "long",
+        "midnight",
+        "dst",
+        "saved",
+        "removed",
+        "undo-expired",
+        "undo-error"
+      ],
+      "inapplicableStates": "No actual persistence, provider mutation or domain calculation. Totals/calendar/outcomes are prepared fixtures. Offline local work is supported; incomplete Jira history belongs to later read/report views."
     },
     {
       "id": "UI-006",
@@ -113,9 +129,23 @@
         "FR-024"
       ],
       "location": "index.html#UI-006",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "edit",
+        "edit-error",
+        "edited",
+        "validation",
+        "saving",
+        "error",
+        "saved",
+        "unsaved",
+        "midnight",
+        "dst"
+      ],
+      "inapplicableStates": "No actual persistence, provider mutation or domain calculation. Totals/calendar/outcomes are prepared fixtures. Offline local work is supported; incomplete Jira history belongs to later read/report views."
     },
     {
       "id": "UI-007",
@@ -126,9 +156,18 @@
         "FR-037"
       ],
       "location": "index.html#UI-007",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "bound",
+        "no-connections",
+        "error",
+        "unbind",
+        "unbound"
+      ],
+      "inapplicableStates": "No actual persistence, provider mutation or domain calculation. Totals/calendar/outcomes are prepared fixtures. Offline local work is supported; incomplete Jira history belongs to later read/report views."
     },
     {
       "id": "UI-008",
@@ -137,9 +176,23 @@
         "FR-023"
       ],
       "location": "index.html#UI-008",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "archived",
+        "personal-archived",
+        "website-archived",
+        "empty",
+        "error",
+        "no-results",
+        "saved",
+        "research-active",
+        "planning-archived",
+        "design-archived"
+      ],
+      "inapplicableStates": "No actual persistence, provider mutation or domain calculation. Totals/calendar/outcomes are prepared fixtures. Offline local work is supported; incomplete Jira history belongs to later read/report views."
     },
     {
       "id": "UI-009",
@@ -148,9 +201,23 @@
         "FR-023"
       ],
       "location": "index.html#UI-009",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "edit",
+        "task",
+        "task-edit",
+        "task-archive",
+        "task-unarchive",
+        "archive",
+        "unarchive",
+        "error",
+        "task-error",
+        "saved"
+      ],
+      "inapplicableStates": "No actual persistence, provider mutation or domain calculation. Totals/calendar/outcomes are prepared fixtures. Offline local work is supported; incomplete Jira history belongs to later read/report views."
     },
     {
       "id": "UI-010",
@@ -160,9 +227,19 @@
         "FR-024"
       ],
       "location": "index.html#UI-010",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner confirmed 2026-12-30",
+      "designApproval": "pending",
+      "scenarios": [
+        "normal",
+        "removing",
+        "error",
+        "removed",
+        "undo-restored",
+        "undo-expired",
+        "undo-error"
+      ],
+      "inapplicableStates": "No actual persistence, provider mutation or domain calculation. Totals/calendar/outcomes are prepared fixtures. Offline local work is supported; incomplete Jira history belongs to later read/report views."
     },
     {
       "id": "UI-011",
