@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const screens=window.prototypeScreens,F=window.prototypeLocalFixtures;
-const initial=()=>({drafts:{},selected:F.days.normal.rows[0],dayKey:'normal',dayReturn:'normal',trigger:'saved-entry-a',boundId:'a',connection:'work',boundConnection:'work',project:F.projects.normal[0],task:F.projects.normal[0].tasks[0],projectReturn:'normal',projectTrigger:'create-project',projectName:'Website refresh',taskName:'Review layout',projectResult:'saved'});
+const initial=()=>({drafts:{},selected:F.days.normal.rows[0],dayKey:'normal',dayReturn:'normal',trigger:'saved-entry-a',boundId:'a',connection:'work',boundConnection:'work',project:F.projects.normal[0],task:F.projects.normal[0].tasks[0],projectReturn:'normal',projectTrigger:'create-project',projectName:'Website refresh',taskName:'Review layout',projectResult:'saved',collapsedProjects:{}});
 let state=initial();(window.prototypeResetters ||= []).push(()=>state=initial());
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 const go=(id,fixture='normal')=>{location.hash=id+'/'+fixture;};
@@ -95,12 +95,14 @@ function projects(root,fixture='normal'){
  const U=window.prototypeUI;
  const isArchivedView=['archived','personal-archived','website-archived'].includes(fixture);
  const data=fixture==='empty'?[]:F.projects[fixture]||F.projects.normal;
+ const activeCount=fixture==='empty'?0:(F.projects.normal?.length||0);
+ const archivedCount=fixture==='empty'?0:(F.projects.archived?.length||0);
 
- // Compact desktop toolbar: Active/Archived chips + search + primary + New project
+ // Compact desktop toolbar: Active (N)/Archived (N) chips + search + primary + New project
  const toolbar=el('div','','projects-toolbar');
  const chips=el('div','','chip-group');chips.setAttribute('aria-label','Project status filter');
- const active=jump('Active','UI-008');active.className='chip'+(!isArchivedView?' active':'');active.setAttribute('aria-pressed',String(!isArchivedView));
- const archived=jump('Archived','UI-008','archived');archived.className='chip'+(isArchivedView?' active':'');archived.setAttribute('aria-pressed',String(isArchivedView));
+ const active=jump('Active ('+activeCount+')','UI-008');active.className='chip'+(!isArchivedView?' active':'');active.setAttribute('aria-pressed',String(!isArchivedView));
+ const archived=jump('Archived ('+archivedCount+')','UI-008','archived');archived.className='chip'+(isArchivedView?' active':'');archived.setAttribute('aria-pressed',String(isArchivedView));
  chips.append(active,archived);
 
  const filter=el('input','','projects-search');filter.type='search';filter.setAttribute('aria-label','Filter local projects and tasks');filter.placeholder='Filter projects and tasks…';filter.value=fixture==='no-results'?'No matching sample':'';
@@ -113,6 +115,12 @@ function projects(root,fixture='normal'){
 
  const list=el('div','','local-proj-list');root.append(list);
  const context=(p,t,trigger)=>{state.project=p;state.task=t||p.tasks[0]||{id:'new',name:'Review layout'};state.projectReturn=fixture;state.projectTrigger=trigger;};
+ const quickLogFor=(p,t)=>{
+   const d=state.drafts.normal ||= {duration:'45m',date:F.days.normal.clock.date,time:F.days.normal.clock.time,zone:F.days.normal.clock.zone,offset:F.days.normal.clock.offset,project:'unassigned',task:'none',description:''};
+   d.project=['atlas','personal'].includes(p.id)?p.id:'unassigned';
+   d.task=t&&['planning','design'].includes(t.id)?t.id:'none';
+   go('UI-006','normal');
+ };
  function paint(){
    list.replaceChildren();
    const found=data.filter(p=>(p.name+' '+p.tasks.map(t=>t.name).join(' ')).toLowerCase().includes(filter.value.toLowerCase()));
@@ -121,48 +129,51 @@ function projects(root,fixture='normal'){
      return;
    }
    for(const p of found){
+     const collapsed=Boolean(state.collapsedProjects[p.id]);
      const card=el('section','','local-proj-card'+(p.archived?' is-archived':''));
      const head=el('div','','local-proj-head');
-     const titleWrap=el('div','','local-proj-title');
-     titleWrap.append(U.icon('folder',15),el('h3',p.name),el('span',p.archived?'Archived':'Active','local-tag'),el('span',p.tasks.length?p.tasks.length+(p.tasks.length===1?' task':' tasks'):'No tasks','help'));
+     const toggle=U.button('',()=>{state.collapsedProjects[p.id]=!collapsed;paint();});
+     toggle.className='local-proj-toggle btn-ghost';
+     toggle.setAttribute('aria-expanded',String(!collapsed));
+     toggle.append(el('span',collapsed?'▸':'▾','proj-caret'),U.icon('folder',15),el('h3',p.name),el('span',p.archived?'Archived':'Active','local-tag'),el('span',p.tasks.length?p.tasks.length+(p.tasks.length===1?' task':' tasks'):'No tasks','help'));
      const control=(label,kind,task,ico='')=>{const b=U.button(label,()=>{context(p,task,b.id);go('UI-009',kind);},false,ico);b.id=(task?'task-'+task.id:'project-'+p.id)+'-'+kind;return b;};
      const tools=el('div','','actions');
      if(!p.archived){
        const startProj=U.button('',()=>window.prototypeLaunchLocalTimer?.(p.name),false,'play');
-       startProj.className='btn-icon';
-       startProj.setAttribute('aria-label','Start timer for '+p.name);
-       startProj.title='Start timer for '+p.name;
-       tools.append(startProj,control('Add task','task',null,'plus'));
+       startProj.className='btn-icon';startProj.setAttribute('aria-label','Start timer for '+p.name);startProj.title='Start timer for '+p.name;
+       const logProj=U.button('Log',()=>quickLogFor(p,null),false,'plus');logProj.title='Log work for '+p.name;
+       tools.append(startProj,logProj,control('Add task','task',null,'plus'));
      }
      tools.append(control('Edit','edit',null,'edit'),control(p.archived?'Unarchive':'Archive',p.archived?'unarchive':'archive',null,p.archived?'upload':'layers'));
-     head.append(titleWrap,tools);
+     head.append(toggle,tools);
      card.append(head);
 
-     const body=el('div','','local-task-list');
-     if(p.tasks.length){
-       for(const t of p.tasks){
-         const row=el('div','','local-task-row');
-         const left=el('div','','local-task-name');
-         left.append(el('span','','gh-dot '+(t.archived?'s-todo':'s-done')),el('span',t.name),el('span',t.archived?'Archived':'Active','local-tag'));
-         row.append(left);
-         if(!p.archived){
-           const tAct=el('div','','actions');
-           if(!t.archived){
-             const startTask=U.button('',()=>window.prototypeLaunchLocalTimer?.(p.name,t.name),false,'play');
-             startTask.className='btn-icon';
-             startTask.setAttribute('aria-label','Start timer for '+p.name+' / '+t.name);
-             startTask.title='Start timer for '+p.name+' / '+t.name;
-             tAct.append(startTask);
+     if(!collapsed){
+       const body=el('div','','local-task-list');
+       if(p.tasks.length){
+         for(const t of p.tasks){
+           const row=el('div','','local-task-row');
+           const left=el('div','','local-task-name');
+           left.append(el('span','','gh-dot '+(t.archived?'s-todo':'s-done')),el('span',t.name),el('span',t.archived?'Archived':'Active','local-tag'));
+           row.append(left);
+           if(!p.archived){
+             const tAct=el('div','','actions');
+             if(!t.archived){
+               const startTask=U.button('',()=>window.prototypeLaunchLocalTimer?.(p.name,t.name),false,'play');
+               startTask.className='btn-icon';startTask.setAttribute('aria-label','Start timer for '+p.name+' / '+t.name);startTask.title='Start timer for '+p.name+' / '+t.name;
+               const logTask=U.button('Log',()=>quickLogFor(p,t),false,'plus');logTask.title='Log work for '+p.name+' / '+t.name;
+               tAct.append(startTask,logTask);
+             }
+             tAct.append(control('Edit','task-edit',t,'edit'),control(t.archived?'Unarchive':'Archive',t.archived?'task-unarchive':'task-archive',t,t.archived?'upload':'layers'));
+             row.append(tAct);
            }
-           tAct.append(control('Edit','task-edit',t,'edit'),control(t.archived?'Unarchive':'Archive',t.archived?'task-unarchive':'task-archive',t,t.archived?'upload':'layers'));
-           row.append(tAct);
+           body.append(row);
          }
-         body.append(row);
+       }else{
+         body.append(el('p','No optional tasks — worklogs can be logged directly to '+p.name+'.','local-task-empty'));
        }
-     }else{
-       body.append(el('p','No optional tasks — worklogs can be logged directly to '+p.name+'.','local-task-empty'));
+       card.append(body);
      }
-     card.append(body);
      list.append(card);
    }
  }
@@ -170,19 +181,27 @@ function projects(root,fixture='normal'){
 }
 screens['UI-008']={layoutReviewed:true,scenarios:[['normal','Active projects'],['archived','Archived projects'],['personal-archived','Personal work archived'],['website-archived','Website refresh archived'],['empty','No projects'],['error','Load failed'],['no-results','No results'],['saved','Created-project result'],['research-active','Unarchived Research result'],['planning-archived','Planning task archived'],['design-archived','Design task archived']],render:projects};
 screens['UI-009']={layoutReviewed:true,scenarios:[['normal','Create project'],['edit','Rename project'],['task','Create optional task'],['task-edit','Edit task'],['task-archive','Archive task'],['task-unarchive','Unarchive task'],['archive','Archive project'],['unarchive','Unarchive project'],['error','Project save failed'],['task-error','Task save failed'],['saved','Project/task saved']],render(root,fixture){
- const task=fixture.startsWith('task'),archive=fixture.includes('archive'),unarchive=fixture.includes('unarchive');
+ const U=window.prototypeUI,task=fixture.startsWith('task'),archive=fixture.includes('archive'),unarchive=fixture.includes('unarchive');
  const background=state.projectReturn;projects(root,background);
  const title=archive?(unarchive?'Unarchive ':'Archive ')+(task?'task':'project'):task?(fixture==='task-edit'?'Edit task':'Create optional task'):fixture==='edit'?'Edit project':'Create project';
  const result=task?(unarchive?'normal':state.task.id+'-archived'):unarchive?(state.project.id==='research'?'research-active':state.project.id==='website'?'saved':'normal'):state.project.id==='atlas'?'archived':state.project.id+'-archived';
  const d=modal(root,title,'UI-008',state.projectTrigger,fixture==='saved'?state.projectResult:background);
  if(fixture==='saved'){note(d,'Prepared project/task result. No provider or disk operation occurred.');d.append(jump('View project result','UI-008',state.projectResult));return;}
- if(archive){note(d,(unarchive?'Make ':'Archive ')+(task?state.task.name+' in '+state.project.name:state.project.name)+(unarchive?' available for new work again?':'? Existing worklogs keep their project/task relationships. It stops appearing for new work.'));d.append(actions(jump(unarchive?'Unarchive locally':'Archive locally','UI-008',result),btn('Cancel',()=>d.close())));return;}
+ if(archive){
+   const targetLabel=task?state.task.name+' in '+state.project.name:state.project.name;
+   note(d,(unarchive?'Make ':'Archive ')+targetLabel+(unarchive?' available for new work again?':'? It stops appearing for new work, while all existing entries remain intact.'));
+   if(!unarchive)d.append(el('p','2 existing local worklogs stay linked to '+targetLabel+' and remain visible in Today and Summary.','help'));
+   d.append(actions(U.link(unarchive?'Unarchive locally':'Archive locally','UI-008',result,unarchive?'upload':'layers'),btn('Cancel',()=>d.close())));
+   return;
+ }
  const form=el('form','','flow-form');form.noValidate=true;form.addEventListener('submit',e=>{e.preventDefault();state.projectResult=fixture==='normal'||fixture==='error'?'saved':state.projectReturn;go('UI-009','saved');});
  const value=fixture==='edit'?state.project.name:fixture==='task-edit'?state.task.name:task?state.taskName:state.projectName;
- field(form,'project-label',task?'Task name':'Project name',value,v=>{if(task)state.taskName=v;else state.projectName=v;});
+ const inp=field(form,'project-label',task?'Task name':'Project name',value,v=>{if(task)state.taskName=v;else state.projectName=v;});
+ inp.placeholder=task?'e.g. API design':'e.g. Client delivery';
  if(task)form.append(el('p','Local project: '+state.project.name+'. Tasks are optional and remain local.','help'));
  if(fixture==='error'||fixture==='task-error')note(form,'The local save failed. Your label and existing worklog relationships are retained.',true);
- const save=el('button','Save locally','primary');save.type='submit';form.append(actions(save,btn('Cancel',()=>d.close())));d.append(form);
+ const save=el('button','','primary');save.type='submit';save.append(U.icon('check',14),document.createTextNode('Save locally'));
+ form.append(actions(save,btn('Cancel',()=>d.close())));d.append(form);
 }};
 screens['UI-010']={layoutReviewed:true,scenarios:[['normal','Confirm local removal'],['removing','Removing locally'],['error','Removal failed'],['removed','Removed; Undo available'],['undo-restored','Undo restored'],['undo-expired','Undo no longer available'],['undo-error','Undo failed']],render(root,fixture){
  const removed=isRemoved(fixture),returnFixture=removed?fixture:state.dayReturn;today(root,returnFixture);const d=modal(root,fixture.startsWith('undo-')?'Undo local removal':'Remove local draft','UI-005',removed?'undo-removal':state.trigger,returnFixture);
