@@ -1,5 +1,5 @@
 {
-  "revision": "0.6",
+  "revision": "1.0",
   "surfaces": [
     {
       "id": "UI-001",
@@ -465,9 +465,13 @@
         "FR-027"
       ],
       "location": "index.html#UI-020",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All issue queries, direct lookups, worklogs, transitions, note storage and Windows browser/file pickers are synthetic precomputed snapshots. No real Jira network call, credential, filesystem read/write or durable browser state."
     },
     {
       "id": "UI-021",
@@ -476,9 +480,13 @@
         "FR-003"
       ],
       "location": "index.html#UI-021",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All issue queries, direct lookups, worklogs, transitions, note storage and Windows browser/file pickers are synthetic precomputed snapshots. No real Jira network call, credential, filesystem read/write or durable browser state."
     },
     {
       "id": "UI-022",
@@ -490,9 +498,13 @@
         "FR-029"
       ],
       "location": "index.html#UI-022",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All issue queries, direct lookups, worklogs, transitions, note storage and Windows browser/file pickers are synthetic precomputed snapshots. No real Jira network call, credential, filesystem read/write or durable browser state."
     },
     {
       "id": "UI-023",
@@ -502,9 +514,13 @@
         "FR-038"
       ],
       "location": "index.html#UI-023",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All issue queries, direct lookups, worklogs, transitions, note storage and Windows browser/file pickers are synthetic precomputed snapshots. No real Jira network call, credential, filesystem read/write or durable browser state."
     },
     {
       "id": "UI-024",
@@ -513,9 +529,13 @@
         "FR-010"
       ],
       "location": "index.html#UI-024",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All issue queries, direct lookups, worklogs, transitions, note storage and Windows browser/file pickers are synthetic precomputed snapshots. No real Jira network call, credential, filesystem read/write or durable browser state."
     },
     {
       "id": "UI-025",
@@ -524,9 +544,13 @@
         "FR-017"
       ],
       "location": "index.html#UI-025",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All issue queries, direct lookups, worklogs, transitions, note storage and Windows browser/file pickers are synthetic precomputed snapshots. No real Jira network call, credential, filesystem read/write or durable browser state."
     },
     {
       "id": "UI-026",
@@ -535,9 +559,13 @@
         "FR-017"
       ],
       "location": "index.html#UI-026",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All issue queries, direct lookups, worklogs, transitions, note storage and Windows browser/file pickers are synthetic precomputed snapshots. No real Jira network call, credential, filesystem read/write or durable browser state."
     },
     {
       "id": "UI-027",
@@ -546,9 +574,13 @@
         "FR-018"
       ],
       "location": "index.html#UI-027",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Templates, bounded recents and Ctrl+K Command Palette (owner-approved 2026-12-30 over /) use ephemeral in-memory fixtures only. No durable storage or live lookup."
     },
     {
       "id": "UI-028",
@@ -557,9 +589,13 @@
         "FR-018"
       ],
       "location": "index.html#UI-028",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Templates, bounded recents and Ctrl+K Command Palette (owner-approved 2026-12-30 over /) use ephemeral in-memory fixtures only. No durable storage or live lookup."
     },
     {
       "id": "UI-029",
@@ -569,9 +605,13 @@
         "NFR-006"
       ],
       "location": "index.html#UI-029",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Templates, bounded recents and Ctrl+K Command Palette (owner-approved 2026-12-30 over /) use ephemeral in-memory fixtures only. No durable storage or live lookup."
     },
     {
       "id": "UI-030",
@@ -582,9 +622,13 @@
         "FR-026"
       ],
       "location": "index.html#UI-030",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All edit/delete/Undo/duplicate/split/bulk staging outcomes are precomputed snapshots. No live Jira mutation, runtime business calculator or durable SQLite persistence."
     },
     {
       "id": "UI-031",
@@ -594,9 +638,13 @@
         "FR-029"
       ],
       "location": "index.html#UI-031",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All edit/delete/Undo/duplicate/split/bulk staging outcomes are precomputed snapshots. No live Jira mutation, runtime business calculator or durable SQLite persistence."
     },
     {
       "id": "UI-032",
@@ -606,9 +654,13 @@
         "FR-026"
       ],
       "location": "index.html#UI-032",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All edit/delete/Undo/duplicate/split/bulk staging outcomes are precomputed snapshots. No live Jira mutation, runtime business calculator or durable SQLite persistence."
     },
     {
       "id": "UI-033",
@@ -618,9 +670,13 @@
         "FR-041"
       ],
       "location": "index.html#UI-033",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All edit/delete/Undo/duplicate/split/bulk staging outcomes are precomputed snapshots. No live Jira mutation, runtime business calculator or durable SQLite persistence."
     },
     {
       "id": "UI-034",
@@ -631,9 +687,13 @@
         "FR-037"
       ],
       "location": "index.html#UI-034",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Pending queues, exact approvals, split/bulk sends, conflicts, Needs checking candidates and minimal receipts are synthetic. No live Jira write or network I/O."
     },
     {
       "id": "UI-035",
@@ -644,9 +704,13 @@
         "FR-042"
       ],
       "location": "index.html#UI-035",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Pending queues, exact approvals, split/bulk sends, conflicts, Needs checking candidates and minimal receipts are synthetic. No live Jira write or network I/O."
     },
     {
       "id": "UI-036",
@@ -657,9 +721,13 @@
         "FR-041"
       ],
       "location": "index.html#UI-036",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Pending queues, exact approvals, split/bulk sends, conflicts, Needs checking candidates and minimal receipts are synthetic. No live Jira write or network I/O."
     },
     {
       "id": "UI-037",
@@ -668,9 +736,13 @@
         "FR-030"
       ],
       "location": "index.html#UI-037",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Pending queues, exact approvals, split/bulk sends, conflicts, Needs checking candidates and minimal receipts are synthetic. No live Jira write or network I/O."
     },
     {
       "id": "UI-038",
@@ -679,9 +751,13 @@
         "FR-040"
       ],
       "location": "index.html#UI-038",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Pending queues, exact approvals, split/bulk sends, conflicts, Needs checking candidates and minimal receipts are synthetic. No live Jira write or network I/O."
     },
     {
       "id": "UI-039",
@@ -691,9 +767,13 @@
         "FR-040"
       ],
       "location": "index.html#UI-039",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "confirmed"
+      ],
+      "inapplicableStates": "All Pending queues, exact approvals, split/bulk sends, conflicts, Needs checking candidates and minimal receipts are synthetic. No live Jira write or network I/O."
     },
     {
       "id": "UI-040",
@@ -704,9 +784,13 @@
         "FR-039"
       ],
       "location": "index.html#UI-040",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Summary periods, List/Week/Projects, independent Heatmap, Jira-wide Estimate Report and CSV save outcomes are precomputed DTO snapshots. No aggregation engine or filesystem write."
     },
     {
       "id": "UI-041",
@@ -719,9 +803,13 @@
         "FR-039"
       ],
       "location": "index.html#UI-041",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Summary periods, List/Week/Projects, independent Heatmap, Jira-wide Estimate Report and CSV save outcomes are precomputed DTO snapshots. No aggregation engine or filesystem write."
     },
     {
       "id": "UI-042",
@@ -731,9 +819,13 @@
         "FR-014"
       ],
       "location": "index.html#UI-042",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Summary periods, List/Week/Projects, independent Heatmap, Jira-wide Estimate Report and CSV save outcomes are precomputed DTO snapshots. No aggregation engine or filesystem write."
     },
     {
       "id": "UI-043",
@@ -746,9 +838,13 @@
         "FR-039"
       ],
       "location": "index.html#UI-043",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Summary periods, List/Week/Projects, independent Heatmap, Jira-wide Estimate Report and CSV save outcomes are precomputed DTO snapshots. No aggregation engine or filesystem write."
     },
     {
       "id": "UI-044",
@@ -757,9 +853,13 @@
         "FR-015"
       ],
       "location": "index.html#UI-044",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Summary periods, List/Week/Projects, independent Heatmap, Jira-wide Estimate Report and CSV save outcomes are precomputed DTO snapshots. No aggregation engine or filesystem write."
     },
     {
       "id": "UI-045",
@@ -768,9 +868,13 @@
         "FR-015"
       ],
       "location": "index.html#UI-045",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Summary periods, List/Week/Projects, independent Heatmap, Jira-wide Estimate Report and CSV save outcomes are precomputed DTO snapshots. No aggregation engine or filesystem write."
     },
     {
       "id": "UI-046",
@@ -780,9 +884,13 @@
         "FR-039"
       ],
       "location": "index.html#UI-046",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "All Summary periods, List/Week/Projects, independent Heatmap, Jira-wide Estimate Report and CSV save outcomes are precomputed DTO snapshots. No aggregation engine or filesystem write."
     },
     {
       "id": "UI-047",
@@ -791,9 +899,13 @@
         "FR-019"
       ],
       "location": "index.html#UI-047",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Preferences, automatic backups, portable password export, restore preview, local erase, About and Windows OS handoffs are simulated storyboards. No cryptography, real filesystem operations, installer execution or telemetry."
     },
     {
       "id": "UI-048",
@@ -803,9 +915,13 @@
         "FR-043"
       ],
       "location": "index.html#UI-048",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Preferences, automatic backups, portable password export, restore preview, local erase, About and Windows OS handoffs are simulated storyboards. No cryptography, real filesystem operations, installer execution or telemetry."
     },
     {
       "id": "UI-049",
@@ -815,9 +931,13 @@
         "FR-043"
       ],
       "location": "index.html#UI-049",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Preferences, automatic backups, portable password export, restore preview, local erase, About and Windows OS handoffs are simulated storyboards. No cryptography, real filesystem operations, installer execution or telemetry."
     },
     {
       "id": "UI-050",
@@ -827,9 +947,13 @@
         "FR-031"
       ],
       "location": "index.html#UI-050",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Preferences, automatic backups, portable password export, restore preview, local erase, About and Windows OS handoffs are simulated storyboards. No cryptography, real filesystem operations, installer execution or telemetry."
     },
     {
       "id": "UI-051",
@@ -839,9 +963,13 @@
         "NFR-010"
       ],
       "location": "index.html#UI-051",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Preferences, automatic backups, portable password export, restore preview, local erase, About and Windows OS handoffs are simulated storyboards. No cryptography, real filesystem operations, installer execution or telemetry."
     },
     {
       "id": "UI-052",
@@ -852,9 +980,13 @@
         "NFR-020"
       ],
       "location": "index.html#UI-052",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Preferences, automatic backups, portable password export, restore preview, local erase, About and Windows OS handoffs are simulated storyboards. No cryptography, real filesystem operations, installer execution or telemetry."
     },
     {
       "id": "UI-053",
@@ -865,9 +997,13 @@
         "NFR-011"
       ],
       "location": "index.html#UI-053",
-      "state": "planned",
-      "layoutReview": "pending",
-      "designApproval": "pending"
+      "state": "styled-draft",
+      "layoutReview": "owner directed direct styled draft 2026-12-30",
+      "designApproval": "pending (JWD-150)",
+      "scenarios": [
+        "normal"
+      ],
+      "inapplicableStates": "Preferences, automatic backups, portable password export, restore preview, local erase, About and Windows OS handoffs are simulated storyboards. No cryptography, real filesystem operations, installer execution or telemetry."
     },
     {
       "id": "UI-054",
