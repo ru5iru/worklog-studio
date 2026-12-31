@@ -331,7 +331,7 @@ window.desktopRender = (surface, scenario) => {
     const warn = /offline|error|unavailable|locked|checking/i.test(rawStatus + ' ' + scenario);
     statusDot.className = 'status-dot' + (warn ? ' warn' : '');
   }
-  if (['UI-006', 'UI-011', 'UI-021', 'UI-027', 'UI-028'].includes(id) && !canvas.querySelector('dialog')) {
+  if (['UI-006', 'UI-011', 'UI-021', 'UI-027', 'UI-028', 'UI-033'].includes(id) && !canvas.querySelector('dialog')) {
     const nodes = [...canvas.childNodes], target = previousWorkspace;
     const d = dialog(canvas, surface.name, () => { window.prototypeFocusTarget = 'new-entry-command'; location.hash = target; });
     d.classList.add('desktop-owned-dialog');
