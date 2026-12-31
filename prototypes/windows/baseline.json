@@ -43,7 +43,7 @@
     "S11": "UI-048..051 (automatic & portable encrypted backups, safe restore)",
     "S12": "UI-001..055 (Windows desktop chrome, Dark/Light/System, density, contrast, keyboard & 720x540/1120x760/1440x900 reflow)"
   },
-  "treeSha256": "de4efb971c6c9400e4a01bb5fcb24090b05d0a3b464d0a573f38a6a804672a29",
+  "treeSha256": "2b34bde30c972a8b081347028bb5f203e715aed0447dce8bc81f16f591626d0f",
   "files": {
     "assets/app-icon.svg": "5684b2fcf277c147d7cf95e41692ad154d0b420267485b7c4b9cd72296046bc2",
     "assets/chevron-down.svg": "9141e3d1b76dd2ba2667a02327051a8e5f6695024c144f937f543d6bc06929ab",
@@ -68,8 +68,8 @@
     "maintenance-fixtures.js": "9a2382d2156f6f5407c5ff38e1aaed1c7db36a32bfb753c82f9405279fa50652",
     "maintenance.js": "ee7f02a22e3702d7f5b62695ef9a12bf017b9db6733960344e7158b4a9629ec3",
     "pending-fixtures.js": "3d97f0727ab4053ce478a396753c9342247432aaf491a1f2d5a9619da5171764",
-    "pending.js": "af29c0a5880b70ec9d0705e5dad15cb63391f50c5d2539eebc327b28d5597408",
-    "prototype.css": "e0fe2b12ab3d9dfc81d443d0a95335f74a04c098858835d620b94989fcdabd6e",
+    "pending.js": "3dc737dc054e696a54d35e2c79b4865ef9bf9e932637c79386b7fa7b07e50481",
+    "prototype.css": "39e0e568f20d6ed6a9e74a0ffe236871799d53d25324c5a3f6b0125e6374603e",
     "prototype.js": "93da807e79355504cd3d8212757e86205e8c5c19b6c1c522d05383b1834bb4d2",
     "README.md": "ac8f50f7fdb27e503df798ddc337996035e17cfd24411070094cadf4e83dba0c",
     "review.md": "b6715b74cd5c2dc9fc1d56d00af99f1ccbe6f922c05cf76a5c617ff889aa068b",
