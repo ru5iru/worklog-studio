@@ -344,3 +344,15 @@ button.btn-icon{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;
 @media(max-width:1250px){.issue-inspector-grid .issue-column-head,.issue-inspector-grid .issue-list>li{grid-template-columns:minmax(140px,1fr) 92px 58px 66px}}
 @media(max-width:900px){.issue-controls-compact{grid-template-columns:1fr 1fr}.issue-column-head,.issue-list>li{grid-template-columns:minmax(140px,1fr) 95px 62px 66px}}
 @media(max-width:760px){.issue-controls-compact{grid-template-columns:1fr}.issue-row-actions{margin-left:auto}}
+
+/* Phase 7 approved Pending status pills & 3-column Conflict comparison grid. */
+.status-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:500;white-space:nowrap;border:1px solid var(--line)}
+.status-pill.ready{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--selected-text);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.status-pill.conflict{background:color-mix(in srgb,var(--error) 14%,var(--panel));color:var(--error);border-color:color-mix(in srgb,var(--error) 45%,transparent)}
+.status-pill.checking{background:color-mix(in srgb,var(--warning) 16%,var(--panel));color:var(--warning);border-color:color-mix(in srgb,var(--warning) 45%,transparent)}
+.status-pill.held{background:var(--soft);color:var(--muted)}
+.dialog-conflict{max-width:740px}
+.conflict-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.conflict-col{padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--canvas);display:flex;flex-direction:column;gap:4px}
+.conflict-col h3{margin:0;font-size:12px;color:var(--muted)}.conflict-col p{margin:0;font-size:12px}
+@media(max-width:760px){.conflict-grid{grid-template-columns:1fr}}
