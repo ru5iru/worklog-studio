@@ -131,3 +131,9 @@ Completed the 9-phase screen-wise component audit and owner-approved polish pass
 - **Phase 7 (Approved):** Status filter chips & color-coded status pills on bordered Pending cards (`UI-034`), 3-column Base/Local/Latest Conflict Comparison (`UI-037`), and icons across `UI-035`..`UI-039`.
 - **Phase 8 (Approved):** Sortable Estimate Report (`UI-045`) column headers (`▲/▼/↕`), Projects drilldown & CSV icons, and 1-click `Today` stepper shortcut when viewing `Last Week`.
 - **Phase 9 (Pending final sign-off):** Cleaned owned Templates/Recents dialogs, bordered Connections cards with status pills & `.btn-danger` Disconnect, Settings/Backup/Erase icons, and centered branded desktop gate cards for Startup/First Launch/App Lock (`UI-002`..`UI-004`).
+
+## Explicit Owner Approval — JWD-150 (2026-12-31)
+
+- **Owner decision:** Explicitly approved **Revision 2.0** (`prototypes/windows/index.html`, all 55 surfaces `UI-001`..`UI-055`, Phases 1–9 complete, reviewed `treeSha256: ffb60b3fba123e030f6bd0331f8baacdc7b8b5ae760995d3c048ac3e71f482ca`) as the canonical Windows HTML design baseline under **`JWD-150`** on `2026-12-31`.
+- **Shortcuts & navigation contract:** `Ctrl+K` is the single approved Command Palette shortcut (`/` excluded); desktop accelerators (`Ctrl+N`, `Ctrl+1..5`, `Ctrl+,`, `F6`, `F1`, `Alt+F/V/T/H`, `Shift+F10`, `Escape`) are approved. `JWD-042` is aligned to `Ctrl+K`.
+- **Implementation delta & boundaries:** Existing TODO tasks (`JWD-132`..`JWD-138`, `JWD-042`..`JWD-051`, `JWD-070`..`JWD-072`, `JWD-112`, `JWD-122`, `JWD-125`) consume this approved baseline; no DONE task was reopened and no product code was modified. Native WebView2/DPI/provider/crypto/release acceptance remains with those product tasks.

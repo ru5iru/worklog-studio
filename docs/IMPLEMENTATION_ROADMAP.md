@@ -2524,7 +2524,7 @@ Verification:
 
 Acceptance:
 
-- The slash shortcut ignores editable fields and existing overlays.
+- The Ctrl+K shortcut ignores editable fields and existing overlays.
 - Empty/error results are labelled and keyboard focus remains contained/restored.
 - Palette actions preserve the exact timer review/logging workflows.
 - Expose local quick-entry/project/task actions and connection-qualified external items; applying actions never bypasses local review or explicitly selected publication.

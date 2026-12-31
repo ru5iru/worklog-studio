@@ -12,7 +12,7 @@
       "location": "index.html#UI-001",
       "state": "styled-draft",
       "layoutReview": "owner confirmed shell 2026-12-29",
-      "designApproval": "pending"
+      "designApproval": "approved 2026-12-31 (JWD-150)"
     },
     {
       "id": "UI-002",
@@ -25,7 +25,7 @@
       "location": "index.html#UI-002",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "ready",
@@ -48,7 +48,7 @@
       "location": "index.html#UI-003",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "validation",
@@ -68,7 +68,7 @@
       "location": "index.html#UI-004",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "verifying",
@@ -102,7 +102,7 @@
       "location": "index.html#UI-005",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "bound",
@@ -131,7 +131,7 @@
       "location": "index.html#UI-006",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "edit",
@@ -158,7 +158,7 @@
       "location": "index.html#UI-007",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "bound",
@@ -178,7 +178,7 @@
       "location": "index.html#UI-008",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "archived",
@@ -203,7 +203,7 @@
       "location": "index.html#UI-009",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "edit",
@@ -229,7 +229,7 @@
       "location": "index.html#UI-010",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "removing",
@@ -250,7 +250,7 @@
       "location": "index.html#UI-011",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "idle",
@@ -271,7 +271,7 @@
       "location": "index.html#UI-012",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "quit",
@@ -296,7 +296,7 @@
       "location": "index.html#UI-013",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "running",
@@ -320,7 +320,7 @@
       "location": "index.html#UI-014",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "pending",
@@ -341,7 +341,7 @@
       "location": "index.html#UI-015",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "hidden",
@@ -361,7 +361,7 @@
       "location": "index.html#UI-016",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "dirty-note",
@@ -386,7 +386,7 @@
       "location": "index.html#UI-017",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "empty",
@@ -422,7 +422,7 @@
       "location": "index.html#UI-018",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "edit",
@@ -448,7 +448,7 @@
       "location": "index.html#UI-019",
       "state": "styled-draft",
       "layoutReview": "owner confirmed 2026-12-30",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal",
         "disconnecting",
@@ -467,7 +467,7 @@
       "location": "index.html#UI-020",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -482,7 +482,7 @@
       "location": "index.html#UI-021",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -500,7 +500,7 @@
       "location": "index.html#UI-022",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -516,7 +516,7 @@
       "location": "index.html#UI-023",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -531,7 +531,7 @@
       "location": "index.html#UI-024",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -546,7 +546,7 @@
       "location": "index.html#UI-025",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -561,7 +561,7 @@
       "location": "index.html#UI-026",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -576,7 +576,7 @@
       "location": "index.html#UI-027",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -591,7 +591,7 @@
       "location": "index.html#UI-028",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -607,7 +607,7 @@
       "location": "index.html#UI-029",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -624,7 +624,7 @@
       "location": "index.html#UI-030",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -640,7 +640,7 @@
       "location": "index.html#UI-031",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -656,7 +656,7 @@
       "location": "index.html#UI-032",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -672,7 +672,7 @@
       "location": "index.html#UI-033",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -689,7 +689,7 @@
       "location": "index.html#UI-034",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -706,7 +706,7 @@
       "location": "index.html#UI-035",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -723,7 +723,7 @@
       "location": "index.html#UI-036",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -738,7 +738,7 @@
       "location": "index.html#UI-037",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -753,7 +753,7 @@
       "location": "index.html#UI-038",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -769,7 +769,7 @@
       "location": "index.html#UI-039",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "confirmed"
       ],
@@ -786,7 +786,7 @@
       "location": "index.html#UI-040",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -805,7 +805,7 @@
       "location": "index.html#UI-041",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -821,7 +821,7 @@
       "location": "index.html#UI-042",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -840,7 +840,7 @@
       "location": "index.html#UI-043",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -855,7 +855,7 @@
       "location": "index.html#UI-044",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -870,7 +870,7 @@
       "location": "index.html#UI-045",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -886,7 +886,7 @@
       "location": "index.html#UI-046",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -901,7 +901,7 @@
       "location": "index.html#UI-047",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -917,7 +917,7 @@
       "location": "index.html#UI-048",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -933,7 +933,7 @@
       "location": "index.html#UI-049",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -949,7 +949,7 @@
       "location": "index.html#UI-050",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -965,7 +965,7 @@
       "location": "index.html#UI-051",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -982,7 +982,7 @@
       "location": "index.html#UI-052",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -999,7 +999,7 @@
       "location": "index.html#UI-053",
       "state": "styled-draft",
       "layoutReview": "owner directed direct styled draft 2026-12-30",
-      "designApproval": "pending (JWD-150)",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ],
@@ -1016,7 +1016,7 @@
       "location": "index.html#UI-054",
       "state": "styled-draft",
       "layoutReview": "owner confirmed shell 2026-12-29",
-      "designApproval": "pending"
+      "designApproval": "approved 2026-12-31 (JWD-150)"
     },
     {
       "id": "UI-055",
@@ -1028,7 +1028,7 @@
       "location": "index.html#UI-055/normal",
       "state": "styled-draft",
       "layoutReview": "Windows desktop revision requested 2026-12-30; candidate pending review",
-      "designApproval": "pending",
+      "designApproval": "approved 2026-12-31 (JWD-150)",
       "scenarios": [
         "normal"
       ]
