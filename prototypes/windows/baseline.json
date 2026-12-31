@@ -1,8 +1,8 @@
 {
   "artifact": "prototypes/windows/index.html",
   "revision": "2.0",
-  "date": "2026-12-30",
-  "approvalStatus": "pending_owner_approval",
+  "date": "2026-12-31",
+  "approvalStatus": "approved",
   "gateTask": "JWD-150",
   "designContract": "docs/DESKTOP_UX_REDESIGN.md",
   "surfacesTotal": 55,
@@ -43,7 +43,7 @@
     "S11": "UI-048..051 (automatic & portable encrypted backups, safe restore)",
     "S12": "UI-001..055 (Windows desktop chrome, Dark/Light/System, density, contrast, keyboard & 720x540/1120x760/1440x900 reflow)"
   },
-  "treeSha256": "ffb60b3fba123e030f6bd0331f8baacdc7b8b5ae760995d3c048ac3e71f482ca",
+  "treeSha256": "3b4756c11a4e12bdb11e01b0b7a5d53556caa2fbb28586426c83799cc576c021",
   "files": {
     "assets/app-icon.svg": "5684b2fcf277c147d7cf95e41692ad154d0b420267485b7c4b9cd72296046bc2",
     "assets/chevron-down.svg": "9141e3d1b76dd2ba2667a02327051a8e5f6695024c144f937f543d6bc06929ab",
@@ -57,7 +57,7 @@
     "catalogue.js": "6d20c5b9c7c0bdc657a8d032825fb30d0383b62eb7b6d311f0a800c61af9db4d",
     "connection-fixtures.js": "243e3abda9756d3d8be15a713dcf0badddf08bdc2a0c4082ad67b951a5af2d15",
     "connections.js": "7d586f3cc894291103c6a146ba4f7eb48feb7a74fd83e5c3522c08321212152b",
-    "coverage.json": "d59e8800620f740880860ad3fe21d72facfb8f0a3698d6ffa53c684d734fa42e",
+    "coverage.json": "e027ecc5fd21abc8829f0fbbc6b62d0067a05a3da75879c010bf7148381b986d",
     "desktop.js": "d6e1641ce7586fd9494ba5a77951f9d354741487c3c213ef82e272183b5e4f06",
     "index.html": "32791fd066fa0cb46709c10319117f954f38f553fa0f0d8f9af33bec6ac9821f",
     "issue-fixtures.js": "776bca3215a766cba63f72b995be7d2daba87fba8f95082cd561fd9692313b7d",
@@ -72,7 +72,7 @@
     "prototype.css": "da4e281b43cd96f4b9ed7b9c631dae70bc1ec401efa506a2e42822da7121fc60",
     "prototype.js": "93da807e79355504cd3d8212757e86205e8c5c19b6c1c522d05383b1834bb4d2",
     "README.md": "ac8f50f7fdb27e503df798ddc337996035e17cfd24411070094cadf4e83dba0c",
-    "review.md": "10c2b1651fe90d95efcac5ab9110d9a211c0c62357c159bef6ba0dc74331f7a1",
+    "review.md": "731996dacbea5cb09e3db14b6305072319636b25b739c5bd246a956e69c490f3",
     "settings-fixtures.js": "fb11911630cbc38b0864d827b1f6a676bb017003debd1c8c6f8f921505db40be",
     "settings.js": "c4dff1b56d218fc46f32eb8d5bab368edc0552d1e2d8def0caecbbf8289fcdec",
     "startup.js": "ed99b104e775eebcaabc69d1c2748b086f784b78a9f46b399f65670199ae8aa3",
@@ -82,5 +82,8 @@
     "tools-fixtures.js": "af80e4c7d5ae71feae563834a95db361c0ccd7b91ec89d9ab05da9453509aed4",
     "tools.js": "b9157f22922d739049d8e8035eb060d32fdf13358e373a1265adfdbd2138a2ed",
     "workflow-kit.js": "f79300aaeb3c7dee9e6c16c18b36d75a0f83180281736abcbb3599deffd9e519"
-  }
+  },
+  "approvedAt": "2026-12-31",
+  "approvedBy": "owner",
+  "reviewedTreeSha256": "ffb60b3fba123e030f6bd0331f8baacdc7b8b5ae760995d3c048ac3e71f482ca"
 }

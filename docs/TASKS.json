@@ -3898,7 +3898,7 @@
         "Walk S1..S12 end to end and independently reconcile every screen/active functional requirement, explicit owner decision, artifact hash and implementation consumer. No product task is implemented or advanced by prototype acceptance."
       ],
       "gate": "Explicit owner approval of the exact reviewed artifact and required review evidence is mandatory before DONE; existing development waits for accepted integration of this gate.",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "surface": "HTML prototype: prototypes/windows/index.html; complete inventory and explicit owner approval"
     },
     {
@@ -4177,7 +4177,7 @@
       ],
       "deliverable": "A keyboard palette invoking existing Rust-backed lookup/log/template actions.",
       "acceptance": [
-        "The slash shortcut ignores editable fields and existing overlays.",
+        "The Ctrl+K shortcut ignores editable fields and existing overlays.",
         "Empty/error results are labelled and keyboard focus remains contained/restored.",
         "Palette actions preserve the exact timer review/logging workflows.",
         "Expose local quick-entry/project/task actions and connection-qualified external items; applying actions never bypasses local review or explicitly selected publication.",
