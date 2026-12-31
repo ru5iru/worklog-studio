@@ -134,22 +134,14 @@ function timer(root, fixture = 'normal') {
     p.append(actions(b('Start timer', () => { begin(); go('UI-011', 'running'); }, true, 'play')));
   } else {
     p.append(buildTimerChip(fixture, true));
-    const more = el('details');
-    more.append(
-      el('summary', 'More timer actions'),
-      actions(
-        b('Switch to EX-58', () => { state.nextContext = 'next'; review('switch'); }, false, 'play'),
-        (() => { const d = b('Discard session', () => review('discard'), false, 'trash'); d.className = 'btn-danger'; return d; })()
-      )
-    );
-    p.append(more);
+    const discBtn = b('Discard session', () => review('discard'), false, 'trash');
+    discBtn.className = 'btn-danger';
+    p.append(actions(
+      b('Switch to EX-58', () => { state.nextContext = 'next'; review('switch'); }, false, 'play'),
+      discBtn,
+      ...(state.sleepResolved ? [] : [link('Review sleep interval', 'UI-014', 'normal', 'clock')])
+    ));
   }
-  p.append(actions(
-    link('Floating preview', 'UI-013', 'normal', 'pip'),
-    ...(state.sleepResolved ? [] : [link('Review sleep interval', 'UI-014', 'normal', 'clock')]),
-    link('Tray & lifecycle', 'UI-015', 'normal', 'layers'),
-    link('Quit preview', 'UI-016', 'normal', 'x')
-  ));
 }
 
 S['UI-011'] = { layoutReviewed: true, scenarios: [['normal', 'Shared session'], ['idle', 'No active session'], ['running', 'Running'], ['paused', 'Paused'], ['issue', 'Account-qualified context'], ['long', 'Long context'], ['error', 'Command failure']], render: timer };
@@ -174,12 +166,20 @@ S['UI-012'] = {
     if (state.purpose === 'switch') note(d, 'Next: ' + contexts[state.nextContext].full + '. Save the current session locally before starting the next one; cancel keeps the current session.');
     const form = el('form', '', 'flow-form'); form.noValidate = true; form.addEventListener('submit', e => { e.preventDefault(); complete(); });
     const duration = field(form, 'timer-duration', 'Duration', f === 'validation' ? '' : state.duration, v => { state.duration = v; });
+    const adj = el('div', '', 'chip-group duration-presets'); adj.setAttribute('aria-label', 'Quick duration adjustments');
+    const parseMins = s => { const h = /(\d+)\s*h/i.exec(s), m = /(\d+)\s*m/i.exec(s); return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : (!h && /^\d+$/.test(s.trim()) ? Number(s.trim()) : 0)); };
+    const fmtMins = mins => { const m = Math.max(1, mins); return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'm' : ''}` : `${m}m`; };
+    for (const [lbl, delta] of [['-5m', -5], ['+5m', 5], ['+15m', 15]]) {
+      const c = b(lbl, () => { const next = fmtMins((parseMins(duration.value) || 45) + delta); state.duration = next; duration.value = next; duration.focus(); });
+      c.className = 'chip'; adj.append(c);
+    }
+    form.append(adj);
     field(form, 'timer-description', 'Description', state.description, v => { state.description = v; }, 'textarea');
     if (f === 'validation') { duration.setAttribute('aria-invalid', 'true'); note(form, 'Enter a positive duration before saving, for example 45m.', true); }
     if (f === 'error') note(form, 'Local save failed. The session and your edits remain. No next session or Quit occurred.', true);
     const save = el('button', '', 'primary'); save.type = 'submit'; save.disabled = f === 'saving';
     save.append(icon('check'), document.createTextNode(f === 'saving' ? 'Saving locally...' : state.purpose === 'switch' ? 'Save locally and switch' : state.purpose === 'quit' ? 'Save locally and quit' : 'Save locally'));
-    form.append(actions(save, b('Cancel', cancelReview))); d.append(form);
+    form.append(actions(save, b('Cancel', cancelReview)), el('p', 'Saves as a local draft — never publishes to Jira.', 'help')); d.append(form);
     if (f === 'saving') d.append(actions(link('Show save failure', 'UI-012', 'error'), b('Show saved outcome', complete)));
   }
 };
@@ -218,13 +218,18 @@ S['UI-013'] = {
     if (!idle && !['long-hours', 'day-hours'].includes(f)) elapsedEl.dataset.liveTimer = 'true';
     readout.append(keyEl, elapsedEl);
 
+    const retMini = b('', () => go('UI-011', state.phase), false, 'minimize');
+    retMini.className = 'btn-icon btn-ghost';
+    retMini.setAttribute('aria-label', 'Return to main window');
+    retMini.title = 'Return to main window';
+
     const stopMini = b('', () => review('save'), false, 'square');
     stopMini.className = 'btn-icon btn-danger';
     stopMini.disabled = idle;
     stopMini.setAttribute('aria-label', 'Stop and review timer');
     stopMini.title = 'Stop and review';
 
-    frame.append(toggle, readout, stopMini);
+    frame.append(toggle, readout, retMini, stopMini);
     p.append(frame, el('p', f === 'minimum' ? '280 × 88 logical client pixels' : '320 × 96 logical client pixels', 'help'));
     if (f === 'error') note(p, 'Pause could not be applied. The previous timer state is retained; open the main app to review.', true);
     p.append(
@@ -245,7 +250,10 @@ S['UI-014'] = {
     const d = dialog(root, 'Review detected sleep interval', () => go('UI-011'));
     d.append(el('p', 'Prepared interval: 30 Dec 2026, 10:00–10:20 Asia/Colombo (UTC+05:30), 20 min. Choose whether this belongs in your local timer.'));
     if (f === 'error') note(d, 'The decision could not be saved. The gap remains unresolved.', true);
-    d.append(actions(link('Include 20 min', 'UI-014', 'included', 'check'), link('Exclude 20 min', 'UI-014', 'excluded', 'x'), link('Decide later', 'UI-011')));
+    const incBtn = link('Include 20 min', 'UI-014', 'included', 'check'); incBtn.className = 'primary';
+    const excBtn = link('Exclude 20 min', 'UI-014', 'excluded', 'x');
+    const latBtn = link('Decide later', 'UI-011'); latBtn.className = 'btn-ghost';
+    d.append(actions(incBtn, excBtn, latBtn));
   }
 };
 
@@ -257,10 +265,15 @@ S['UI-015'] = {
     if (f === 'hidden') note(p, 'Main window hidden to tray in this storyboard. Timer, dirty note and drafted inputs remain available; no discard prompt is needed.');
     if (f === 'second-launch') note(p, 'Second launch focuses the existing application in this storyboard. No second timer or storage owner is created.');
     if (f === 'error') note(p, 'Tray operation failed in this sample. The main window remains available.', true);
-    const proxy = el('section', '', 'os-proxy');
+    const proxy = el('section', '', 'os-proxy tray-proxy-wrap');
+    const menuCard = el('div', '', 'tray-menu-card');
+    menuCard.setAttribute('role', 'menu'); menuCard.setAttribute('aria-label', 'Windows system tray menu preview');
+    const showItem = link('Show Worklog Studio', 'UI-005', 'normal', 'external'); showItem.setAttribute('role', 'menuitem');
     const toggle = b(state.phase === 'idle' ? 'No active timer' : state.phase === 'paused' ? 'Resume timer' : 'Pause timer', () => { togglePause(); go('UI-011', state.phase); }, false, state.phase === 'paused' ? 'play' : 'pause');
-    toggle.disabled = state.phase === 'idle';
-    proxy.append(el('h3', 'Tray menu (Windows proxy)'), actions(link('Show Worklog Studio', 'UI-011'), toggle, link('Quit...', 'UI-016', 'normal', 'x')));
+    toggle.disabled = state.phase === 'idle'; toggle.setAttribute('role', 'menuitem');
+    const quitItem = link('Quit Worklog Studio…', 'UI-016', 'normal', 'x'); quitItem.setAttribute('role', 'menuitem');
+    menuCard.append(showItem, toggle, el('hr', '', 'menu-sep'), quitItem);
+    proxy.append(el('h3', 'System tray menu (Windows proxy)'), menuCard);
     p.append(proxy, actions(link('Preview main close', 'UI-015', 'hidden'), link('Preview second launch', 'UI-015', 'second-launch')));
   }
 };
@@ -276,7 +289,7 @@ S['UI-016'] = {
     const dirty = state.noteDirty;
     if (state.phase === 'idle' && !dirty) { const p = panel(root, 'Quit without a timer', 'No active timer or unsaved note remains.'); p.append(actions(link('Review unsaved note', 'UI-016', 'dirty-note'), link('Quit application (preview)', 'UI-016', 'quit-idle'), link('Cancel Quit', 'UI-016', 'cancelled'))); return; }
     const d = dialog(root, dirty ? 'Unsaved note before Quit' : 'Quit Worklog Studio?', () => go('UI-016', 'cancelled'));
-    if (dirty) { d.append(el('p', state.noteContext || 'Local note sample', 'help')); field(d, 'quit-note', 'Unsaved local note', state.noteText, v => { state.noteText = v; window.prototypeNotesEdit?.(v); }, 'textarea'); if (f === 'note-error') note(d, 'Note save failed. Your text, timer and open application are retained.', true); d.append(actions(b('Save note and continue', () => { state.notesResolved = true; state.noteDirty = false; state.noteDecision = 'saved'; window.prototypeNotesDecision?.('save', state.noteText); go('UI-016', 'note-saved'); }, true, 'check'), b('Discard note and continue', () => { state.notesResolved = true; state.noteDirty = false; state.noteDecision = 'discarded'; window.prototypeNotesDecision?.('discard'); go('UI-016', 'note-saved'); }), link('Cancel Quit', 'UI-016', 'cancelled'))); return; }
+    if (dirty) { d.append(el('p', state.noteContext || 'Local note sample', 'help')); field(d, 'quit-note', 'Unsaved local note', state.noteText, v => { state.noteText = v; window.prototypeNotesEdit?.(v); }, 'textarea'); if (f === 'note-error') note(d, 'Note save failed. Your text, timer and open application are retained.', true); const discNote = b('Discard note and continue', () => { state.notesResolved = true; state.noteDirty = false; state.noteDecision = 'discarded'; window.prototypeNotesDecision?.('discard'); go('UI-016', 'note-saved'); }, false, 'trash'); discNote.className = 'btn-danger'; d.append(actions(b('Save note and continue', () => { state.notesResolved = true; state.noteDirty = false; state.noteDecision = 'saved'; window.prototypeNotesDecision?.('save', state.noteText); go('UI-016', 'note-saved'); }, true, 'check'), discNote, link('Cancel Quit', 'UI-016', 'cancelled'))); return; }
     if (f === 'note-saved') note(d, 'Note ' + (state.noteDecision || 'saved') + ' in this sample. Now choose what happens to the active timer.');
     if (f === 'save-error') note(d, 'Local timer save failed. The session, review edits and application remain available.', true);
     d.append(el('p', ctxObj().full + ' | Active timer ' + (state.phase === 'paused' ? 'paused' : 'running') + '. Choose one action.'));

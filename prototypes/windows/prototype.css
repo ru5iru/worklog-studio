@@ -328,3 +328,8 @@ button.btn-icon{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;
 .local-proj-toggle h3{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
 .local-proj-toggle .help{margin:0}.local-proj-toggle .ui-ico{color:var(--selected-text)}
 .proj-caret{width:12px;text-align:center;color:var(--muted);font-size:11px}
+
+/* Phase 4 approved Windows system tray popup menu preview card. */
+.tray-menu-card{width:230px;padding:4px;background:var(--panel);border:1px solid var(--control);border-radius:6px;box-shadow:0 8px 24px #0004;display:grid;gap:2px}
+.tray-menu-card button{justify-content:flex-start;border:0;background:transparent;width:100%;min-height:30px;padding:5px 10px}
+.tray-menu-card button:hover:not(:disabled){background:var(--soft)}
