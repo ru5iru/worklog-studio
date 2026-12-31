@@ -65,9 +65,9 @@ S['UI-047'] = {
     const target = field(form, 'pref-target', 'Daily target', f === 'invalid' ? '0m' : state.dailyTarget, v => { state.dailyTarget = v; });
     if (f === 'invalid') target.setAttribute('aria-invalid', 'true');
     select(form, 'pref-weekend', 'Weekend days', [['Saturday & Sunday', 'Saturday & Sunday'], ['Friday & Saturday', 'Friday & Saturday']], state.weekend, v => { state.weekend = v; });
-    const saveBtn = el('button', 'Save preferences locally', 'primary');
-    saveBtn.type = 'submit';
-    form.append(actions(saveBtn, link('Preview floating timer', 'UI-013')));
+    const saveBtn = el('button', '', 'primary'); saveBtn.type = 'submit';
+    saveBtn.append(window.prototypeUI.icon('check', 14), document.createTextNode('Save preferences locally'));
+    form.append(actions(saveBtn, link('Preview floating timer', 'UI-013', 'normal', 'pip')));
     p.append(form);
   }
 };
@@ -95,10 +95,10 @@ S['UI-048'] = {
     select(form, 'ab-sched', 'Backup frequency', [['daily', 'Daily (default)'], ['weekly', 'Weekly'], ['never', 'Never (manual only)']], f === 'never' ? 'never' : state.backupSchedule, v => { state.backupSchedule = v; go('UI-048', v === 'never' ? 'never' : 'normal'); });
     select(form, 'ab-ret', 'Successful copies to retain', [['3', '3 copies (default)'], ['5', '5 copies'], ['10', '10 copies']], state.backupRetention, v => { state.backupRetention = v; });
     form.append(el('p', 'Managed folder: ' + F.autoBackup.folder, 'help'));
-    const runBtn = link(f === 'running' ? 'Backing up...' : 'Run automatic backup now (preview)', 'UI-048', 'normal');
+    const runBtn = link(f === 'running' ? 'Backing up...' : 'Run automatic backup now (preview)', 'UI-048', 'normal', 'refresh');
     runBtn.className = 'primary';
     runBtn.disabled = f === 'running';
-    form.append(actions(runBtn, link('Portable export...', 'UI-049'), link('Restore backup...', 'UI-050')));
+    form.append(actions(runBtn, link('Portable export…', 'UI-049', 'normal', 'download'), link('Restore backup…', 'UI-050', 'normal', 'upload')));
     p.append(form);
   }
 };
@@ -133,8 +133,8 @@ S['UI-049'] = {
     p1.placeholder = 'Synthetic sample passphrase only';
     const p2 = field(form, 'exp-confirm', 'Confirm backup password', state.exportConfirm, v => { state.exportConfirm = v; }, 'password');
     p2.placeholder = 'Repeat synthetic sample passphrase';
-    const btn = el('button', 'Choose export file (preview)', 'primary');
-    btn.type = 'submit';
+    const btn = el('button', '', 'primary'); btn.type = 'submit';
+    btn.append(window.prototypeUI.icon('download', 14), document.createTextNode('Choose export file (preview)'));
     form.append(actions(btn, link('Simulate mismatch', 'UI-049', 'mismatch'), link('Cancel', 'UI-048')));
     d.append(form);
   }
@@ -179,7 +179,8 @@ S['UI-050'] = {
     d.append(el('section', 'Windows Open Picker proxy: ' + F.restorePreview.file, 'os-proxy'));
     const p1 = field(d, 'rest-pass', 'Archive password (synthetic sample)', state.restorePass, v => { state.restorePass = v; }, 'password');
     p1.placeholder = 'Synthetic sample passphrase only';
-    d.append(actions(link('Unlock & preview contents', 'UI-050', 'preview'), link('Simulate wrong password', 'UI-050', 'wrong-password'), link('Simulate corrupt archive', 'UI-050', 'corrupt'), link('Cancel', 'UI-048')));
+    const unlockBtn = link('Unlock & preview contents', 'UI-050', 'preview', 'upload'); unlockBtn.className = 'primary';
+    d.append(actions(unlockBtn, link('Simulate wrong password', 'UI-050', 'wrong-password'), link('Simulate corrupt archive', 'UI-050', 'corrupt'), link('Cancel', 'UI-048')));
   }
 };
 
@@ -203,7 +204,8 @@ S['UI-051'] = {
     }
     if (f === 'confirm') {
       note(p, 'Final confirmation: erase all owned local data, managed automatic backups and stored credential handles on this device? Manual exports in C:\\Samples\\ remain untouched; remote Jira is never modified.', true);
-      p.append(actions(link('Erase owned local data (preview)', 'UI-051', 'erased'), link('Simulate partial cleanup', 'UI-051', 'partial'), link('Cancel', 'UI-051', 'normal')));
+      const eraseGo = link('Erase owned local data (preview)', 'UI-051', 'erased', 'trash'); eraseGo.className = 'btn-danger';
+      p.append(actions(eraseGo, link('Simulate partial cleanup', 'UI-051', 'partial'), link('Cancel', 'UI-051', 'normal')));
       return;
     }
     if (f === 'partial') {
@@ -216,7 +218,8 @@ S['UI-051'] = {
       p.append(link('Return to First Launch', 'UI-003'));
       return;
     }
-    p.append(actions(link('Disconnect one account instead', 'UI-019'), link('Review active guards before erase', 'UI-051', 'blocked-guards'), link('Erase all owned local data...', 'UI-051', 'confirm')));
+    const eraseBtn = link('Erase all owned local data…', 'UI-051', 'confirm', 'trash'); eraseBtn.className = 'btn-danger';
+    p.append(actions(link('Disconnect one account instead', 'UI-019', 'normal', 'settings'), link('Review active guards before erase', 'UI-051', 'blocked-guards', 'eye'), eraseBtn));
   }
 };
 
@@ -244,7 +247,7 @@ S['UI-052'] = {
     if (f === 'checking') note(p, 'Simulated manual update check in progress... (no network call is made by this HTML prototype).');
     if (f === 'up-to-date') note(p, 'Simulated result: no newer release listed. Downloads always require explicit user action.');
     if (f === 'offline') note(p, 'Offline: manual update check is unavailable. Local work continues normally.');
-    p.append(actions(link('Simulate manual update check', 'UI-052', 'up-to-date'), link('Review OS install/upgrade handoffs', 'UI-053')));
+    p.append(actions(link('Simulate manual update check', 'UI-052', 'up-to-date', 'refresh'), link('Review OS install/upgrade handoffs', 'UI-053', 'normal', 'layers')));
   }
 };
 

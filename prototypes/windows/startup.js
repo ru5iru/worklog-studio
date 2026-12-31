@@ -6,9 +6,9 @@
   (window.prototypeResetters ||= []).push(()=>{draft.name='Rusiru';draft.project='Personal work';});
   const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
   const go=(id,state='normal')=>{location.hash=id+'/'+state;};
-  const button=(text,fn,primary=false)=>{const b=node('button',text,primary?'primary':'');b.type='button';b.addEventListener('click',fn);return b;};
-  const links=(items)=>{const a=node('div','','actions');for(const [label,id,state] of items)a.append(button(label,()=>go(id,state)));return a;};
-  const panel=(root,title,description)=>{const p=node('section','','flow-panel');p.append(node('h2',title),node('p',description));root.append(p);return p;};
+  const button=(text,fn,primary=false,ico='')=>{const U=window.prototypeUI;if(U&&ico)return U.button(text,fn,primary,ico);const b=node('button',text,primary?'primary':'');b.type='button';b.addEventListener('click',fn);return b;};
+  const links=(items)=>{const a=node('div','','actions');for(const [label,id,state,ico,primary] of items)a.append(button(label,()=>go(id,state),Boolean(primary),ico||''));return a;};
+  const panel=(root,title,description)=>{const wrap=node('div','','gate-wrap');const p=node('section','','flow-panel gate-card');const brand=node('div','','gate-brand');const img=node('img');img.src='assets/app-icon.svg';img.alt='';img.width=24;img.height=24;brand.append(img,node('strong','Worklog Studio'));p.append(brand,node('h2',title),node('p',description));wrap.append(p);root.append(wrap);return p;};
   const notice=(p,text,error=false)=>{const n=node('p',text,'flow-notice');n.setAttribute('role',error?'alert':'status');p.append(n);};
   const field=(form,id,label,value,onInput,help)=>{const wrap=node('div','','flow-field');const l=node('label',label);l.htmlFor=id;const input=node('input');input.id=id;input.value=value;input.autocomplete='off';input.addEventListener('input',()=>onInput(input.value));wrap.append(l,input);if(help)wrap.append(node('p',help,'help'));form.append(wrap);return input;};
   screens['UI-002']={layoutReviewed:true,scenarios:[['normal','Starting'],['ready','Ready'],['interrupted','Interrupted upgrade'],['unsupported','Newer data version'],['unavailable','Storage unavailable'],['corrupt','Data cannot be read'],['second-launch','Second launch simulation']],render(root,state){
@@ -17,7 +17,7 @@
     if(state==='second-launch'){const p=panel(root,'Worklog Studio is already open','The existing window comes to the front. A second workspace is not started.');notice(p,'OS handoff simulation only. No process or window ownership is exercised.');p.append(links([['Show existing window sample','UI-005']]));return;}
     const copy={interrupted:['The upgrade was interrupted','Your previous workspace is preserved. Retry the upgrade, or review recovery options.'],unsupported:['This workspace needs a newer app','Install a compatible version before opening this data. Your workspace has not been changed.'],unavailable:['Your workspace is unavailable','The local folder could not be opened. Check access or available disk space, then try again.'],corrupt:['Your workspace could not be read','Your existing data is preserved. Review a backup before restoring; no data is replaced automatically.']}[state] || ['Startup could not finish','Your local data is preserved.'];
     const p=panel(root,copy[0],copy[1]);notice(p,'Recovery sample. No migration, restore, deletion or file access is performed.',true);
-    p.append(links(state==='unsupported'?[['Review manual upgrade','UI-053'],['Back to startup','UI-002']]:[['Retry startup sample','UI-002'],['Review backup recovery','UI-050']]));
+    p.append(links(state==='unsupported'?[['Review manual upgrade','UI-053','normal','upload',true],['Back to startup','UI-002']]:[['Retry startup sample','UI-002','normal','refresh',true],['Review backup recovery','UI-050','normal','upload']]));
   }};
   screens['UI-003']={layoutReviewed:true,scenarios:[['normal','First launch'],['validation','Name missing'],['creating','Creating workspace'],['failure','Creation failed'],['created','Workspace created']],render(root,state){
     const p=panel(root,state==='created'?'Your local workspace is ready':'Create your local workspace','One personal workspace on this device. No online account or Jira connection is required.');
@@ -29,7 +29,7 @@
     const note=node('p','Optional app lock can be enabled after setup. Jira connections are managed inside Settings.','help');form.append(note);
     if(state==='failure')notice(form,'The sample workspace could not be created. Your inputs are still here. Check storage and try again.',true);
     if(state==='creating'){notice(form,'Creating the sample workspace...');const busy=button('Creating...',()=>{});busy.disabled=true;form.append(busy,links([['Show creation result','UI-003','created'],['Show creation failure','UI-003','failure']]));}
-    else{const actions=node('div','','actions');const submit=node('button',state==='failure'?'Try again':'Create local workspace','primary');submit.type='submit';actions.append(submit,button('Back',()=>go('UI-002','ready')));form.append(actions);}
+    else{const U=window.prototypeUI,actions=node('div','','actions');const submit=node('button','','primary');submit.type='submit';if(U)submit.append(U.icon('check',14));submit.append(document.createTextNode(state==='failure'?'Try again':'Create local workspace'));actions.append(submit,button('Back',()=>go('UI-002','ready')));form.append(actions);}
   }};
   screens['UI-004']={layoutReviewed:true,scenarios:[['normal','Locked'],['verifying','Windows verification simulation'],['cancelled','Verification cancelled'],['failed','Verification failed'],['unavailable','Verification unavailable'],['unlocked','Unlocked'],['lock-settings','Enable or disable app lock'],['enable','Enable lock verification'],['disable','Disable lock verification'],['enable-success','App lock enabled'],['disable-success','App lock disabled'],['enable-cancelled','Enable cancelled'],['disable-cancelled','Disable cancelled'],['enable-failed','Enable failed'],['disable-failed','Disable failed'],['enable-unavailable','Enable unavailable'],['disable-unavailable','Disable unavailable'],['open','Return to open workspace']],render(root,state){
     if(state.startsWith('enable-') || state.startsWith('disable-')){
@@ -49,6 +49,6 @@
     if(state==='cancelled')notice(p,'Verification was cancelled. Your workspace remains locked.');
     if(state==='failed')notice(p,'Windows verification did not succeed. Your workspace remains locked.',true);
     if(state==='unavailable')notice(p,'Windows verification is unavailable. Restore Windows verification and try again; the lock is not bypassed.',true);
-    p.append(links([['Verify with Windows (sample)','UI-004','verifying'],['Back to startup','UI-002']]));
+    p.append(links([['Verify with Windows (sample)','UI-004','verifying','eye',true],['Back to startup','UI-002']]));
   }};
 })();

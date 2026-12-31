@@ -42,8 +42,7 @@ S['UI-027'] = {
     const p = panel(root, 'Worklog templates', 'Applying a template only prefills Quick Entry (UI-006) without publishing or overwriting dirty notes.');
     const showForm = state.showNewForm || f === 'create-invalid' || f === 'save-error';
     p.append(actions(
-      b(showForm ? 'Hide new template form' : 'New template', () => { state.showNewForm = !showForm; go('UI-027', 'normal'); }, !showForm, showForm ? 'x' : 'plus'),
-      link('Open Today', 'UI-005', 'normal', 'clock')
+      b(showForm ? 'Hide new template form' : 'New template', () => { state.showNewForm = !showForm; go('UI-027', 'normal'); }, !showForm, showForm ? 'x' : 'plus')
     ));
     if (f === 'empty') note(p, 'No saved templates yet. Use "+ New template" to save a reusable entry.');
     if (f === 'create-invalid') note(p, 'Enter a template name and positive duration (for example 30m).', true);
@@ -116,21 +115,22 @@ S['UI-028'] = {
     if (f === 'disconnected') note(p, 'Client Jira is disconnected. Reconnect Client Jira in Connections before reopening CL-14; no lookup is attempted against Work Jira.');
     if (f === 'missing') note(p, 'EX-404 is no longer accessible on Work Jira. You can remove it from recents or verify its key.', true);
 
-    const ul = el('ul', '', 'entry-list');
+    const list = el('div', '', 'today-entry-list');
     for (const item of F.recents) {
-      const li = el('li', '', 'entry-item');
-      const row = el('div', '', 'row');
-      row.append(el('strong', item.label), el('span', item.kind, 'local-tag'));
-      li.append(row);
+      const card = el('article', '', 'wl-entry');
+      const r1 = el('div', '', 'wl-row1');
+      r1.append(el('div', item.label, 'wl-title'), el('span', item.kind, 'local-tag'));
+      const r2 = el('div', '', 'wl-row2');
       const act = item.status === 'available'
-        ? link('Reopen ' + item.id, item.target)
+        ? link('Reopen', item.target, 'normal', 'external')
         : item.status === 'disconnected'
-          ? link('Reconnect in Connections', 'UI-017')
-          : link('Verify key in Find', 'UI-021', 'not-found');
-      li.append(actions(act));
-      ul.append(li);
+          ? link('Reconnect in Connections', 'UI-017', 'normal', 'settings')
+          : link('Verify key in Find', 'UI-021', 'not-found', 'search');
+      r2.append(el('span', item.status === 'available' ? 'Ready to reopen in original account' : item.status === 'disconnected' ? 'Account disconnected' : 'No longer accessible', 'wl-desc'), actions(act));
+      card.append(r1, r2);
+      list.append(card);
     }
-    p.append(ul, actions(link('Open Command Palette (Ctrl+K)', 'UI-029'), link('Back to Today', 'UI-005')));
+    p.append(list, actions(link('Open Command Palette (Ctrl+K)', 'UI-029', 'normal', 'search')));
   }
 };
 
