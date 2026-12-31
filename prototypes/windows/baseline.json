@@ -43,7 +43,7 @@
     "S11": "UI-048..051 (automatic & portable encrypted backups, safe restore)",
     "S12": "UI-001..055 (Windows desktop chrome, Dark/Light/System, density, contrast, keyboard & 720x540/1120x760/1440x900 reflow)"
   },
-  "treeSha256": "2b34bde30c972a8b081347028bb5f203e715aed0447dce8bc81f16f591626d0f",
+  "treeSha256": "9a770b0ea27823af06283f9338f2040f5075acfab723689e5c5caa44c90ad443",
   "files": {
     "assets/app-icon.svg": "5684b2fcf277c147d7cf95e41692ad154d0b420267485b7c4b9cd72296046bc2",
     "assets/chevron-down.svg": "9141e3d1b76dd2ba2667a02327051a8e5f6695024c144f937f543d6bc06929ab",
@@ -69,7 +69,7 @@
     "maintenance.js": "ee7f02a22e3702d7f5b62695ef9a12bf017b9db6733960344e7158b4a9629ec3",
     "pending-fixtures.js": "3d97f0727ab4053ce478a396753c9342247432aaf491a1f2d5a9619da5171764",
     "pending.js": "3dc737dc054e696a54d35e2c79b4865ef9bf9e932637c79386b7fa7b07e50481",
-    "prototype.css": "39e0e568f20d6ed6a9e74a0ffe236871799d53d25324c5a3f6b0125e6374603e",
+    "prototype.css": "0052c81a8e60e61a3692f71c2903fc266626f5de1416bdf4acca4377fb30053b",
     "prototype.js": "93da807e79355504cd3d8212757e86205e8c5c19b6c1c522d05383b1834bb4d2",
     "README.md": "ac8f50f7fdb27e503df798ddc337996035e17cfd24411070094cadf4e83dba0c",
     "review.md": "b6715b74cd5c2dc9fc1d56d00af99f1ccbe6f922c05cf76a5c617ff889aa068b",
@@ -77,7 +77,7 @@
     "settings.js": "3252365521ea3ec16f5cfbeac2b6250606a32c3b6e0004f1a4df123743278dff",
     "startup.js": "bd95cd4a38e071433c2ae3a2ef3d237e3b964fd7501351b448a9af89d84f8575",
     "summary-fixtures.js": "b0024f30343f85865a555e074f16d2e46c411e93f505251ff115f70dbbf6214a",
-    "summary.js": "8ae89cd769131317c5d6197c986da6ed5f4c0b4c3a8f5a6c31edba34334e847c",
+    "summary.js": "2292c9e73c23d7ee970db73b19bef595716298a891332cb637340740822e44f9",
     "timer.js": "43b0633f43b21dd4811d9f26ec45d47ee8c7f33e69bd8526578b57d9da5de3fc",
     "tools-fixtures.js": "af80e4c7d5ae71feae563834a95db361c0ccd7b91ec89d9ab05da9453509aed4",
     "tools.js": "7da3ca4bb61ff946c6cbaa8e467656e41a00dd3ade52aaead9450dfd7ca05a18",

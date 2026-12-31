@@ -356,3 +356,7 @@ button.btn-icon{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;
 .conflict-col{padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--canvas);display:flex;flex-direction:column;gap:4px}
 .conflict-col h3{margin:0;font-size:12px;color:var(--muted)}.conflict-col p{margin:0;font-size:12px}
 @media(max-width:760px){.conflict-grid{grid-template-columns:1fr}}
+
+/* Phase 8 approved sortable Report table column header buttons. */
+.report-sort-btn{padding:2px 4px;min-height:22px;font-size:11px;font-weight:600;color:var(--muted)}
+.report-sort-btn:hover{color:var(--ink)}
