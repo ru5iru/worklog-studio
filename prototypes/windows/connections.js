@@ -10,18 +10,18 @@ const choose=(id,fixture,purpose)=>{state.selected=id;state.returnFixture=state.
 function connections(root,f='normal'){
  if(snapshots[f])state.listKey=f;
  const p=panel(root,'Connections','Jira is optional. Your local workspace works without a service account.');
- const add=b('Connect Jira account',()=>{state.formPurpose='add';state.candidate='client';state.label=accounts.client.label;state.returnFixture=state.listKey;state.returnFocus='connect-jira';go('UI-018');},true);add.id='connect-jira';p.append(actions(add,link('Back to Today','UI-005')));
- if(f==='loading'){note(p,'Loading saved connection summaries...');p.append(link('Show loaded sample','UI-017'));return;}
+ const add=b('Connect Jira account',()=>{state.formPurpose='add';state.candidate='client';state.label=accounts.client.label;state.returnFixture=state.listKey;state.returnFocus='connect-jira';go('UI-018');},true,'plus');add.id='connect-jira';p.append(actions(add));
+ if(f==='loading'){note(p,'Loading saved connection summaries...');p.append(link('Show loaded sample','UI-017','normal','refresh'));return;}
  if(f==='empty'){note(p,'No connected apps. Keep logging locally or connect Jira when ready.');return;}
- if(f==='error'){note(p,'Connections could not be loaded. No account or local draft was removed.',true);p.append(link('Retry sample','UI-017'));return;}
+ if(f==='error'){note(p,'Connections could not be loaded. No account or local draft was removed.',true);p.append(link('Retry sample','UI-017','normal','refresh'));return;}
  if(f==='offline')note(p,'Offline. Local work remains available; identity cannot be refreshed now.');
  if(snapshots[f])state.listKey=f;
- const rows=f==='unavailable'?[['work','Verification unavailable'],['personal','Connected']]:snapshots[state.listKey],list=el('ul','','connection-list');
- for(const [id,status] of rows){const a=accounts[id],li=el('li'),heading=el('div','','entry-heading');heading.append(el('h3',f==='long'&&id==='work'?'Work Jira — a deliberately long account label for the delivery and planning workspace':state.labels[id]||a.label),el('span',status,'local-tag'));li.append(heading,el('p','Jira | '+identity(a)),el('p',a.pending+' | '+a.unknown,'help'));
- const details=el('details');details.append(el('summary','Verified capabilities'),el('p','Identity, assigned issues, worklog reads and writes, estimates and issue transitions. Availability is checked for each action; this sample is not a permission guarantee.','help'));li.append(details);
- const edit=b('Edit connection',()=>{choose(id,f,'edit');go('UI-018','edit');});edit.id='connection-edit-'+id;
- const verify=b(status==='Disconnected'?'Reconnect':'Reverify',()=>{choose(id,f,'reverify');go('UI-018','reverify');});verify.id='connection-verify-'+id;
- const disconnect=b('Disconnect',()=>{choose(id,f,'disconnect');go('UI-019');});disconnect.id='connection-disconnect-'+id;disconnect.disabled=status==='Disconnected';li.append(actions(edit,verify,disconnect));list.append(li);}
+ const rows=f==='unavailable'?[['work','Verification unavailable'],['personal','Connected']]:snapshots[state.listKey],list=el('div','','today-entry-list');
+ for(const [id,status] of rows){const a=accounts[id],card=el('article','','wl-entry'),heading=el('div','','wl-row1');const pillCls=status==='Connected'?'ready':status==='Disconnected'?'held':'checking';heading.append(el('div',f==='long'&&id==='work'?'Work Jira — a deliberately long account label for the delivery and planning workspace':state.labels[id]||a.label,'wl-title'),el('span',status,'status-pill '+pillCls));card.append(heading,el('p','Jira · '+identity(a),'help'),el('p',a.pending+' · '+a.unknown,'help'));
+ const details=el('details');details.append(el('summary','Verified capabilities'),el('p','Identity, assigned issues, worklog reads and writes, estimates and issue transitions. Availability is checked for each action; this sample is not a permission guarantee.','help'));card.append(details);
+ const edit=b('Edit connection',()=>{choose(id,f,'edit');go('UI-018','edit');},false,'edit');edit.id='connection-edit-'+id;
+ const verify=b(status==='Disconnected'?'Reconnect':'Reverify',()=>{choose(id,f,'reverify');go('UI-018','reverify');},false,'refresh');verify.id='connection-verify-'+id;
+ const disconnect=b('Disconnect',()=>{choose(id,f,'disconnect');go('UI-019');},false,'trash');disconnect.id='connection-disconnect-'+id;disconnect.className='btn-danger';disconnect.disabled=status==='Disconnected';card.append(actions(edit,verify,disconnect));list.append(card);}
  p.append(list,el('p','Initial release: Jira API tokens. Jira sign-in and other service connectors are later work.','help'));
 }
 S['UI-017']={layoutReviewed:true,status:()=> 'Local workspace | sample connections only',scenarios:[['normal','Two Jira accounts'],['empty','No connected apps'],['loading','Loading summaries'],['error','List unavailable'],['offline','Offline'],['unavailable','Verification unavailable'],['long','Long account label'],['added','Third sample connected'],['renamed','Display label saved'],['work-disconnected','Work account disconnected'],['personal-disconnected','Personal account disconnected'],['client-disconnected','Client account disconnected']],render:connections};
@@ -44,7 +44,7 @@ S['UI-019']={layoutReviewed:true,status:()=> 'Local workspace | selected-account
  if(f==='disconnected'){note(d,'Selected sample account disconnected. Local drafts and Needs checking recovery data remain held for reconnection/reconciliation. Other accounts are unchanged.');d.append(link('View Connections','UI-017',result));return;}
  d.append(el('p','Remove this account’s credential and clear fetched session history. Preserve '+a.pending.toLowerCase()+' and '+a.unknown.toLowerCase()+'. Other accounts and local projects remain. No remote worklogs are deleted and no pending entry is sent.'));
  if(f==='error')note(d,'Disconnect failed. This sample connection and unresolved work remain available.',true);
- const remove=link(f==='disconnecting'?'Disconnecting...':'Disconnect selected account','UI-019','disconnected');remove.disabled=f==='disconnecting';d.append(actions(remove,b('Cancel',()=>d.close())));if(f==='disconnecting')d.append(link('Show disconnected result','UI-019','disconnected'));
+ const remove=link(f==='disconnecting'?'Disconnecting...':'Disconnect selected account','UI-019','disconnected','trash');remove.className='btn-danger';remove.disabled=f==='disconnecting';d.append(actions(remove,b('Cancel',()=>d.close())));if(f==='disconnecting')d.append(link('Show disconnected result','UI-019','disconnected'));
 }};
 for(const key of Object.keys(snapshots)){if(!S['UI-017'].scenarios.some(x=>x[0]===key))S['UI-017'].scenarios.push([key,'Prepared '+key]);}
 })();

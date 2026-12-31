@@ -118,3 +118,16 @@ Completed an 18-screen visual + DOM geometry QA tour (`output/playwright/qa-tour
 - **Icon centering:** Unified `28px` `.btn-icon` centering, `24px` circular `.bar-timer-chip .btn-icon` capsule alignment, optical `+1px` horizontal centering for `play` inside `.tc-pause`, and centered caption buttons.
 - **Inspector & owned dialogs:** Added balanced padding to `.inspector-panel`, hid duplicate inner `h2` headings inside `.desktop-owned-dialog`, and prevented `dialog.close('reset')` from firing origin-redirect `onClose` handlers.
 Re-verified all 55 surfaces / 371 scenarios at `720x540` (`0` errors, `0` HTTP requests, `0` duplicate IDs, `0` overflow).
+
+### Phased component-by-component review & polish (Phases 1–9, 2026-12-30 / 2026-12-31)
+
+Completed the 9-phase screen-wise component audit and owner-approved polish pass across all 55 surfaces (`UI-001`..`UI-055`):
+- **Phase 1 (Approved):** Title bar app icon & Maximize/Restore icon toggle, menu bar dividers + `Projects` (`Ctrl+5`) / `Settings` (`Ctrl+,`) + `Review screens` in `Help`, icon-only sidebar toggle, short desktop titles, smart `+ New entry`, Pending count badge (`5`), Fluent sidebar `Settings` footer, status dot + active theme label, and grouped `<kbd>` keycap help (`UI-055`).
+- **Phase 2 (Approved):** Compact Today header, bordered `.wl-entry` saved cards with inline `▶` Play / `Bind Jira` / `Edit` / `.btn-danger` `Remove`, `15m/30m/1h/2h` Quick Entry presets, `×` dialog close buttons, and `UI-007`/`UI-010` polish.
+- **Phase 3 (Approved):** Live counts on `Active`/`Archived` chips, collapsible Local Project cards, quick `+ Log` alongside `▶` Start timer, and `UI-009` icons/placeholders/linked-worklogs note.
+- **Phase 4 (Approved):** Owned-dialog `UI-011` Main Timer with direct `Switch` & `Discard`, `-5m/+5m/+15m` rounding chips in `UI-012`, `Return to main` icon in `UI-013`, vertical Windows Tray menu card in `UI-015`, and `.btn-danger` discard in `UI-016`.
+- **Phase 5 (Approved):** Compact `Sort + Desc/Asc`, 2-button (`+` Log & `▶` Play) issue row actions, Inspector top-right `×` close + `15m/30m/1h` Quick log chips, bordered `UI-023` worklog cards, and cleaned `UI-025` Notes actions + `.btn-danger` dirty guard.
+- **Phase 6 (Approved):** Maintenance icons across `UI-030`..`UI-032`, live-recalculating `.split-sum` bar in `UI-032`, and owned-dialog card-based Bulk Local Creation (`UI-033`).
+- **Phase 7 (Approved):** Status filter chips & color-coded status pills on bordered Pending cards (`UI-034`), 3-column Base/Local/Latest Conflict Comparison (`UI-037`), and icons across `UI-035`..`UI-039`.
+- **Phase 8 (Approved):** Sortable Estimate Report (`UI-045`) column headers (`▲/▼/↕`), Projects drilldown & CSV icons, and 1-click `Today` stepper shortcut when viewing `Last Week`.
+- **Phase 9 (Pending final sign-off):** Cleaned owned Templates/Recents dialogs, bordered Connections cards with status pills & `.btn-danger` Disconnect, Settings/Backup/Erase icons, and centered branded desktop gate cards for Startup/First Launch/App Lock (`UI-002`..`UI-004`).
