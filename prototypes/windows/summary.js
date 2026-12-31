@@ -51,6 +51,11 @@ function renderCommandAndKpis(root, activeId, f) {
   nextBtn.setAttribute('aria-label', 'Next period');
   nextBtn.disabled = !['thisweek', 'lastweek'].includes(state.preset);
   stepper.append(prevBtn, el('b', p.rangeLabel), nextBtn);
+  if (state.preset === 'lastweek') {
+    const todayBtn = b('Today', () => { state.preset = 'thisweek'; go(activeId, 'normal'); });
+    todayBtn.className = 'btn-ghost';
+    stepper.append(todayBtn);
+  }
   cmd.append(stepper);
 
   const tabs = el('div', '', 'section-tabs summary-view-tabs');
@@ -358,8 +363,8 @@ S['UI-043'] = {
           const dr = el('div', '', 'proj-drill-row');
           dr.append(el('span', iss.key, 'key-badge'), el('span', iss.summary, 'proj-drill-title'), el('span', iss.duration, 'proj-drill-dur'));
           dr.append(iss.editable === 'remote'
-            ? actions(b('Stage edit', () => { window.prototypeMaintenanceContext?.fromSummary('UI-043', f); go('UI-030'); }), link('+ Log', 'UI-006'))
-            : actions(link('+ Log', 'UI-006')));
+            ? actions(b('Stage edit', () => { window.prototypeMaintenanceContext?.fromSummary('UI-043', f); go('UI-030'); }, false, 'edit'), link('Log', 'UI-006', 'normal', 'plus'))
+            : actions(link('Log', 'UI-006', 'normal', 'plus')));
           drill.append(dr);
         }
         sec.append(drill);
@@ -473,12 +478,28 @@ S['UI-045'] = {
     root.append(chips);
 
     const rows = F.estimateReport.filter(r => state.reportFilter === 'all' || r.varianceKind === state.reportFilter);
+    const colKeyMap = [['issue', 'Issue'], ['summary', 'Summary'], ['period', 'Period'], ['estimated', 'Estimated'], ['logged', 'Jira Logged'], ['remaining', 'Remaining'], ['status', 'Status'], ['variance', 'Variance']];
+    rows.sort((a, bRow) => {
+      const av = String(a[state.reportSortCol] || ''), bv = String(bRow[state.reportSortCol] || '');
+      const cmp = av.localeCompare(bv, undefined, { numeric: true });
+      return state.reportSortDir === 'ascending' ? cmp : -cmp;
+    });
     const wrap = el('div', '', 'summary-table-wrap');
     const table = el('table', '', 'report-table');
     const thead = el('thead');
     const hr = el('tr');
-    for (const lbl of ['Issue', 'Summary', 'Period', 'Estimated', 'Jira Logged', 'Remaining', 'Status', 'Variance']) {
-      hr.append(el('th', lbl));
+    for (const [col, lbl] of colKeyMap) {
+      const th = el('th');
+      th.setAttribute('aria-sort', state.reportSortCol === col ? state.reportSortDir : 'none');
+      const arrow = state.reportSortCol === col ? (state.reportSortDir === 'ascending' ? ' ▲' : ' ▼') : ' ↕';
+      const sortBtn = b(lbl + arrow, () => {
+        state.reportSortDir = state.reportSortCol === col && state.reportSortDir === 'descending' ? 'ascending' : 'descending';
+        state.reportSortCol = col;
+        go('UI-045', f);
+      });
+      sortBtn.className = 'report-sort-btn btn-ghost';
+      th.append(sortBtn);
+      hr.append(th);
     }
     thead.append(hr);
     table.append(thead);
@@ -536,7 +557,8 @@ S['UI-046'] = {
     if (f === 'write-error') { note(d, 'File write failed in this sample (permission denied). Summary view remains unchanged.', true); d.append(link('Retry picker', 'UI-046', 'picker')); return; }
 
     select(d, 'csv-scope', 'Export scope', [['combined', 'Combined (Jira + Local)'], ['local', 'Local only (explicit local-only filename)']], isLocal ? 'local' : 'combined', v => { state.csvScope = v; go('UI-046', v === 'local' ? 'local-only' : 'normal'); });
-    d.append(actions(link('Choose save location (preview)', 'UI-046', 'picker'), link('Cancel', 'UI-040')));
+    const chooseBtn = link('Choose save location (preview)', 'UI-046', 'picker', 'download'); chooseBtn.className = 'primary';
+    d.append(actions(chooseBtn, link('Cancel', 'UI-040')));
   }
 };
 })();
