@@ -157,3 +157,48 @@ fn write_never_retries_on_429_and_timeout_returns_needs_checking() {
     ));
     assert_eq!(slow_hits.load(Ordering::SeqCst), 1);
 }
+
+#[test]
+fn ambiguous_write_responses_need_checking_and_client_errors_are_rejected() {
+    let auth = WriteAuthorizationToken {
+        local_id: "wlg-1".to_owned(),
+        expected_revision: 1,
+        approval_hash: "hash-1".to_owned(),
+        attempt_id: "att-1".to_owned(),
+    };
+    let transport = fast_test_transport();
+    let send = |response: &str| {
+        let (base, _) = spawn_scripted_server(vec![(response.to_owned(), 0)]);
+        transport.send_authorized_mutation(
+            "conn-1",
+            "WLS-1",
+            reqwest::Method::POST,
+            &base,
+            "/rest/api/3/issue/WLS-1/worklog",
+            "u@e.com",
+            "tok",
+            None,
+            &auth,
+        )
+    };
+    for response in [
+        "HTTP/1.1 408 Request Timeout\r\nContent-Length: 0\r\n\r\n",
+        "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n",
+        "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n",
+        "HTTP/1.1 504 Gateway Timeout\r\nContent-Length: 0\r\n\r\n",
+        // Success status whose body is cut off.
+        "HTTP/1.1 201 Created\r\nContent-Length: 100\r\n\r\n{",
+    ] {
+        assert!(
+            matches!(
+                send(response),
+                Ok(ProviderMutationOutcome::NeedsChecking { .. })
+            ),
+            "{response}"
+        );
+    }
+    assert!(matches!(
+        send("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"),
+        Ok(ProviderMutationOutcome::Rejected { .. })
+    ));
+}
