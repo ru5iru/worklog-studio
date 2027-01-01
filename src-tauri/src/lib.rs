@@ -32,6 +32,7 @@ use worklog_core::publication::{
     compute_approval_hash, PendingOperationSummary, PublicationReceiptRecord, ReconciliationMatch,
 };
 use worklog_core::storage::StorageDiagnosticsSnapshot;
+use worklog_core::summary::current_utc_iso;
 use worklog_core::timer::{
     compute_elapsed_work_secs, format_elapsed_for_draft_input, format_safe_tray_status,
     validate_timer_window, ActiveTimerRecord, TimerState, FLOATING_TIMER_WINDOW,
@@ -42,8 +43,8 @@ use worklog_core::window_sync::{
     DIAGNOSTIC_SEQUENCE_EVENT,
 };
 use worklog_core::workspace::{
-    compute_local_daily_summary, ConnectionRecord, LocalProjectRecord, LocalTaskRecord,
-    LocalWorklogRecord, WorkspaceProfileRecord, JIRA_API_TOKEN_DISCLOSURE,
+    compute_local_daily_summary, local_iso_in_zone, ConnectionRecord, LocalProjectRecord,
+    LocalTaskRecord, LocalWorklogRecord, WorkspaceProfileRecord, JIRA_API_TOKEN_DISCLOSURE,
 };
 use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};
 
@@ -755,6 +756,7 @@ struct LocalWorklogDto {
     revision: i64,
     duration_secs: u32,
     start_utc: String,
+    start_local_iso: String,
     iana_zone: String,
     description: String,
     draft_state: &'static str,
@@ -787,6 +789,7 @@ impl From<LocalWorklogRecord> for LocalWorklogDto {
             split_group_id: None,
             revision: r.revision,
             duration_secs: r.duration_secs,
+            start_local_iso: local_iso_in_zone(&r.start_utc, &r.iana_zone).unwrap_or_default(),
             start_utc: r.start_utc,
             iana_zone: r.iana_zone,
             description: r.description,
@@ -1705,6 +1708,39 @@ fn workspace_update_worklog(
             )
             .map(LocalWorklogDto::from)
     })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ClockNowRequest {
+    iana_zone: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ClockNowDto {
+    schema_version: u32,
+    iana_zone: String,
+    local_iso: String,
+}
+
+/// Current local date/time in the requested zone, falling back to an explicit UTC (JWD-151).
+fn clock_now_in(iana_zone: &str, now_utc: &str) -> Result<ClockNowDto, String> {
+    let (zone, local_iso) = match local_iso_in_zone(now_utc, iana_zone) {
+        Ok(local) => (iana_zone.trim(), local),
+        Err(_) => ("UTC", local_iso_in_zone(now_utc, "UTC")?),
+    };
+    Ok(ClockNowDto {
+        schema_version: 1,
+        iana_zone: zone.to_owned(),
+        local_iso,
+    })
+}
+
+#[tauri::command]
+fn clock_now(window: tauri::Window, payload: ClockNowRequest) -> Result<ClockNowDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    clock_now_in(&payload.iana_zone, &current_utc_iso())
 }
 
 /// Computes the bounded local-only daily summary and Rust-calculated total (JWD-088).
@@ -2880,7 +2916,7 @@ fn jira_recreate_from_undo_buffer(
                 Some(&entry.connection_id),
                 Some(&entry.item_key),
                 &dur_input,
-                "2026-12-26T09:00",
+                &entry.started_utc,
                 "UTC",
                 &entry.description,
             )
@@ -4400,6 +4436,7 @@ pub fn run() -> tauri::Result<()> {
             workspace_bind_draft_destination,
             workspace_update_worklog,
             workspace_daily_summary,
+            clock_now,
             app_lock_status,
             app_lock_enable,
             app_lock_lock,
@@ -4459,6 +4496,17 @@ pub fn run() -> tauri::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn clock_uses_the_requested_zone_or_an_explicit_utc_fallback() {
+        let local = super::clock_now_in("Asia/Colombo", "2027-01-01T20:00:00Z");
+        assert_eq!(
+            local.map(|c| (c.iana_zone, c.local_iso)),
+            Ok(("Asia/Colombo".to_owned(), "2027-01-02T01:30".to_owned()))
+        );
+        let fallback = super::clock_now_in("Not/AZone", "2027-01-01T20:00:00Z");
+        assert_eq!(fallback.map(|c| c.iana_zone), Ok("UTC".to_owned()));
+    }
+
     use super::DiagnosticProbeRequest;
     use worklog_core::window_sync::{validate_sequence_window, CHILD_DIAGNOSTIC_WINDOW};
     use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};

@@ -33,6 +33,7 @@
     "allow-workspace-bind-draft-destination",
     "allow-workspace-update-worklog",
     "allow-workspace-daily-summary",
+    "allow-clock-now",
     "allow-app-lock-status",
     "allow-app-lock-enable",
     "allow-app-lock-lock",

@@ -41,6 +41,7 @@ import {
   openTimerReview,
   pauseTimerSession,
   readAppLockStatus,
+  readClockNow,
   readLocalDailySummary,
   renameLocalProject,
   requestAppQuit,
@@ -144,14 +145,15 @@ export function PersonalWorkspace({
   const [entryConnectionId, setEntryConnectionId] = useState<string | null>(null);
   const [entryIssueKey, setEntryIssueKey] = useState<string | null>(null);
   const [durationInput, setDurationInput] = useState("1h 30m");
-  const [startLocalIso, setStartLocalIso] = useState("2026-12-28T09:00");
+  const [startLocalIso, setStartLocalIso] = useState("");
   const [ianaZone, setIanaZone] = useState("UTC");
   const [description, setDescription] = useState("");
   const [editingEntry, setEditingEntry] = useState<LocalWorklog | null>(null);
+  const [today, setToday] = useState("");
   const [entryError, setEntryError] = useState("");
   const [entryStatus, setEntryStatus] = useState("");
 
-  const [summaryDate, setSummaryDate] = useState("2026-12-28");
+  const [summaryDate, setSummaryDate] = useState("");
   const [summaryZone, setSummaryZone] = useState("UTC");
   const [dailySummary, setDailySummary] = useState<LocalDailySummary | null>(null);
 
@@ -162,12 +164,12 @@ export function PersonalWorkspace({
   const [timerDescInput, setTimerDescInput] = useState("");
   const [timerMsg, setTimerMsg] = useState("");
   const [timerErr, setTimerErr] = useState("");
-  const [reviewDuration, setReviewDuration] = useState("15m");
+  const [reviewDuration, setReviewDuration] = useState("");
   const [reviewDesc, setReviewDesc] = useState("");
   const [reviewSwitchNextDesc, setReviewSwitchNextDesc] = useState("");
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [quitDialogOpen, setQuitDialogOpen] = useState(false);
-  const [quitDuration, setQuitDuration] = useState("15m");
+  const [quitDuration, setQuitDuration] = useState("");
   const [quitErr, setQuitErr] = useState("");
 
   const [templates, setTemplates] = useState<WorklogTemplate[]>([]);
@@ -181,14 +183,13 @@ export function PersonalWorkspace({
 
   const refreshWorkspaceData = useCallback(
     async (prof: WorkspaceProfile, dateOverride?: string, zoneOverride?: string) => {
+      const date = dateOverride ?? summaryDate;
       const [projList, wlList, summary, lockStat, timerStat, tplList, recList] = await Promise.all([
         listLocalProjects(prof.profileId, true),
         listLocalWorklogs(prof.profileId),
-        readLocalDailySummary(
-          prof.profileId,
-          dateOverride ?? summaryDate,
-          zoneOverride ?? summaryZone,
-        ),
+        date
+          ? readLocalDailySummary(prof.profileId, date, zoneOverride ?? summaryZone)
+          : Promise.resolve(null),
         readAppLockStatus(),
         getActiveTimer(prof.profileId),
         listTemplates(prof.profileId),
@@ -224,7 +225,21 @@ export function PersonalWorkspace({
         if (active) setActiveTimer(next);
       });
       unlistenQuit = await subscribeQuitRequested(() => {
-        if (active) setQuitDialogOpen(true);
+        // The tray path must offer the real elapsed time, not a default.
+        void getWorkspaceProfile()
+          .then((current) => (current ? getActiveTimer(current.profileId) : null))
+          .then((timer) => {
+            if (!active) return;
+            setActiveTimer(timer);
+            setQuitDuration(timer?.suggestedDurationInput ?? "");
+            setQuitDialogOpen(true);
+          })
+          .catch((error: unknown) => {
+            if (!active) return;
+            setQuitDuration("");
+            setQuitErr(error instanceof Error ? error.message : String(error));
+            setQuitDialogOpen(true);
+          });
       });
     })();
     return () => {
@@ -255,11 +270,19 @@ export function PersonalWorkspace({
     let active = true;
     void (async () => {
       try {
+        const now = await readClockNow();
+        if (!active) return;
+        const date = now.localIso.slice(0, 10);
+        setToday(date);
+        setIanaZone(now.ianaZone);
+        setSummaryZone(now.ianaZone);
+        setSummaryDate(date);
+        setStartLocalIso(now.localIso);
         const existing = await getWorkspaceProfile();
         if (!active) return;
         setProfile(existing);
         if (existing) {
-          await refreshWorkspaceData(existing);
+          await refreshWorkspaceData(existing, date, now.ianaZone);
         }
       } catch (error: unknown) {
         if (active) {
@@ -272,7 +295,17 @@ export function PersonalWorkspace({
     return () => {
       active = false;
     };
-  }, [native, refreshWorkspaceData]);
+    // Load once: date and zone edits refresh explicitly and must not reset the form.
+  }, [native]);
+
+  // A session reopened in review state gets its elapsed time as the proposed duration.
+  useEffect(() => {
+    if (activeTimer?.state === "review") {
+      setReviewDuration((current) => current || activeTimer.suggestedDurationInput);
+    } else if (!activeTimer) {
+      setReviewDuration("");
+    }
+  }, [activeTimer?.sessionId, activeTimer?.state]);
 
   useEffect(() => {
     if (!profile || !selectedProjectId) {
@@ -452,12 +485,16 @@ export function PersonalWorkspace({
           projectId: entryProjectId || null,
           taskId: entryTaskId || null,
           durationInput,
-          startLocalIso,
+          startLocalIso:
+            startLocalIso === editingEntry.startLocalIso && ianaZone === editingEntry.ianaZone
+              ? editingEntry.startUtc
+              : startLocalIso,
           ianaZone,
           description,
         });
         setEntryStatus(`Saved locally (updated ${formatDuration(updated.durationSecs)}).`);
         setEditingEntry(null);
+        await resetStartToNow();
       } else {
         const created = await createLocalWorklog({
           profileId: profile.profileId,
@@ -485,11 +522,27 @@ export function PersonalWorkspace({
     }
   };
 
+  // After editing, a new entry must not silently inherit the edited entry's start.
+  const resetStartToNow = async () => {
+    const now = await readClockNow();
+    setStartLocalIso(now.localIso);
+    setIanaZone(now.ianaZone);
+  };
+
+  const onCancelEdit = () => {
+    setEditingEntry(null);
+    setDurationInput("");
+    setDescription("");
+    setEntryStatus("");
+    void resetStartToNow().catch((error: unknown) => setEntryError(String(error)));
+  };
+
   const onStartEdit = (wl: LocalWorklog) => {
     setEditingEntry(wl);
     setEntryProjectId(wl.projectId ?? "");
     setEntryTaskId(wl.taskId ?? "");
     setDurationInput(formatDuration(wl.durationSecs));
+    setStartLocalIso(wl.startLocalIso);
     setIanaZone(wl.ianaZone);
     setDescription(wl.description);
     setEntryError("");
@@ -626,7 +679,7 @@ export function PersonalWorkspace({
         connectionId: activeTimer.connectionId,
         targetIssueKey: activeTimer.targetIssueKey,
         durationInput: reviewDuration,
-        startLocalIso,
+        startLocalIso: activeTimer.startedAtUtc,
         ianaZone,
         description: reviewDesc,
         switchNext: reviewSwitchNextDesc.trim()
@@ -664,7 +717,7 @@ export function PersonalWorkspace({
       const res = await requestAppQuit();
       if (res.outcome === "prompt_required") {
         setActiveTimer(res.activeTimer);
-        setQuitDuration(res.activeTimer?.suggestedDurationInput ?? "15m");
+        setQuitDuration(res.activeTimer?.suggestedDurationInput ?? "");
         setQuitDialogOpen(true);
       }
     } catch (error: unknown) {
@@ -686,7 +739,7 @@ export function PersonalWorkspace({
           connectionId: activeTimer.connectionId,
           targetIssueKey: activeTimer.targetIssueKey,
           durationInput: quitDuration,
-          startLocalIso,
+          startLocalIso: activeTimer.startedAtUtc,
           ianaZone,
           description: activeTimer.description || "Saved on quit",
         },
@@ -1056,7 +1109,7 @@ export function PersonalWorkspace({
                     <span>{editingEntry ? "Update local draft" : "Save locally"}</span>
                   </Button>
                   {editingEntry && (
-                    <Button onClick={() => setEditingEntry(null)}>Cancel edit</Button>
+                    <Button onClick={onCancelEdit}>Cancel edit</Button>
                   )}
                 </div>
                 {entryStatus && (
@@ -1413,6 +1466,7 @@ export function PersonalWorkspace({
           profileId={profile.profileId}
           worklogs={worklogs}
           mode={activeSection}
+          deviceZone={summaryZone}
           onRefreshWorkspace={() => void refreshWorkspaceData(profile)}
           onPrefillFromIssue={(connectionId, issueKey) => {
             setEditingEntry(null);
@@ -1430,6 +1484,8 @@ export function PersonalWorkspace({
       {activeSection === "summary" && (
         <SummaryWorkspace
           profileId={profile.profileId}
+          today={today}
+          deviceZone={summaryZone}
           onLogForDate={(localDate, connId, issueKey) => {
             setEditingEntry(null);
             setStartLocalIso(`${localDate}T09:00`);

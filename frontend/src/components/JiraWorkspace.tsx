@@ -53,6 +53,7 @@ import {
   testJiraConnection,
   undoStagedPendingChange,
   validateExternalJiraIssueUrl,
+  readClockNow,
 } from "../bridge";
 import type {
   AssignedIssuesList,
@@ -92,6 +93,8 @@ interface JiraWorkspaceProps {
   profileId: string;
   worklogs: LocalWorklog[];
   mode?: "issues" | "pending";
+  /** Zone reported by the native clock. */
+  deviceZone: string;
   onRefreshWorkspace: () => void;
   onPrefillFromIssue: (connectionId: string, issueKey: string) => void;
 }
@@ -100,6 +103,7 @@ export function JiraWorkspace({
   profileId,
   worklogs,
   mode = "issues",
+  deviceZone,
   onRefreshWorkspace,
   onPrefillFromIssue,
 }: JiraWorkspaceProps) {
@@ -145,6 +149,15 @@ export function JiraWorkspace({
 
   const [bulkInput, setBulkInput] = useState("");
   const [bulkMsg, setBulkMsg] = useState("");
+  const [bulkStart, setBulkStart] = useState("");
+  const [bulkZone, setBulkZone] = useState(deviceZone);
+
+  useEffect(() => {
+    void readClockNow().then((now) => {
+      setBulkStart((current) => current || now.localIso);
+      setBulkZone(now.ianaZone);
+    });
+  }, []);
   const [transitions, setTransitions] = useState<IssueTransition[]>([]);
   const [selectedTransitionId, setSelectedTransitionId] = useState("");
   const [transitionConfirmOpen, setTransitionConfirmOpen] = useState(false);
@@ -545,8 +558,8 @@ export function JiraWorkspace({
           connectionId: selectedConnId,
           targetIssueKey: key,
           durationInput: dur || "15m",
-          startLocalIso: "2026-12-28T09:00",
-          ianaZone: "UTC",
+          startLocalIso: bulkStart,
+          ianaZone: bulkZone,
           description: descParts.join(" | "),
         };
       });
@@ -610,8 +623,8 @@ export function JiraWorkspace({
         baseDurationSecs: stagingEditWl.durationSecs,
         baseDescription: stagingEditWl.description,
         durationInput: stageEditDur,
-        startLocalIso: "2026-12-28T09:00",
-        ianaZone: "UTC",
+        startLocalIso: stagingEditWl.startedUtc,
+        ianaZone: deviceZone,
         description: stageEditDesc,
       });
       setStagingEditWl(null);
@@ -686,8 +699,8 @@ export function JiraWorkspace({
         connectionId: dupClearDest ? null : sessionWorklogs.connectionId,
         targetIssueKey: dupClearDest ? null : duplicatingWl.itemKey,
         durationInput: dupDur,
-        startLocalIso: "2026-12-28T09:00",
-        ianaZone: "UTC",
+        startLocalIso: duplicatingWl.startedUtc,
+        ianaZone: deviceZone,
         description: dupDesc,
       });
       setDuplicatingWl(null);
@@ -716,8 +729,8 @@ export function JiraWorkspace({
         part1Description: splitP1Desc,
         part2DurationInput: splitP2Dur,
         part2Description: splitP2Desc,
-        startLocalIso: "2026-12-28T09:00",
-        ianaZone: "UTC",
+        startLocalIso: splittingWl.startedUtc,
+        ianaZone: deviceZone,
       });
       setSplittingWl(null);
       setPublishMsg("Staged split locally (zero remote calls). Confirm both parts in Pending.");
@@ -787,8 +800,8 @@ export function JiraWorkspace({
         latestRemoteDurationSecs: remote.durationSecs,
         latestRemoteDescription: remote.description,
         durationInput: conflictReviseDur,
-        startLocalIso: "2026-12-28T09:00",
-        ianaZone: "UTC",
+        startLocalIso: worklogById.get(lastConflict.localId)?.startUtc ?? remote.startedUtc,
+        ianaZone: worklogById.get(lastConflict.localId)?.ianaZone ?? deviceZone,
         description: conflictReviseDesc,
       });
       setLastConflict(null);
@@ -1772,6 +1785,26 @@ export function JiraWorkspace({
                     placeholder="WLS-10 | 30m | First item"
                   />
                 </Field>
+                <div className="form-grid-2">
+                  <Field label="Start for these drafts (YYYY-MM-DDTHH:MM)" htmlFor="bulk-start">
+                    <input
+                      id="bulk-start"
+                      type="text"
+                      className="mono"
+                      value={bulkStart}
+                      onChange={(e) => setBulkStart(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="IANA timezone" htmlFor="bulk-zone">
+                    <input
+                      id="bulk-zone"
+                      type="text"
+                      className="mono"
+                      value={bulkZone}
+                      onChange={(e) => setBulkZone(e.target.value)}
+                    />
+                  </Field>
+                </div>
                 <div className="btn-row">
                   <Button id="bulk-create-btn" type="submit" variant="primary">
                     Create bulk local drafts (0 POSTs)
@@ -1995,7 +2028,8 @@ export function JiraWorkspace({
               Original <KeyBadge>{duplicatingWl.remoteWorklogId}</KeyBadge> remains untouched.
               Saving creates a new local draft only.
             </Banner>
-            <Field label="Duration" htmlFor="dup-dur">
+            <p className="mono">Keeps the source start: {duplicatingWl?.startedUtc}</p>
+          <Field label="Duration" htmlFor="dup-dur">
               <input
                 id="dup-dur"
                 type="text"

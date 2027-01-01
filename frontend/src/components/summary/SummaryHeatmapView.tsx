@@ -6,6 +6,7 @@ import { formatSummaryDuration } from "../SummaryWorkspace";
 import { Banner, Button, Panel, SegmentedControl, StatusBadge } from "../ui/Controls";
 
 interface SummaryHeatmapViewProps {
+  today: string;
   profileId: string;
   ianaZone: string;
   connectionId: string | null;
@@ -25,10 +26,14 @@ function shiftAnchor(year: number, month: number, delta: number): { year: number
 
 export function SummaryHeatmapView({
   profileId,
+  today,
   ianaZone,
   connectionId,
 }: SummaryHeatmapViewProps) {
-  const [anchor, setAnchor] = useState({ year: 2026, month: 12 });
+  const [anchor, setAnchor] = useState(() => ({
+    year: Number(today.slice(0, 4)),
+    month: Number(today.slice(5, 7)),
+  }));
   const [mode, setMode] = useState<"hours" | "issues">("hours");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");

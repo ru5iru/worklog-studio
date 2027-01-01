@@ -215,7 +215,44 @@ pub fn parse_local_datetime_iso(raw: &str) -> Result<(i16, i8, i8, i8, i8), Stri
     Ok((year, month, day, hour, minute))
 }
 
-/// Validates duration, local start date/time, IANA timezone, and description using shared `JWD-012` rules.
+/// Parses a start that is already an exact instant (`...Z` or a numeric offset, as Jira returns it).
+/// Returns `None` for a local `YYYY-MM-DDTHH:MM` value.
+fn parse_start_instant(raw: &str) -> Option<jiff::Timestamp> {
+    let text = raw.trim();
+    if let Ok(instant) = text.parse::<jiff::Timestamp>() {
+        return Some(instant);
+    }
+    // Jira writes offsets without a colon: +0530.
+    let split = text.len().checked_sub(5)?;
+    let tail = text.get(split..)?;
+    if !(tail.starts_with('+') || tail.starts_with('-'))
+        || !tail[1..].chars().all(|c| c.is_ascii_digit())
+    {
+        return None;
+    }
+    format!("{}{}:{}", &text[..split], &tail[..3], &tail[3..])
+        .parse()
+        .ok()
+}
+
+/// Formats an instant as the local `YYYY-MM-DDTHH:MM` value shown in edit forms.
+pub fn local_iso_in_zone(instant_text: &str, iana_zone: &str) -> Result<String, String> {
+    let instant = parse_start_instant(instant_text)
+        .ok_or_else(|| "Stored start is not a valid instant.".to_owned())?;
+    let zone = jiff::tz::TimeZone::get(iana_zone.trim())
+        .map_err(|_| "Unknown IANA timezone.".to_owned())?;
+    let local = zone.to_datetime(instant);
+    Ok(format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}",
+        local.year(),
+        local.month(),
+        local.day(),
+        local.hour(),
+        local.minute()
+    ))
+}
+
+/// Validates duration, start, IANA timezone, and description using shared `JWD-012` rules.
 pub fn validate_worklog_draft_input(
     duration_input: &str,
     start_local_iso: &str,
@@ -223,33 +260,64 @@ pub fn validate_worklog_draft_input(
     description: &str,
 ) -> Result<ValidatedWorklogDraft, String> {
     let checked_dur = parse_duration_input(duration_input).map_err(|e| e.to_string())?;
-    let (year, month, day, hour, minute) = parse_local_datetime_iso(start_local_iso)?;
-    let zoned = resolve_local_start_time(
-        year,
-        month,
-        day,
-        hour,
-        minute,
-        iana_zone.trim(),
-        DstResolutionPolicy::RejectAmbiguous,
-    )
-    .map_err(|e| e.to_string())?;
+    // An exact instant keeps a source start unchanged, including seconds and DST offset.
+    let (start_utc, zone_name) = if let Some(instant) = parse_start_instant(start_local_iso) {
+        let zone_name = iana_zone.trim();
+        jiff::tz::TimeZone::get(zone_name).map_err(|_| "Unknown IANA timezone.".to_owned())?;
+        (instant.to_string(), zone_name.to_owned())
+    } else {
+        let (year, month, day, hour, minute) = parse_local_datetime_iso(start_local_iso)?;
+        let zoned = resolve_local_start_time(
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            iana_zone.trim(),
+            DstResolutionPolicy::RejectAmbiguous,
+        )
+        .map_err(|e| e.to_string())?;
+        let utc = jiff::Timestamp::from_second(zoned.utc_epoch_secs)
+            .map(|ts| ts.to_string())
+            .map_err(|_| "Failed to format resolved UTC timestamp.".to_owned())?;
+        (utc, zoned.iana_timezone)
+    };
     let desc = validate_worklog_description(description)?;
-    let start_utc = jiff::Timestamp::from_second(zoned.utc_epoch_secs)
-        .map(|ts| ts.to_string())
-        .map_err(|_| "Failed to format resolved UTC timestamp.".to_owned())?;
 
     Ok(ValidatedWorklogDraft {
         duration_secs: checked_dur.get(),
         start_utc,
-        iana_zone: zoned.iana_timezone,
+        iana_zone: zone_name,
         description: desc,
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_local_datetime_iso, validate_bounded_label, validate_worklog_draft_input};
+    use super::{
+        local_iso_in_zone, parse_local_datetime_iso, validate_bounded_label,
+        validate_worklog_draft_input,
+    };
+
+    #[test]
+    fn exact_source_instant_is_preserved_in_any_accepted_form() {
+        for (raw, expected) in [
+            ("2026-11-03T08:15:42Z", "2026-11-03T08:15:42Z"),
+            ("2026-11-03T13:45:42.000+0530", "2026-11-03T08:15:42Z"),
+            // Second 01:30 in a repeated DST hour stays the second one.
+            ("2026-11-01T01:30:00-05:00", "2026-11-01T06:30:00Z"),
+        ] {
+            let draft = validate_worklog_draft_input("1h", raw, "America/New_York", "");
+            assert_eq!(draft.map(|d| d.start_utc), Ok(expected.to_owned()), "{raw}");
+        }
+        assert!(
+            validate_worklog_draft_input("1h", "2026-11-03T08:15:42Z", "Nope/Zone", "").is_err()
+        );
+        assert_eq!(
+            local_iso_in_zone("2026-11-03T08:15:42Z", "Asia/Colombo"),
+            Ok("2026-11-03T13:45".to_owned())
+        );
+    }
 
     #[test]
     fn bounded_label_accepts_clean_names_and_rejects_empty_or_control() {
