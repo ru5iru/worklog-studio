@@ -9,18 +9,33 @@ const ISSUE: &str = "WLS-1";
 
 /// Serves one scripted `(status line, body)` per request on loopback.
 pub(crate) fn server(responses: Vec<(&'static str, String)>) -> String {
+    recording_server(responses).0
+}
+
+/// As `server`, also keeping each request line so a test can assert what was sent.
+pub(crate) fn recording_server(
+    responses: Vec<(&'static str, String)>,
+) -> (String, std::sync::Arc<Mutex<Vec<String>>>) {
     let listener =
         TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("bind loopback: {e}"));
     let address = listener
         .local_addr()
         .unwrap_or_else(|e| panic!("local address: {e}"));
+    let seen = std::sync::Arc::new(Mutex::new(Vec::new()));
+    let log = std::sync::Arc::clone(&seen);
     std::thread::spawn(move || {
         for (status, body) in responses {
             let Ok((mut stream, _)) = listener.accept() else {
                 return;
             };
             let mut request = [0u8; 4096];
-            let _ = stream.read(&mut request);
+            let read = stream.read(&mut request).unwrap_or(0);
+            if let (Ok(mut log), Some(line)) = (
+                log.lock(),
+                String::from_utf8_lossy(&request[..read]).lines().next(),
+            ) {
+                log.push(line.to_owned());
+            }
             let _ = stream.write_all(
                 format!(
                     "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
@@ -30,7 +45,7 @@ pub(crate) fn server(responses: Vec<(&'static str, String)>) -> String {
             );
         }
     });
-    format!("http://127.0.0.1:{}", address.port())
+    (format!("http://127.0.0.1:{}", address.port()), seen)
 }
 
 pub(crate) struct Fixture {
@@ -307,4 +322,210 @@ fn a_conflict_survives_a_restart() {
     let saved = f.rows("SELECT base_version || comparison_json FROM conflicts");
     assert_eq!(saved.len(), 1);
     assert!(saved[0].contains("\"900\"") && saved[0].contains("\"kind\""));
+}
+
+fn page(items: &[(&str, u32)]) -> String {
+    let worklogs: Vec<_> = items
+        .iter()
+        .map(|(id, secs)| {
+            json!({"id": id, "author": {"accountId": "user-1"},
+                "started": "2026-11-03T09:00:00.000+0000", "timeSpentSeconds": secs})
+        })
+        .collect();
+    json!({"total": worklogs.len(), "worklogs": worklogs}).to_string()
+}
+
+impl Fixture {
+    /// The unresolved operation for the original (`true`) or the new part (`false`).
+    fn unresolved(&self, original: bool) -> String {
+        let test = if original { "IS NOT NULL" } else { "IS NULL" };
+        self.rows(&format!(
+            "SELECT op.operation_id FROM publication_operations op
+             JOIN pending_changes pc USING(change_id)
+             WHERE op.state = 'unknown' AND pc.base_payload_json {test}"
+        ))
+        .pop()
+        .unwrap_or_else(|| panic!("no unresolved operation"))
+    }
+
+    fn drafts(&self) -> Vec<String> {
+        self.rows(
+            "SELECT pc.change_kind || ':' || lw.duration_secs FROM pending_changes pc
+             JOIN local_worklogs lw USING(local_id) ORDER BY 1",
+        )
+    }
+
+    fn link(&self, operation_id: &str, remote_id: &str) -> Result<String, String> {
+        self.service
+            .reconcile_link_confirmed(&self.storage, &self.profile_id, operation_id, remote_id)
+            .map(|receipt| receipt.remote_worklog_id)
+    }
+
+    fn not_applied(&self, operation_id: &str) -> Result<(), String> {
+        self.storage
+            .reconcile_mark_not_applied(&self.profile_id, operation_id)
+    }
+}
+
+#[test]
+fn an_unknown_first_step_links_only_the_new_part() {
+    for via_original in [true, false] {
+        let both = page(&[("900", 7200), ("901", 3600)]);
+        let base = server(vec![
+            ("200 OK", worklog_page()),
+            ("502 Bad Gateway", String::new()),
+            ("200 OK", both.clone()),
+            ("200 OK", both),
+        ]);
+        let f = fixture(&format!("step1-{via_original}"), &base);
+        assert!(f.split().is_ok());
+        let op = f.unresolved(via_original);
+        assert!(
+            f.link(&op, "900").is_err(),
+            "the original is not the new part"
+        );
+        assert_eq!(f.link(&op, "901"), Ok("901".to_owned()));
+        // The original still holds 2h in Jira, so its 1h remainder must stay to publish.
+        assert_eq!(f.drafts(), ["update:3600"]);
+        assert!(!f.operation_states().iter().any(|s| s == "unknown"));
+    }
+}
+
+#[test]
+fn an_unknown_first_step_marked_not_applied_keeps_both_parts() {
+    let base = server(vec![
+        ("200 OK", worklog_page()),
+        ("502 Bad Gateway", String::new()),
+    ]);
+    let f = fixture("step1-none", &base);
+    assert!(f.split().is_ok());
+    assert_eq!(f.not_applied(&f.unresolved(false)), Ok(()));
+    assert_eq!(f.drafts(), ["split:3600", "split:3600"]);
+    assert_eq!(f.operation_states(), ["rejected", "rejected"]);
+}
+
+#[test]
+fn a_confirmed_second_part_cannot_be_marked_not_applied() {
+    let base = server(vec![
+        ("200 OK", worklog_page()),
+        ("502 Bad Gateway", String::new()),
+    ]);
+    let f = fixture("step1-confirmed", &base);
+    assert!(f.split().is_ok());
+    let op = f.unresolved(true);
+    assert_eq!(
+        f.storage
+            .record_operation_step(&op, 1, "create_second_part", Some("901"), "confirmed"),
+        Ok(())
+    );
+    assert!(f.not_applied(&op).is_err_and(|e| e.contains("901")));
+}
+
+#[test]
+fn a_rejected_first_step_changes_nothing() {
+    let base = server(vec![
+        ("200 OK", worklog_page()),
+        ("400 Bad Request", String::new()),
+    ]);
+    let f = fixture("step1-rejected", &base);
+    assert!(f.split().is_ok());
+    assert_eq!(f.drafts(), ["split:3600", "split:3600"]);
+    assert_eq!(f.operation_states(), ["rejected", "rejected"]);
+}
+
+#[test]
+fn an_unknown_second_step_not_applied_leaves_the_original_to_shorten() {
+    let (base, requests) = recording_server(vec![
+        ("200 OK", worklog_page()),
+        ("201 Created", json!({"id": "901"}).to_string()),
+        ("502 Bad Gateway", String::new()),
+        ("200 OK", page(&[("900", 7200), ("901", 3600)])),
+        ("200 OK", page(&[("900", 7200), ("901", 3600)])),
+        ("200 OK", page(&[("900", 7200), ("901", 3600)])),
+        // The remaining-estimate lookup that precedes an update.
+        ("404 Not Found", String::new()),
+        ("200 OK", json!({"id": "900"}).to_string()),
+    ]);
+    let f = fixture("step2-none", &base);
+    assert!(f.split().is_ok());
+    let op = f.unresolved(true);
+    assert!(f.link(&op, "901").is_err(), "901 is the new part");
+    assert!(f.link(&op, "900").is_err(), "900 was not shortened");
+    assert_eq!(f.not_applied(&op), Ok(()));
+    assert_eq!(f.drafts(), ["update:3600"]);
+
+    let local = f.rows("SELECT local_id FROM local_worklogs");
+    let draft = f
+        .storage
+        .list_worklogs(&f.profile_id)
+        .unwrap_or_else(|e| panic!("drafts: {e}"))
+        .into_iter()
+        .find(|d| d.local_id == local[0])
+        .unwrap_or_else(|| panic!("remainder draft"));
+    let hash = worklog_core::publication::compute_approval_hash(
+        &draft.local_id,
+        draft.revision,
+        &f.connection_id,
+        ISSUE,
+        &draft.start_utc,
+        draft.duration_secs,
+        &draft.description,
+    );
+    assert!(f
+        .service
+        .publish_staged_edit(
+            &f.storage,
+            &f.profile_id,
+            &draft.local_id,
+            draft.revision,
+            &f.connection_id,
+            ISSUE,
+            &hash,
+        )
+        .is_ok());
+    let sent = requests.lock().map(|r| r.clone()).unwrap_or_default();
+    assert!(
+        sent.last()
+            .is_some_and(|line| line.starts_with("PUT ") && line.contains("adjustEstimate=leave")),
+        "{sent:?}"
+    );
+}
+
+#[test]
+fn an_applied_second_step_links_the_original_only() {
+    let done = page(&[("900", 3600), ("901", 3600)]);
+    let base = server(vec![
+        ("200 OK", worklog_page()),
+        ("201 Created", json!({"id": "901"}).to_string()),
+        ("502 Bad Gateway", String::new()),
+        ("200 OK", done.clone()),
+        ("200 OK", done),
+    ]);
+    let f = fixture("step2-applied", &base);
+    assert!(f.split().is_ok());
+    let op = f.unresolved(true);
+    let check = f
+        .service
+        .check_reconciliation_candidates(&f.storage, &f.profile_id, &op)
+        .unwrap_or_else(|e| panic!("check: {e}"));
+    assert!(matches!(
+        check.1,
+        worklog_core::publication::ReconciliationMatch::StrongEvidence { ref remote_worklog_id, .. }
+            if remote_worklog_id == "900"
+    ));
+    assert_eq!(f.link(&op, "900"), Ok("900".to_owned()));
+    assert!(f.drafts().is_empty());
+}
+
+#[test]
+fn linking_needs_an_unresolved_operation_and_a_remote_id() {
+    let base = server(vec![("502 Bad Gateway", String::new())]);
+    let f = fixture("link-guard", &base);
+    let draft = f.draft();
+    assert!(f.publish(&draft).is_ok());
+    let op = f.unresolved(false);
+    assert!(f.link(&op, "  ").is_err());
+    assert_eq!(f.not_applied(&op), Ok(()));
+    assert!(f.link(&op, "901").is_err(), "already resolved");
+    assert_eq!(f.drafts().len(), 1);
 }

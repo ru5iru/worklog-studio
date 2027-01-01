@@ -4,7 +4,7 @@
 
 use crate::credentials::WindowsCredentialStore;
 use crate::jira_transport::{JiraTransport, JiraTransportConfig};
-use crate::storage::AppStorage;
+use crate::storage::{AppStorage, SplitRecovery};
 use serde_json::{json, Value};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -661,7 +661,10 @@ impl JiraServiceState {
             &op.connection_id,
             &op.target_issue_key,
         )?;
-        let match_result = evaluate_reconciliation_candidates(&op.operation_id, None, &items);
+        let match_result = match storage.split_recovery(profile_id, operation_id)? {
+            Some(split) => split_evidence(&split, &items),
+            None => evaluate_reconciliation_candidates(&op.operation_id, None, &items),
+        };
         Ok((op, match_result, items))
     }
 
@@ -674,7 +677,61 @@ impl JiraServiceState {
         operation_id: &str,
         remote_worklog_id: &str,
     ) -> Result<PublicationReceiptRecord, String> {
-        storage.commit_confirmed_publication(profile_id, operation_id, remote_worklog_id)
+        let remote_id = remote_worklog_id.trim();
+        if remote_id.is_empty() {
+            return Err("A Jira worklog ID is required to link.".to_owned());
+        }
+        let op = storage
+            .list_pending_operations(profile_id)?
+            .into_iter()
+            .find(|o| o.operation_id == operation_id && o.state == "unknown")
+            .ok_or_else(|| {
+                "No matching Needs checking operation found for this profile.".to_owned()
+            })?;
+        let Some(split) = storage.split_recovery(profile_id, operation_id)? else {
+            return storage.commit_confirmed_publication(profile_id, operation_id, remote_id);
+        };
+
+        // A split link is checked against Jira, so the wrong part can never be closed.
+        let (items, _complete, _uid) = self.fetch_issue_worklogs(
+            storage,
+            profile_id,
+            &op.connection_id,
+            &op.target_issue_key,
+        )?;
+        let found = items
+            .iter()
+            .find(|w| w.remote_worklog_id == remote_id)
+            .ok_or_else(|| "That worklog was not found on this issue.".to_owned())?;
+        match &split.new_part {
+            Some(part) => {
+                let expected = split.known_new_id.as_deref();
+                if remote_id == split.original_remote_id
+                    || expected.is_some_and(|id| id != remote_id)
+                    || found.duration_secs != part.duration_secs
+                {
+                    return Err("That worklog is not the second part of this split.".to_owned());
+                }
+                storage.resolve_split_new_part(profile_id, &split, remote_id)
+            }
+            None => {
+                if remote_id != split.original_remote_id {
+                    return Err("Only the original worklog can complete this split.".to_owned());
+                }
+                if found.duration_secs != split.original_part_secs {
+                    return Err(
+                        "Jira still shows the original at a different length. Mark it not applied, then publish the update."
+                            .to_owned(),
+                    );
+                }
+                storage.commit_confirmed_publication_with_outcome(
+                    profile_id,
+                    &split.original_operation_id,
+                    remote_id,
+                    "split",
+                )
+            }
+        }
     }
 
     /// Lists only the current Jira-offered transitions for `(connection_id, issue_key)` (JWD-027).
@@ -802,6 +859,13 @@ impl JiraServiceState {
         let (change_id, change_kind, base_json_opt) = storage
             .get_pending_change_meta(profile_id, local_id)?
             .ok_or_else(|| "Draft has no staged pending change.".to_owned())?;
+        // An update left over from a split must not move the remaining estimate (JWD-154).
+        let split_remainder = change_kind == "update"
+            && storage
+                .list_pending_change_kinds(profile_id)?
+                .get(local_id)
+                .is_some_and(|(_, group)| group.is_some());
+
         if change_kind != "update" && change_kind != "delete" {
             return self.publish_approved_draft(
                 storage,
@@ -980,6 +1044,10 @@ impl JiraServiceState {
         );
 
         let api_path = match new_remaining {
+            _ if split_remainder => format!(
+                "/rest/api/3/issue/{valid_key}/worklog/{}?adjustEstimate=leave",
+                base.remote_worklog_id
+            ),
             Some(secs) => format!(
                 "/rest/api/3/issue/{valid_key}/worklog/{}?adjustEstimate=new&newEstimate={secs}s",
                 base.remote_worklog_id
@@ -1850,6 +1918,41 @@ fn parse_jira_issue(connection_id: &str, base_url: &str, v: &Value) -> Option<Ex
 }
 
 // Test-only: the loopback Jira stand-in lives under tests/, never in a product build.
+/// What Jira shows about an unresolved split: the second part's marker carries the
+/// original operation ID, and a completed step 2 leaves the original at its part length.
+fn split_evidence(split: &SplitRecovery, items: &[RemoteWorklogItem]) -> ReconciliationMatch {
+    let found = match &split.new_part {
+        Some(part) => {
+            let others: Vec<RemoteWorklogItem> = items
+                .iter()
+                .filter(|w| {
+                    w.remote_worklog_id != split.original_remote_id
+                        && w.duration_secs == part.duration_secs
+                })
+                .cloned()
+                .collect();
+            return evaluate_reconciliation_candidates(
+                &split.original_operation_id,
+                split.known_new_id.as_deref(),
+                &others,
+            );
+        }
+        None => items.iter().find(|w| {
+            w.remote_worklog_id == split.original_remote_id
+                && w.duration_secs == split.original_part_secs
+        }),
+    };
+    match found {
+        Some(original) => ReconciliationMatch::StrongEvidence {
+            remote_worklog_id: original.remote_worklog_id.clone(),
+            evidence_reason: "The original worklog already shows its shortened length.",
+        },
+        None => ReconciliationMatch::InsufficientEvidence {
+            candidate_count: items.len(),
+        },
+    }
+}
+
 #[cfg(test)]
 #[path = "../tests/support/publication.rs"]
 pub(crate) mod publication_tests;

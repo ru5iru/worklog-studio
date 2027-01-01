@@ -61,6 +61,26 @@ pub struct BulkDraftInput {
     pub description: String,
 }
 
+/// An unresolved two-part split, seen from its original worklog (JWD-154).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SplitRecovery {
+    pub original_operation_id: String,
+    pub original_local_id: String,
+    pub original_remote_id: String,
+    pub original_part_secs: u32,
+    /// `None` once the second part is confirmed in Jira and its draft is gone.
+    pub new_part: Option<SplitNewPart>,
+    /// The second part's Jira ID, when step 1 was confirmed.
+    pub known_new_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SplitNewPart {
+    pub local_id: String,
+    pub duration_secs: u32,
+    pub operation_id: Option<String>,
+}
+
 /// Owns the path to the initialized per-profile SQLite database file.
 #[derive(Debug, Clone)]
 pub struct AppStorage {
@@ -1259,15 +1279,197 @@ impl AppStorage {
         .map_err(|err| format!("Failed to reconcile in-flight operations on startup: {err}"))
     }
 
+    /// Describes the split behind an unresolved operation, or `None` if it is not one (JWD-154).
+    /// Works from the drafts that remain, so splits claimed before steps were saved are covered.
+    pub fn split_recovery(
+        &self,
+        profile_id: &str,
+        operation_id: &str,
+    ) -> Result<Option<SplitRecovery>, String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let read = |sql: &str, key: &str| {
+            conn.query_row(sql, params![key, profile_id], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, Option<String>>(3)?,
+                    r.get::<_, Option<String>>(4)?,
+                ))
+            })
+            .optional()
+            .map_err(|err| format!("Failed to read split recovery state: {err}"))
+        };
+        const ROW: &str = "SELECT op.operation_id, lw.local_id, lw.duration_secs,
+                   pc.split_group_id, pc.base_payload_json
+            FROM publication_operations op
+            INNER JOIN pending_changes pc ON pc.change_id = op.change_id
+            INNER JOIN local_worklogs lw ON lw.local_id = pc.local_id
+            WHERE lw.profile_id = ?2 AND op.state = 'unknown'";
+        let Some(this) = read(&format!("{ROW} AND op.operation_id = ?1"), operation_id)? else {
+            return Ok(None);
+        };
+        let Some(group) = this.3.clone() else {
+            return Ok(None);
+        };
+        // The original is the part holding the captured Jira baseline.
+        let (original, new_part) = if this.4.is_some() {
+            let sibling: Option<(String, i64, Option<String>)> = conn
+                .query_row(
+                    "SELECT lw.local_id, lw.duration_secs, op.operation_id
+                     FROM pending_changes pc
+                     INNER JOIN local_worklogs lw ON lw.local_id = pc.local_id
+                     LEFT JOIN publication_operations op
+                       ON op.change_id = pc.change_id AND op.state = 'unknown'
+                     WHERE pc.split_group_id = ?1 AND pc.base_payload_json IS NULL
+                       AND lw.profile_id = ?2",
+                    params![group, profile_id],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .optional()
+                .map_err(|err| format!("Failed to read the new split part: {err}"))?;
+            (this, sibling)
+        } else {
+            let found = read(
+                &format!("{ROW} AND pc.split_group_id = ?1 AND pc.base_payload_json IS NOT NULL"),
+                &group,
+            )?;
+            let Some(original) = found else {
+                return Ok(None);
+            };
+            (original, Some((this.1, this.2, Some(this.0))))
+        };
+        let original_remote_id = original
+            .4
+            .as_deref()
+            .and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok())
+            .and_then(|v| v.get("remoteWorklogId")?.as_str().map(str::to_owned))
+            .filter(|id| !id.is_empty());
+        let Some(original_remote_id) = original_remote_id else {
+            return Ok(None);
+        };
+        let known_new_id: Option<String> = conn
+            .query_row(
+                "SELECT remote_worklog_id FROM publication_operation_steps
+                 WHERE operation_id = ?1 AND step_index = 1 AND state = 'confirmed'",
+                params![original.0],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|err| format!("Failed to read split step state: {err}"))?
+            .flatten();
+        let seconds = |value: i64| u32::try_from(value).unwrap_or(0);
+        Ok(Some(SplitRecovery {
+            original_operation_id: original.0,
+            original_local_id: original.1,
+            original_remote_id,
+            original_part_secs: seconds(original.2),
+            new_part: new_part.map(|(local_id, secs, operation_id)| SplitNewPart {
+                local_id,
+                duration_secs: seconds(secs),
+                operation_id,
+            }),
+            known_new_id,
+        }))
+    }
+
+    /// Records that the new split part exists in Jira. The original is still full length
+    /// there, so its part stays as an update for the user to review and publish (JWD-154).
+    pub fn resolve_split_new_part(
+        &self,
+        profile_id: &str,
+        split: &SplitRecovery,
+        remote_worklog_id: &str,
+    ) -> Result<PublicationReceiptRecord, String> {
+        let part = split
+            .new_part
+            .as_ref()
+            .ok_or_else(|| "This split has no unsent new part.".to_owned())?;
+        let valid_remote_id = validate_bounded_label(remote_worklog_id, "Remote worklog ID")?;
+        let operation_id = part
+            .operation_id
+            .clone()
+            .unwrap_or_else(|| split.original_operation_id.clone());
+        let mut conn = open_configured_connection(&self.db_path)?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| format!("Failed to start split recovery transaction: {err}"))?;
+        let connection_id: String = tx
+            .query_row(
+                "SELECT connection_id FROM local_worklogs WHERE local_id = ?1 AND profile_id = ?2",
+                params![part.local_id, profile_id],
+                |r| r.get(0),
+            )
+            .map_err(|err| format!("Failed to read the new split part: {err}"))?;
+        let confirmed_at = now_utc_iso_secs();
+        tx.execute(
+            "INSERT INTO publication_receipts
+             (operation_id, original_local_id, connection_id, remote_worklog_id, outcome, confirmed_at_utc)
+             VALUES (?1, ?2, ?3, ?4, 'split', ?5)",
+            params![operation_id, part.local_id, connection_id, valid_remote_id, confirmed_at],
+        )
+        .map_err(|err| format!("Failed to write split recovery receipt: {err}"))?;
+        tx.execute(
+            "DELETE FROM local_worklogs WHERE local_id = ?1 AND profile_id = ?2",
+            params![part.local_id, profile_id],
+        )
+        .map_err(|err| format!("Failed to remove the linked split part: {err}"))?;
+        close_original_as_update(&tx, &split.original_operation_id)?;
+        tx.commit()
+            .map_err(|err| format!("Failed to commit split recovery: {err}"))?;
+        Ok(PublicationReceiptRecord {
+            operation_id,
+            original_local_id: part.local_id.clone(),
+            connection_id,
+            remote_worklog_id: valid_remote_id,
+            outcome: "split".to_owned(),
+            confirmed_at_utc: confirmed_at,
+        })
+    }
+
     pub fn reconcile_mark_not_applied(
         &self,
         profile_id: &str,
         operation_id: &str,
     ) -> Result<(), String> {
+        let split = self.split_recovery(profile_id, operation_id)?;
+        if let Some((Some(_), Some(id))) = split
+            .as_ref()
+            .map(|s| (s.new_part.as_ref(), s.known_new_id.as_ref()))
+        {
+            return Err(format!(
+                "Jira confirmed the second part as worklog {id}. Link it instead."
+            ));
+        }
         let mut conn = open_configured_connection(&self.db_path)?;
         let tx = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|err| format!("Failed to start reconciliation transaction: {err}"))?;
+        if let Some(split) = split {
+            match &split.new_part {
+                // Neither part was applied: both stay drafts of the same split.
+                Some(part) => {
+                    for id in [
+                        Some(&split.original_operation_id),
+                        part.operation_id.as_ref(),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    {
+                        tx.execute(
+                            "UPDATE publication_operations SET state = 'rejected' WHERE operation_id = ?1",
+                            params![id],
+                        )
+                        .map_err(|err| format!("Failed to mark split not applied: {err}"))?;
+                    }
+                }
+                // The second part exists; only shortening the original is left.
+                None => close_original_as_update(&tx, &split.original_operation_id)?,
+            }
+            return tx
+                .commit()
+                .map_err(|err| format!("Failed to commit not-applied reconciliation: {err}"));
+        }
         let changed = tx
             .execute(
                 "UPDATE publication_operations
@@ -2472,6 +2674,14 @@ impl AppStorage {
             ],
         )
         .map_err(|err| format!("Failed to insert split receipt: {err}"))?;
+        // With the new part in Jira, what is left of the split is an update of the original.
+        tx.execute(
+            "UPDATE pending_changes SET change_kind = 'update'
+             WHERE base_payload_json IS NOT NULL AND split_group_id =
+                 (SELECT split_group_id FROM pending_changes WHERE local_id = ?1)",
+            params![local_id],
+        )
+        .map_err(|err| format!("Failed to keep the original as an update: {err}"))?;
         tx.execute(
             "DELETE FROM local_worklogs WHERE local_id = ?1 AND profile_id = ?2",
             params![local_id, profile_id],
@@ -3000,6 +3210,22 @@ impl AppStorage {
         }
         Ok(())
     }
+}
+
+/// Closes an unresolved split operation, leaving the original as a publishable update.
+fn close_original_as_update(conn: &Connection, operation_id: &str) -> Result<(), String> {
+    conn.execute(
+        "UPDATE pending_changes SET change_kind = 'update', approval_hash = NULL
+         WHERE change_id = (SELECT change_id FROM publication_operations WHERE operation_id = ?1)",
+        params![operation_id],
+    )
+    .map_err(|err| format!("Failed to keep the original as an update: {err}"))?;
+    conn.execute(
+        "UPDATE publication_operations SET state = 'rejected' WHERE operation_id = ?1",
+        params![operation_id],
+    )
+    .map_err(|err| format!("Failed to close the split operation: {err}"))?;
+    Ok(())
 }
 
 fn now_epoch_secs() -> i64 {
