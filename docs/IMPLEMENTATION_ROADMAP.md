@@ -2442,6 +2442,106 @@ Verification:
 
 - Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN.
 
+### JWD-156 - Match loaded worklogs by account and issue
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: FR-027, NFR-013
+- Surface: Desktop: Issues and Pending
+- Deliverable: Loaded Jira worklogs are matched by connection and issue key, and Pending shows the account it will publish to.
+- Gate: Stage 2 of the owner-reviewed fix plan (2027-01-01). Reported by code review and not independently re-checked: reproduce before fixing.
+
+Acceptance:
+
+- Two connected sites that both have the same issue key never show or act on each other's worklogs.
+- Every Pending row and its publish review name the account; publishing binds to the account shown.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
+### JWD-157 - Keep the window responsive during Jira calls
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: NFR-004, NFR-013, FR-022
+- Surface: Desktop: Summary, Issues and Pending during network calls
+- Deliverable: Jira requests, including Summary history loads, run off the main thread without holding the storage lock.
+- Gate: Stage 2 of the owner-reviewed fix plan (2027-01-01). Reported by code review and not independently re-checked: reproduce before fixing. Start at the network command handlers in src-tauri/src/lib.rs.
+
+Acceptance:
+
+- A slow or stalled Jira server leaves the window and timer usable.
+- Locking or disconnecting while a request is in flight discards its result; a cleared cache is not refilled.
+- Publication claims and per-entry confirmation behaviour are unchanged.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
+### JWD-158 - Show results of Issues actions and block double submit
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: FR-005, FR-006, FR-007, FR-008, NFR-006
+- Surface: Desktop: Issues tab actions and Needs checking
+- Deliverable: Edit, delete, duplicate and split report success or failure, cannot be submitted twice, and Rename asks for a name.
+- Gate: Stage 2 of the owner-reviewed fix plan (2027-01-01). Reported by code review and not independently re-checked: reproduce before fixing.
+
+Acceptance:
+
+- Each action shows a success or error message that names the entry.
+- A double click or repeated Enter creates one draft.
+- Rename asks for the new name and no longer appends "(Renamed)".
+- After split recovery, the leftover update draft says why it still needs publishing.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
+### JWD-159 - Store Jira credentials per site and account
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: FR-001, FR-027, FR-020
+- Surface: Desktop: Settings > Connections
+- Deliverable: Credential storage is keyed by site and account, with existing entries migrated.
+- Gate: Stage 2 of the owner-reviewed fix plan (2027-01-01). Reported by code review and not independently re-checked: reproduce before fixing.
+
+Acceptance:
+
+- Connecting one Atlassian account to a second site keeps both tokens working.
+- Existing connections keep working after upgrade; no token is written to the database or logs.
+- Disconnecting one site leaves the other connected.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
+### JWD-160 - Detect real sleep gaps
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: FR-035, FR-012
+- Surface: Desktop: timer after sleep and wake
+- Deliverable: Windows wake detection supplies the real gap for the include or exclude decision.
+- Gate: Stage 2 of the owner-reviewed fix plan (2027-01-01). Reported by code review and not independently re-checked: reproduce before fixing.
+
+Acceptance:
+
+- Excluding removes exactly the detected interval; with no sleep, nothing is removed.
+- The invented five-minute include and exclude buttons are hidden until a gap has been detected.
+- The decision survives restart.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
 ### JWD-132 - Keep modal editing focus stable across rerenders
 
 - Release / kind: MVP / maintenance
@@ -2463,31 +2563,6 @@ Verification:
 - Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
 - In rendered interaction tests, type a multi-character duration and description, move the caret, rerender the parent/change callback identity, trigger a timer update and continue typing without losing focus or selection.
 - Exercise nested dialogs, disabled/hidden controls, Shift+Tab, Escape, cancellation and focus restoration in the exact Windows artifact at default and minimum window sizes.
-
-### JWD-133 - Preserve date and timezone context across worklog flows
-
-- Release / kind: MVP / maintenance
-- Dependencies: JWD-037, JWD-041, JWD-028, JWD-132, JWD-150
-- Requirements: FR-004, FR-013, FR-014, FR-015, FR-019, NFR-001, NFR-006, FR-005, FR-007, FR-008, FR-009
-- Surface: Desktop: Quick Entry, daily totals, Summary/Heatmap and edit/duplicate/split/bulk/conflict staging
-- Deliverable: Native current calendar defaults and explicit timezone/source-instant context across entry, reports and maintenance staging, with readable timestamps.
-- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
-
-Acceptance:
-
-- Remove fixed 2026-12-28/December-2026 product defaults from Quick Entry, daily totals, Summary and independent heatmap. Resolve current date/time and the validated device timezone through Rust; retain an explicit labelled UTC fallback if OS zone resolution fails.
-- Pass the selected Summary IANA timezone with the local date and connection/issue when opening Quick Entry from Week cells; saving uses that same context unless the user explicitly changes it. Keep the heatmap window independent.
-- Remove fixture start/timezone payloads from JiraWorkspace bulk creation, staged edit, duplicate, split and conflict revision. Preserve existing intended instants when editing/revising/splitting unless the user explicitly changes them; keep approved split timing and original-ID semantics. Duplicate and bulk creation expose a valid reviewable date/time/zone rather than silently substituting a fixture.
-- Use the native clock/timezone seam for deterministic tests. JavaScript may format typed DTOs for display but must not become authority for business dates, ranges or timezone conversions.
-- Show readable local dates/times with an explicit zone or offset where relevant, retaining exact UTC details on demand; avoid raw RFC3339/nanosecond strings as everyday report/refresh copy.
-- Durable preference storage remains JWD-043; until then expose a valid session default rather than a fixture date. No local save or context change publishes or starts background history polling.
-
-Verification:
-
-- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
-- Test an injected current date across year/month boundaries, Asia/Colombo midnight, UTC, and a DST zone including ambiguous/nonexistent local input through existing Rust validation.
-- In the native artifact, select Asia/Colombo in Summary, open a Week cell, verify the entry zone/date and saved instant, then reopen reports and compare Rust totals. Verify offline startup and the labelled timezone-resolution fallback.
-- Stage edit, duplicate, split, bulk and conflict-revise actions on synthetic worklogs with non-default instants/zones. Inspect resulting native drafts/typed requests to prove intended source instants and split rules preserved, user date changes applied and zero provider mutations; do not rely only on a search for the old fixture literal.
 
 ### JWD-134 - Protect unsaved issue notes when changing context
 
@@ -2512,10 +2587,179 @@ Verification:
 - Test dirty row/Find/Recent/account/route changes, same-issue refresh, explicit discard/cancel, failed save, slow/out-of-order reads and a same issue key in two connections.
 - Exercise typing a note then switching context in the native artifact; restart confirms only successfully saved content. Verify nested note/timer confirmation ownership and no provider mutations.
 
+### JWD-161 - Bind prototype approval and recovery to the chosen entry
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: NFR-022, FR-041, FR-040
+- Surface: HTML prototype: prototypes/windows/index.html
+- Deliverable: Approval and recovery dialogs always show the entry the user picked.
+- Gate: Stage 3 of the fix plan: prototype revision 2.1. Changes prototypes/windows only; the approved 2.0 baseline stays until JWD-167.
+
+Acceptance:
+
+- Resolving the EX-58 conflict and choosing fresh approval asks about EX-58, not EX-42 (seen at pending.js near line 114).
+- Recovery opens the case for the chosen entry, including split and bulk, not always the PN-7 delete case.
+- Publish review keeps UTC start and approval digest (default; owner has not decided otherwise).
+
+Verification:
+
+- Exercise the changed flows in a real browser from prototypes/windows/index.html with assertions that the right entry is shown and something visibly changes.
+- Confirm no network, IPC or durable storage; run repository, secret and license checks. No native behaviour follows from prototype checks.
+
+### JWD-162 - Fix blank prototype dialogs and dead controls
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: NFR-022
+- Surface: HTML prototype: prototypes/windows/index.html
+- Deliverable: No dialog opens blank and every visible control does something.
+- Gate: Stage 3 of the fix plan: prototype revision 2.1. Changes prototypes/windows only; the approved 2.0 baseline stays until JWD-167.
+
+Acceptance:
+
+- Template Apply, an empty Week cell and "Log more on" open filled dialogs without script errors (local-work.js near line 24).
+- Summary Last Week chip, Pending filters, issue sort direction, heatmap day, report filter and split Approve Part 1 work (workflow-kit.js near line 53).
+
+Verification:
+
+- Exercise the changed flows in a real browser from prototypes/windows/index.html with assertions that the right entry is shown and something visibly changes.
+- Confirm no network, IPC or durable storage; run repository, secret and license checks. No native behaviour follows from prototype checks.
+
+### JWD-163 - Keep row, account and date context in the prototype
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: NFR-022, FR-014, FR-018, FR-027
+- Surface: HTML prototype: prototypes/windows/index.html
+- Deliverable: Summary, maintenance, quick log, templates, recents and palette act on the chosen row, account and date.
+- Gate: Stage 3 of the fix plan: prototype revision 2.1. Changes prototypes/windows only; the approved 2.0 baseline stays until JWD-167.
+
+Acceptance:
+
+- Summary Edit and Remove use the clicked row; remote edit and split show that worklog, not always WL-9041.
+- Quick log keeps duration and date, and a typed note never moves to another account's issue.
+- Applying a template, recent or palette item keeps its target.
+- Issues keeps context and sorts by due date and priority, including empty values.
+
+Verification:
+
+- Exercise the changed flows in a real browser from prototypes/windows/index.html with assertions that the right entry is shown and something visibly changes.
+- Confirm no network, IPC or durable storage; run repository, secret and license checks. No native behaviour follows from prototype checks.
+
+### JWD-164 - Add prototype validation and safety consents
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: NFR-022, FR-016, FR-020, FR-033
+- Surface: HTML prototype: prototypes/windows/index.html
+- Deliverable: Inputs are validated and destructive or incomplete operations require the right warnings.
+- Gate: Stage 3 of the fix plan: prototype revision 2.1. Changes prototypes/windows only; the approved 2.0 baseline stays until JWD-167.
+
+Acceptance:
+
+- Quick Entry rejects an empty or invalid duration.
+- Combined CSV export is unavailable when data is incomplete or offline; the local-only export is labelled.
+- Erase all warns about a running timer and Needs checking items; restore with backups set to Never asks for consent.
+- Linking needs strong evidence and Not applied needs a checkbox, as the app already requires.
+
+Verification:
+
+- Exercise the changed flows in a real browser from prototypes/windows/index.html with assertions that the right entry is shown and something visibly changes.
+- Confirm no network, IPC or durable storage; run repository, secret and license checks. No native behaviour follows from prototype checks.
+
+### JWD-165 - Add the missing prototype actions
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: NFR-022, FR-006, FR-009, FR-026
+- Surface: HTML prototype: prototypes/windows/index.html
+- Deliverable: Screens and actions the product needs and the prototype lacks are drawn.
+- Gate: Stage 3 of the fix plan: prototype revision 2.1. Changes prototypes/windows only; the approved 2.0 baseline stays until JWD-167.
+
+Acceptance:
+
+- Recreate a deleted worklog after Undo expires.
+- Staged edits, deletes and duplicates appear in Pending; items can be edited, discarded or unstaged, and a ready deletion can be approved.
+- Release a held draft after reconnecting; view publication receipts; choose issues for bulk log; change project or issue at timer review.
+- Test connection and the app lock setting are available under Settings.
+- Duplicate and split for local drafts stay out of scope unless the owner adds a requirement.
+
+Verification:
+
+- Exercise the changed flows in a real browser from prototypes/windows/index.html with assertions that the right entry is shown and something visibly changes.
+- Confirm no network, IPC or durable storage; run repository, secret and license checks. No native behaviour follows from prototype checks.
+
+### JWD-166 - Fix prototype layout, contrast and documents
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150, JWD-151, JWD-152, JWD-154, JWD-155
+- Requirements: NFR-022, NFR-006
+- Surface: HTML prototype: prototypes/windows/index.html
+- Deliverable: The prototype is usable at small size and the design documents agree with each other.
+- Gate: Stage 3 of the fix plan: prototype revision 2.1. Changes prototypes/windows only; the approved 2.0 baseline stays until JWD-167.
+
+Acceptance:
+
+- At 720x540 the sidebar collapses to icons, Pending is not truncated and Issues filters take one row.
+- Light heatmap on-target days reach 4.5:1 (measured 2.88:1); labels are at least 12px and controls 24px high.
+- The account is shown wherever an action is taken; success messages name the entry and offer Undo or View.
+- Documents agree on the surface count, on Ctrl+K, on the design approval state, on staging first for FR-005/006/008 against FR-026, and on FR-009 against per-entry approval (default one write at a time).
+
+Verification:
+
+- Exercise the changed flows in a real browser from prototypes/windows/index.html with assertions that the right entry is shown and something visibly changes.
+- Confirm no network, IPC or durable storage; run repository, secret and license checks. No native behaviour follows from prototype checks.
+
+### JWD-167 - Verify and approve prototype revision 2.1
+
+- Release / kind: MVP / test
+- Dependencies: JWD-161, JWD-162, JWD-163, JWD-164, JWD-165, JWD-166
+- Requirements: NFR-022, NFR-016
+- Surface: HTML prototype: owner review
+- Deliverable: Click-through tests and owner approval of the exact revision 2.1.
+- Gate: Explicit owner approval is required. A merge or green CI is not approval.
+
+Acceptance:
+
+- Tests walk each changed flow and assert the right entry and a visible change.
+- The owner explicitly approves the exact revision; prototypes/windows/review.md and baseline.json record it.
+- Any further implementation work found is added as TODO tasks with new IDs.
+
+Verification:
+
+- Exercise the changed flows in a real browser from prototypes/windows/index.html with assertions that the right entry is shown and something visibly changes.
+- Confirm no network, IPC or durable storage; run repository, secret and license checks. No native behaviour follows from prototype checks.
+
+### JWD-133 - Preserve date and timezone context across worklog flows
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-037, JWD-041, JWD-028, JWD-132, JWD-150, JWD-167
+- Requirements: FR-004, FR-013, FR-014, FR-015, FR-019, NFR-001, NFR-006, FR-005, FR-007, FR-008, FR-009
+- Surface: Desktop: Quick Entry, daily totals, Summary/Heatmap and edit/duplicate/split/bulk/conflict staging
+- Deliverable: Native current calendar defaults and explicit timezone/source-instant context across entry, reports and maintenance staging, with readable timestamps.
+- Gate: Owner reviews actual interaction evidence; preserve existing local-save, exact-entry publication, connection and single-session timer invariants.
+
+Acceptance:
+
+- Remove fixed 2026-12-28/December-2026 product defaults from Quick Entry, daily totals, Summary and independent heatmap. Resolve current date/time and the validated device timezone through Rust; retain an explicit labelled UTC fallback if OS zone resolution fails.
+- Pass the selected Summary IANA timezone with the local date and connection/issue when opening Quick Entry from Week cells; saving uses that same context unless the user explicitly changes it. Keep the heatmap window independent.
+- Remove fixture start/timezone payloads from JiraWorkspace bulk creation, staged edit, duplicate, split and conflict revision. Preserve existing intended instants when editing/revising/splitting unless the user explicitly changes them; keep approved split timing and original-ID semantics. Duplicate and bulk creation expose a valid reviewable date/time/zone rather than silently substituting a fixture.
+- Use the native clock/timezone seam for deterministic tests. JavaScript may format typed DTOs for display but must not become authority for business dates, ranges or timezone conversions.
+- Show readable local dates/times with an explicit zone or offset where relevant, retaining exact UTC details on demand; avoid raw RFC3339/nanosecond strings as everyday report/refresh copy.
+- Durable preference storage remains JWD-043; until then expose a valid session default rather than a fixture date. No local save or context change publishes or starts background history polling.
+
+Verification:
+
+- Run relevant behavioral/component tests, typecheck and applicable project checks. Record exact-candidate native CI and actual Windows artifact exercise; source-string assertions or browser captures alone do not prove the interaction works.
+- Test an injected current date across year/month boundaries, Asia/Colombo midnight, UTC, and a DST zone including ambiguous/nonexistent local input through existing Rust validation.
+- In the native artifact, select Asia/Colombo in Summary, open a Week cell, verify the entry zone/date and saved instant, then reopen reports and compare Rust totals. Verify offline startup and the labelled timezone-resolution fallback.
+- Stage edit, duplicate, split, bulk and conflict-revise actions on synthetic worklogs with non-default instants/zones. Inspect resulting native drafts/typed requests to prove intended source instants and split rules preserved, user date changes applied and zero provider mutations; do not rely only on a search for the old fixture literal.
+
 ### JWD-135 - Make issue selection and inspector drawers keyboard accessible
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-129, JWD-132, JWD-150
+- Dependencies: JWD-129, JWD-132, JWD-150, JWD-167
 - Requirements: FR-002, FR-003, FR-018, NFR-006, NFR-021
 - Surface: Desktop: Issues list, inspector/drawer, tabs and icon-only tools
 - Deliverable: Keyboard-operable issue selection, shared accessible inspector drawer lifecycle and named icon actions.
@@ -2538,7 +2782,7 @@ Verification:
 ### JWD-136 - Correct text contrast while retaining reference themes
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-131, JWD-037, JWD-041, JWD-150
+- Dependencies: JWD-131, JWD-037, JWD-041, JWD-150, JWD-167
 - Requirements: NFR-006, NFR-021
 - Surface: Desktop: shared theme tokens and text/action states across windows
 - Deliverable: Accessible semantic text/surface pairings for both themes, preserving the reference blue/neutral identity.
@@ -2560,7 +2804,7 @@ Verification:
 ### JWD-137 - Reduce the floating timer to a compact desktop widget
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-130, JWD-135, JWD-136, JWD-150
+- Dependencies: JWD-130, JWD-135, JWD-136, JWD-150, JWD-167
 - Requirements: FR-011, FR-012, NFR-001, NFR-002, NFR-006, NFR-021
 - Surface: Windows: actual floating timer native window and shared timer presentation
 - Deliverable: A compact native floating timer with measured window bounds and a minimal reference-styled presentation.
@@ -2583,7 +2827,7 @@ Verification:
 ### JWD-138 - Keep daily entry and timer actions prominent
 
 - Release / kind: MVP / maintenance
-- Dependencies: JWD-041, JWD-133, JWD-135, JWD-136, JWD-137, JWD-150
+- Dependencies: JWD-041, JWD-133, JWD-135, JWD-136, JWD-137, JWD-150, JWD-167
 - Requirements: FR-004, FR-011, FR-018, NFR-006, NFR-021
 - Surface: Desktop: Today & Entries, main timer actions and template management
 - Deliverable: A focused Today & Entries composition with concise timer actions and on-demand template management.
@@ -2603,34 +2847,10 @@ Verification:
 - Compare Today in empty/populated/running/paused/review and template-manager states at 1120x760 and 720x540 in both themes; record scrolling and action reachability, not just absence of horizontal overflow.
 - Exercise Quick Entry, saved entries, Apply/Manage/Delete templates, timer review and a real pending sleep gap with only the keyboard. Verify saved data, timer state and zero unintended provider mutations.
 
-### JWD-042 - Expose existing actions through a command palette
-
-- Release / kind: MVP / feature
-- Dependencies: JWD-040, JWD-041, JWD-132, JWD-135, JWD-133, JWD-134, JWD-150
-- Requirements: FR-018, NFR-006, NFR-021
-- Surface: Desktop: command palette
-- Deliverable: A keyboard palette invoking existing Rust-backed lookup/log/template actions.
-- Gate: Standard owner review and required checks.
-
-Acceptance:
-
-- The Ctrl+K shortcut ignores editable fields and existing overlays.
-- Empty/error results are labelled and keyboard focus remains contained/restored.
-- Palette actions preserve the exact timer review/logging workflows.
-- Expose local quick-entry/project/task actions and connection-qualified external items; applying actions never bypasses local review or explicitly selected publication.
-- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
-- Build on JWD-132/135 stable overlay/keyboard behavior; palette actions preserve unsaved-note guards, date/timezone context and existing exact-entry confirmation.
-
-Verification:
-
-- Use only the keyboard for lookup and logging via the palette.
-- Verify nested-overlay Escape ownership and cancellation.
-- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
-
 ### JWD-043 - Persist reporting and display preferences
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-037, JWD-133, JWD-137, JWD-150
+- Dependencies: JWD-037, JWD-133, JWD-137, JWD-150, JWD-167
 - Requirements: FR-019, NFR-021
 - Surface: Desktop: Settings > Preferences
 - Deliverable: Native settings commands for IANA timezone, daily target, weekend streak and display preferences.
@@ -2644,6 +2864,7 @@ Acceptance:
 - Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
 - Persist dark/light/system theme and density through native preferences, update main/floating windows and remove JWD-126 session-only stand-ins; restart uses the saved choice without webview storage.
 - Replace JWD-133 session defaults with validated persisted timezone/current-date context; preserve the selected Summary-to-entry zone, keep timestamps readable and use JWD-137 compact floating geometry when applying theme/density.
+- Include the theme, density and weekend-rule settings approved in prototype revision 2.1.
 
 Verification:
 
@@ -2651,10 +2872,86 @@ Verification:
 - Test timezone boundary and target validation failures.
 - Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
+### JWD-168 - Choose how an edit changes the remaining estimate
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-167
+- Requirements: FR-005, FR-041
+- Surface: Desktop: edit worklog and publish review
+- Deliverable: The estimate choice is stored with the staged edit, included in the approval hash and sent to Jira.
+- Gate: Stage 4. Waits for JWD-167. Confirm the requirement mapping and the approved 2.1 screen before starting.
+
+Acceptance:
+
+- Changing the choice invalidates an earlier approval.
+- An update left over from a split still leaves the estimate unchanged.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
+### JWD-169 - Give split part 2 its own start time
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-167
+- Requirements: FR-008
+- Surface: Desktop: split worklog
+- Deliverable: The split request carries a separate validated start for the second part.
+- Gate: Stage 4. Waits for JWD-167. Confirm the requirement mapping and the approved 2.1 screen before starting.
+
+Acceptance:
+
+- Both starts are shown in review and bound to their approvals.
+- The two durations still equal the original.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
+### JWD-170 - Offer local-only and account scopes in reports
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-167
+- Requirements: FR-039, FR-016, FR-015
+- Surface: Desktop: Summary
+- Deliverable: Summary, heatmap and CSV can be limited to local entries or to one account plus local entries.
+- Gate: Stage 4. Waits for JWD-167. Confirm the requirement mapping and the approved 2.1 screen before starting.
+
+Acceptance:
+
+- Totals, grid and CSV use the same scope and label it.
+- Nothing is counted twice and unavailable Jira coverage is stated.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
+### JWD-171 - Remove a local draft with Undo
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-167
+- Requirements: FR-024
+- Surface: Desktop: saved entries and Pending
+- Deliverable: A draft can be removed deliberately and restored right away.
+- Gate: Stage 4. Waits for JWD-167. Confirm the requirement mapping and the approved 2.1 screen before starting.
+
+Acceptance:
+
+- Removal never touches Jira; Undo restores the same content and destination.
+- Drafts with an unresolved operation cannot be removed.
+
+Verification:
+
+- Write a failing regression test first; run cargo test, clippy -D warnings, frontend tests, typecheck, UI build and project checks.
+- Record both Windows CI workflows and an actual walkthrough of the named surface on the exact-commit native artifact, or state NOT RUN.
+
 ### JWD-070 - Create encrypted automatic local backups
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-069, JWD-108, JWD-150
+- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-069, JWD-108, JWD-150, JWD-167
 - Requirements: FR-031, NFR-008, NFR-012, FR-043, FR-037, FR-038, NFR-021
 - Surface: Desktop: Settings -> Backups -> Automatic local backups
 - Deliverable: Encrypted automatic local recovery snapshots with daily default, configurable frequency including Never, and configurable retention defaulting to three successful backups.
@@ -2681,7 +2978,7 @@ Verification:
 ### JWD-071 - Export password-protected portable backups
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-070, JWD-150
+- Dependencies: JWD-070, JWD-150, JWD-167
 - Requirements: FR-032, NFR-012, NFR-021
 - Surface: Desktop: Settings -> Backups -> Export encrypted backup
 - Deliverable: Native-dialog export of a versioned encrypted workspace archive using a separately entered backup password.
@@ -2705,7 +3002,7 @@ Verification:
 ### JWD-072 - Validate and safely restore encrypted backups
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-071, JWD-108, JWD-150
+- Dependencies: JWD-071, JWD-108, JWD-150, JWD-167
 - Requirements: FR-033, NFR-008, NFR-012, NFR-021
 - Surface: Desktop: Settings -> Backups -> Restore and review
 - Deliverable: Password/decryption validation, import preview and recoverable workspace replacement without automatic remote writes.
@@ -2730,7 +3027,7 @@ Verification:
 ### JWD-044 - Disconnect connections and erase local data without losing unrelated work
 
 - Release / kind: MVP / feature
-- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-061, JWD-072, JWD-108, JWD-150
+- Dependencies: JWD-038, JWD-040, JWD-041, JWD-043, JWD-061, JWD-072, JWD-108, JWD-150, JWD-167
 - Requirements: FR-020, NFR-003, NFR-004, NFR-008, FR-021, FR-027, FR-031, FR-033, NFR-013, NFR-021
 - Surface: Desktop: Settings > Disconnect and Erase local data
 - Deliverable: Distinct disconnect/erase workflows, credential cleanup and generation-safe cross-window invalidation.
@@ -2743,6 +3040,7 @@ Acceptance:
 - Explicit local erasure handles owned data/backups/keys according to BACKUP_RECOVERY, reports partial cleanup, and preserves manual backup/CSV/notes exports.
 - Extend the JWD-121 security corpus against this newly implemented native/provider/file boundary, covering relevant authorization, malformed/oversized input, failure-safe state and resource limits with synthetic data; update JWD-116 mitigation/coverage evidence.
 - Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
+- Include renaming a connection and holding provider-bound drafts after disconnect until the user releases them.
 
 Verification:
 
@@ -2750,10 +3048,34 @@ Verification:
 - Restart and inspect only application-owned records; verify synthetic other-account isolation.
 - Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
 
+### JWD-042 - Expose existing actions through a command palette
+
+- Release / kind: MVP / feature
+- Dependencies: JWD-040, JWD-041, JWD-132, JWD-135, JWD-133, JWD-134, JWD-150, JWD-167
+- Requirements: FR-018, NFR-006, NFR-021
+- Surface: Desktop: command palette
+- Deliverable: A keyboard palette invoking existing Rust-backed lookup/log/template actions.
+- Gate: Standard owner review and required checks.
+
+Acceptance:
+
+- The Ctrl+K shortcut ignores editable fields and existing overlays.
+- Empty/error results are labelled and keyboard focus remains contained/restored.
+- Palette actions preserve the exact timer review/logging workflows.
+- Expose local quick-entry/project/task actions and connection-qualified external items; applying actions never bypasses local review or explicitly selected publication.
+- Apply docs/STYLE_GUIDE.md and DESIGN.md screen mappings using shared reference-aligned tokens/components in both themes; adapt new/local-first content without changing Rust authority or approved safety behavior.
+- Build on JWD-132/135 stable overlay/keyboard behavior; palette actions preserve unsaved-note guards, date/timezone context and existing exact-entry confirmation.
+
+Verification:
+
+- Use only the keyboard for lookup and logging via the palette.
+- Verify nested-overlay Escape ownership and cancellation.
+- Extend JWD-131 synthetic visual/component comparisons for this surface and relevant loading/empty/error/focus states; record intended adaptations and actual native evidence. Mobile requires its real target and touch/accessibility checks.
+
 ### JWD-045 - Verify keyboard focus, overlays and feedback across screens
 
 - Release / kind: MVP / test
-- Dependencies: JWD-039, JWD-042, JWD-044, JWD-132, JWD-133, JWD-134, JWD-135, JWD-136, JWD-137, JWD-138, JWD-150
+- Dependencies: JWD-039, JWD-042, JWD-044, JWD-132, JWD-133, JWD-134, JWD-135, JWD-136, JWD-137, JWD-138, JWD-150, JWD-167
 - Requirements: NFR-006, NFR-021
 - Surface: Desktop: all MVP screens
 - Deliverable: Accessible navigation and consistent focus-managed confirmation/error feedback.
@@ -2778,7 +3100,7 @@ Verification:
 ### JWD-046 - Walk through personal tools and account lifecycle
 
 - Release / kind: MVP / test
-- Dependencies: JWD-045, JWD-070, JWD-071, JWD-072, JWD-150
+- Dependencies: JWD-045, JWD-070, JWD-071, JWD-072, JWD-150, JWD-167
 - Requirements: FR-017, FR-018, FR-019, FR-020, NFR-006, NFR-007, FR-031, FR-032, FR-033, NFR-012, NFR-021
 - Surface: Desktop: personal tools and account lifecycle
 - Deliverable: Phase 5 evidence for S7 and S8 with local files and restarted application state.

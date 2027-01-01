@@ -3,6 +3,21 @@
 Purpose: distinguish observed implementation, recorded acceptance and remaining work for planning.
 Update when: an integrated phase or approved roadmap revision changes this inventory; TASKS.json owns live status.
 
+## Resume here (2027-01-01)
+
+1. Stage 1 (JWD-151..155) is merged (PR #12) with both CI workflows passing. It is not DONE: the native walkthrough is outstanding. Check app lock across a restart, a duration-only edit, tray Quit, and split recovery against a sandbox Jira; then update the five records and statuses. JWD-151 is the active task until then.
+2. Then follow TASKS.json file order: JWD-156..160, 132, 134 (other app bugs); JWD-161..167 (prototype revision 2.1 and owner re-approval); JWD-133, 135..138, 043, 168..171, 070..072, 044, 042, 045, 046 (build what the design assumes); then the release tasks. One task at a time unless the owner approves a batch.
+3. Rust tests need Windows (CI or a Windows host): the app lock adapter and file dialog do not build on Linux as configured.
+
+Owner decisions still open, with the default to use until answered:
+
+- Add duplicate and split for local drafts? Default: leave out; it needs a new requirement.
+- FR-009 four concurrent writes or one at a time? Default: one at a time, matching per-entry approval.
+- Keep UTC start and approval digest in publish review? Default: keep.
+- If Windows Hello stops working while app lock is on there is no way in. Default: keep failing closed.
+
+Known gaps not covered by a separate task: saved split and conflict records are not displayed anywhere; drafts saved with the old fixed date (28 December 09:00) must be corrected by hand. Split large files by feature as you touch them.
+
 ## Inspection baseline: 2026-12-29
 
 Input is clean Worklog Studio main `fd11b91c9d298f2dcfb134067ee851b715fda003`, including the corrective plan merged through PR #9. Canonical Jira Time Tracker React reference remains `bc99b2b13779082dd39c276c3737d266677c5f9d`. The new HTML prototype planning revision is on `docs/plan-windows-html-prototype`, not committed/integrated. No provider or hosted-state call is part of this revision.
