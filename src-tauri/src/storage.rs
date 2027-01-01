@@ -135,6 +135,21 @@ impl AppStorage {
     }
 
     /// Creates the single device-local personal profile without requiring any provider setup (JWD-060).
+    /// Stores the app lock choice on the local profile (JWD-155).
+    pub fn set_lock_enabled(&self, enabled: bool) -> Result<(), String> {
+        let conn = open_configured_connection(&self.db_path)?;
+        let changed = conn
+            .execute(
+                "UPDATE local_profile SET lock_enabled = ?1",
+                params![i64::from(enabled)],
+            )
+            .map_err(|err| format!("Failed to save the app lock setting: {err}"))?;
+        if changed == 0 {
+            return Err("Create a local profile before changing app lock.".to_owned());
+        }
+        Ok(())
+    }
+
     pub fn create_profile(&self, display_name: &str) -> Result<WorkspaceProfileRecord, String> {
         let valid_name = validate_bounded_label(display_name, "Profile name")?;
         let mut conn = open_configured_connection(&self.db_path)?;

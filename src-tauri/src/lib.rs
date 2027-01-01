@@ -1787,19 +1787,39 @@ fn app_lock_status(
     Ok(AppLockStatusDto::from(guard.snapshot(avail)))
 }
 
-/// Enables optional Windows app lock after genuine OS verification (JWD-061).
-#[tauri::command]
-async fn app_lock_enable(
-    window: tauri::Window,
-    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+/// Lock state to start with. An unreadable preference locks rather than exposing data.
+fn lock_state_at_startup(storage: &AppStorage) -> AppLockState {
+    match storage.get_active_profile() {
+        Ok(profile) => AppLockState::restored(profile.is_some_and(|p| p.lock_enabled)),
+        Err(_) => AppLockState::restored(true),
+    }
+}
+
+fn change_app_lock(
+    enabled: bool,
+    window: &tauri::Window,
+    state: &tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: &tauri::State<'_, Mutex<AppLockState>>,
 ) -> Result<AppLockStatusDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
     let mut guard = lock_state
         .lock()
         .map_err(|_| "App lock state poisoned.".to_owned())?;
     guard
-        .enable(&WindowsUserConsentVerifier)
+        .change_enabled(enabled, &WindowsUserConsentVerifier, |value| {
+            with_ready_storage(state, |storage| storage.set_lock_enabled(value))
+        })
         .map(AppLockStatusDto::from)
+}
+
+/// Enables optional Windows app lock after genuine OS verification (JWD-061).
+#[tauri::command]
+async fn app_lock_enable(
+    window: tauri::Window,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+) -> Result<AppLockStatusDto, String> {
+    change_app_lock(true, &window, &state, &lock_state)
 }
 
 /// Locks the application when optional app lock is enabled and purges transient RAM caches (JWD-061, JWD-066).
@@ -1849,20 +1869,15 @@ async fn app_lock_unlock(
 #[tauri::command]
 async fn app_lock_disable(
     window: tauri::Window,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
     lock_state: tauri::State<'_, Mutex<AppLockState>>,
     inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<AppLockStatusDto, String> {
-    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
-    let snap = {
-        let mut guard = lock_state
-            .lock()
-            .map_err(|_| "App lock state poisoned.".to_owned())?;
-        guard.disable(&WindowsUserConsentVerifier)?
-    };
+    let status = change_app_lock(false, &window, &state, &lock_state)?;
     if let Ok(mut inst) = inst_state.lock() {
         let _ = inst.set_locked(false);
     }
-    Ok(AppLockStatusDto::from(snap))
+    Ok(status)
 }
 
 /// Lists saved Jira connections for a profile without exposing tokens (JWD-009).
@@ -4305,6 +4320,16 @@ pub fn run() -> tauri::Result<()> {
             let managed = match AppStorage::initialize(db_path) {
                 Ok((storage, _diag)) => {
                     let _ = storage.reconcile_in_flight_on_startup();
+                    // Restore app lock before the window can read any workspace data.
+                    let restored = lock_state_at_startup(&storage);
+                    if restored.is_locked() {
+                        if let Ok(mut inst) = app.state::<Mutex<InstanceOwnershipState>>().lock() {
+                            let _ = inst.set_locked(true);
+                        }
+                    }
+                    if let Ok(mut lock) = app.state::<Mutex<AppLockState>>().lock() {
+                        *lock = restored;
+                    }
                     ManagedStorage::Ready(storage)
                 }
                 Err(guidance) => ManagedStorage::Failed(guidance),
@@ -4386,7 +4411,13 @@ pub fn run() -> tauri::Result<()> {
                             }
                         })
                         .unwrap_or(false);
-                        if has_timer {
+                        // The quit dialog needs workspace data, so a locked app just exits.
+                        // The timer is stored and is offered again after unlocking.
+                        let locked = app_handle
+                            .state::<Mutex<AppLockState>>()
+                            .lock()
+                            .map_or(true, |lock| lock.is_locked());
+                        if has_timer && !locked {
                             if let Some(w) = app_handle.get_webview_window(ALLOWED_MAIN_WINDOW) {
                                 let _ = w.show();
                                 let _ = w.unminimize();
@@ -4496,6 +4527,26 @@ pub fn run() -> tauri::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn app_lock_is_still_on_after_a_restart() {
+        let path = std::env::temp_dir().join(format!("wls-applock-{}.sqlite3", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let Ok((storage, _)) = super::AppStorage::initialize(path.clone()) else {
+            panic!("storage");
+        };
+        assert!(!super::lock_state_at_startup(&storage).is_locked());
+        assert!(storage.set_lock_enabled(true).is_err(), "no profile yet");
+        assert!(storage.create_profile("Synthetic").is_ok());
+        assert_eq!(storage.set_lock_enabled(true), Ok(()));
+        let Ok((reopened, _)) = super::AppStorage::initialize(path.clone()) else {
+            panic!("restart");
+        };
+        assert!(super::lock_state_at_startup(&reopened).is_locked());
+        assert_eq!(reopened.set_lock_enabled(false), Ok(()));
+        assert!(!super::lock_state_at_startup(&reopened).is_locked());
+        let _ = std::fs::remove_file(path);
+    }
+
     #[test]
     fn clock_uses_the_requested_zone_or_an_explicit_utc_fallback() {
         let local = super::clock_now_in("Asia/Colombo", "2027-01-01T20:00:00Z");

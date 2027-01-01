@@ -127,6 +127,8 @@ export function PersonalWorkspace({
 }: PersonalWorkspaceProps) {
   const native = hasNativeRuntime();
   const [loading, setLoading] = useState(native);
+  // Bumped after unlocking at startup, to load the workspace that was withheld.
+  const [unlockCount, setUnlockCount] = useState(0);
   const [profile, setProfile] = useState<WorkspaceProfile | null>(null);
   const [profileNameInput, setProfileNameInput] = useState("");
   const [profileError, setProfileError] = useState("");
@@ -270,6 +272,10 @@ export function PersonalWorkspace({
     let active = true;
     void (async () => {
       try {
+        const lockStat = await readAppLockStatus();
+        if (!active) return;
+        setAppLock(lockStat);
+        if (lockStat.locked) return;
         const now = await readClockNow();
         if (!active) return;
         const date = now.localIso.slice(0, 10);
@@ -295,8 +301,8 @@ export function PersonalWorkspace({
     return () => {
       active = false;
     };
-    // Load once: date and zone edits refresh explicitly and must not reset the form.
-  }, [native]);
+    // Load once per unlock: date and zone edits refresh explicitly and must not reset the form.
+  }, [native, unlockCount]);
 
   // A session reopened in review state gets its elapsed time as the proposed duration.
   useEffect(() => {
@@ -346,6 +352,43 @@ export function PersonalWorkspace({
         <p id="workspace-loading" role="status">
           Loading local workspace…
         </p>
+      </div>
+    );
+  }
+
+  if (!profile && appLock?.locked) {
+    const onUnlockToLoad = async () => {
+      setAppLockMsg("");
+      try {
+        const next = await unlockAppNow();
+        setAppLock(next);
+        if (!next.locked) {
+          setLoading(true);
+          setUnlockCount((count) => count + 1);
+        }
+      } catch (error: unknown) {
+        setAppLockMsg(error instanceof Error ? error.message : String(error));
+      }
+    };
+
+    return (
+      <div className="page-pad">
+        <Panel title="Worklog Studio is locked" subtitle={appLock.liveDbDisclosure}>
+          <div className="panel-body">
+            <p className="detail-text">{appLock.availabilityDetail}</p>
+            <div className="btn-row">
+              <Button id="applock-gate-unlock-btn" variant="primary" size="lg" onClick={onUnlockToLoad}>
+                <Unlock aria-hidden="true" />
+                <span>Unlock with Windows</span>
+              </Button>
+            </div>
+            {appLockMsg && (
+              <Banner id="applock-gate-message" tone="warn">
+                {appLockMsg}
+              </Banner>
+            )}
+          </div>
+        </Panel>
       </div>
     );
   }
