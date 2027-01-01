@@ -2414,11 +2414,12 @@ impl AppStorage {
         Ok((split_group_id, rec1, rec2))
     }
 
-    /// Persists one split step outcome in `publication_operation_steps` (JWD-024).
+    /// Persists one split step outcome in `publication_operation_steps` (JWD-024, JWD-153).
+    /// Step 2 rewrites the original worklog, so it keeps the original remote ID.
     pub fn record_operation_step(
         &self,
         operation_id: &str,
-        step_order: i64,
+        step_index: i64,
         step_kind: &str,
         remote_worklog_id: Option<&str>,
         state: &str,
@@ -2426,13 +2427,14 @@ impl AppStorage {
         let conn = open_configured_connection(&self.db_path)?;
         conn.execute(
             "INSERT OR REPLACE INTO publication_operation_steps
-             (operation_id, step_order, step_kind, remote_worklog_id, state)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
+             (operation_id, step_index, step_kind, remote_worklog_id, preserves_original_id, state)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 operation_id,
-                step_order,
+                step_index,
                 step_kind,
                 remote_worklog_id,
+                i64::from(step_kind == "update_original"),
                 state
             ],
         )
@@ -2966,7 +2968,8 @@ impl AppStorage {
         Ok(out)
     }
 
-    /// Records a detected preflight conflict in the `conflicts` table (JWD-067).
+    /// Records a detected preflight conflict in the `conflicts` table (JWD-067, JWD-153).
+    /// `base_version` is the accepted baseline, `remote_version` what Jira returned ("" if gone).
     pub fn record_preflight_conflict(
         &self,
         change_id: &str,
@@ -2975,18 +2978,26 @@ impl AppStorage {
     ) -> Result<(), String> {
         let conn = open_configured_connection(&self.db_path)?;
         let conflict_id = next_local_id("cnf");
-        conn.execute(
-            "INSERT OR REPLACE INTO conflicts (conflict_id, change_id, conflict_kind, remote_payload_json, detected_at_utc)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                conflict_id,
-                change_id,
-                conflict_kind,
-                remote_payload_json,
-                now_utc_iso_secs()
-            ],
-        )
-        .map_err(|err| format!("Failed to record preflight conflict: {err}"))?;
+        let remote = remote_payload_json.unwrap_or("");
+        let comparison = serde_json::json!({
+            "kind": conflict_kind,
+            "detectedAtUtc": now_utc_iso_secs(),
+        })
+        .to_string();
+        let written = conn
+            .execute(
+                "INSERT OR REPLACE INTO conflicts
+                 (conflict_id, change_id, base_version, remote_version, comparison_json)
+                 SELECT ?1, change_id, COALESCE(base_payload_json, ''), ?3, ?4
+                 FROM pending_changes WHERE change_id = ?2",
+                params![conflict_id, change_id, remote, comparison],
+            )
+            .map_err(|err| format!("Failed to record preflight conflict: {err}"))?;
+        if written == 0 {
+            return Err(
+                "Failed to record preflight conflict: pending change not found.".to_owned(),
+            );
+        }
         Ok(())
     }
 }
@@ -3284,6 +3295,34 @@ mod tests {
     }
 
     #[test]
+    fn an_existing_v4_database_upgrades_and_keeps_its_rows() {
+        let db_path = unique_temp_db("upgrade-v5");
+        assert_eq!(
+            super::initialize_with_migrations(&db_path, &CANONICAL_MIGRATIONS[..4]),
+            Ok(4)
+        );
+        let seeded = super::open_configured_connection(&db_path).and_then(|conn| {
+            conn.execute_batch(
+                "INSERT INTO local_profile (profile_id, display_name, lock_enabled, created_at_utc)
+                 VALUES ('p1', 'Synthetic', 0, '2026-11-03T09:00:00Z');",
+            )
+            .map_err(|err| err.to_string())
+        });
+        assert_eq!(seeded, Ok(()));
+        let upgraded = AppStorage::initialize(db_path);
+        assert!(upgraded.is_ok());
+        if let Ok((storage, diag)) = upgraded {
+            assert_eq!(diag.schema_version, CURRENT_SCHEMA_VERSION);
+            assert!(storage
+                .get_active_profile()
+                .is_ok_and(|p| p.is_some_and(|p| p.profile_id == "p1")));
+            assert!(storage
+                .record_operation_step("missing", 1, "create_second_part", None, "sending")
+                .is_err_and(|e| e.contains("FOREIGN KEY")));
+        }
+    }
+
+    #[test]
     fn database_initializes_once_and_survives_restart() {
         let db_path = unique_temp_db("init-restart");
         let first = AppStorage::initialize(db_path.clone());
@@ -3318,7 +3357,7 @@ mod tests {
         let db_path = unique_temp_db("failed-mig");
         assert!(initialize_with_migrations(&db_path, CANONICAL_MIGRATIONS).is_ok());
 
-        // Insert a profile row at v1 to prove prior data survives a failed v2 migration.
+        // Insert a profile row at v1 to prove prior data survives a failed later migration.
         if let Ok(conn) = open_configured_connection(&db_path) {
             assert!(conn
                 .execute(
@@ -3333,9 +3372,10 @@ mod tests {
             CANONICAL_MIGRATIONS[1],
             CANONICAL_MIGRATIONS[2],
             CANONICAL_MIGRATIONS[3],
+            CANONICAL_MIGRATIONS[4],
             MigrationDef {
-                version: 5,
-                checksum: "v5-injected-failure",
+                version: 6,
+                checksum: "v6-injected-failure",
                 sql: "CREATE TABLE partial_should_rollback (id TEXT PRIMARY KEY); INVALID SQL SYNTAX HERE;",
             },
         ];
@@ -3345,11 +3385,11 @@ mod tests {
         if let Err(msg) = err {
             assert!(msg.contains("rolled back"));
             assert!(msg.contains("Recovery:"));
-            assert!(msg.contains("pre-migration-v5.bak"));
+            assert!(msg.contains("pre-migration-v6.bak"));
         }
 
-        // Verify previous DB remained at v4 with profile intact and safety backup created.
-        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v5.bak");
+        // Verify previous DB remained at v5 with profile intact and safety backup created.
+        let backup = db_path.with_file_name("worklog-studio.sqlite3.pre-migration-v6.bak");
         assert!(backup.is_file());
         if let Ok(conn) = open_configured_connection(&db_path) {
             let ver: Result<i64, _> =

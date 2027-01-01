@@ -4,7 +4,7 @@
 //! Zero published-history tables; remote worklog history stays in session RAM only.
 
 /// Current canonical SQLite schema version.
-pub const CURRENT_SCHEMA_VERSION: i64 = 4;
+pub const CURRENT_SCHEMA_VERSION: i64 = 5;
 
 /// Forbidden table names that must never exist in SQLite (published history stays in RAM).
 pub const FORBIDDEN_HISTORY_TABLES: &[&str] = &[
@@ -280,7 +280,19 @@ pub const CANONICAL_MIGRATIONS: &[MigrationDef] = &[
         checksum: "v4-jwd038-040-041-notes-templates-recents",
         sql: SCHEMA_V4_SQL,
     },
+    MigrationDef {
+        version: 5,
+        checksum: "v5-jwd153-split-step-state",
+        sql: SCHEMA_V5_SQL,
+    },
 ];
+
+/// Schema v5 migration: split steps record what ran and how it ended (JWD-153).
+pub const SCHEMA_V5_SQL: &str = r#"
+ALTER TABLE publication_operation_steps ADD COLUMN step_kind TEXT NOT NULL DEFAULT '';
+ALTER TABLE publication_operation_steps ADD COLUMN state TEXT NOT NULL DEFAULT 'unknown'
+    CHECK(state IN ('sending', 'confirmed', 'rejected', 'unknown'));
+"#;
 
 /// Sanitized storage diagnostics snapshot safe to expose to the main window.
 /// Discloses schema/migration health only — zero business rows, worklogs, or secrets.
@@ -314,7 +326,7 @@ mod tests {
 
     #[test]
     fn canonical_migrations_match_current_schema_version() {
-        assert_eq!(CANONICAL_MIGRATIONS.len(), 4);
+        assert_eq!(CANONICAL_MIGRATIONS.len(), 5);
         assert_eq!(
             CANONICAL_MIGRATIONS.last().map(|m| m.version),
             Some(CURRENT_SCHEMA_VERSION)
