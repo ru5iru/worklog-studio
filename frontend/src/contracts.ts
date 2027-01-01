@@ -96,9 +96,26 @@ export interface LocalWorklog {
   revision: number;
   durationSecs: number;
   startUtc: string;
+  /** Rust-rendered local form of startUtc in ianaZone, for edit fields. */
+  startLocalIso: string;
   ianaZone: string;
   description: string;
   draftState: "local_only";
+}
+
+export interface ClockNow {
+  schemaVersion: 1;
+  ianaZone: string;
+  localIso: string;
+}
+
+export function parseClockNow(value: unknown): ClockNow {
+  const item = (value ?? {}) as Record<string, unknown>;
+  if (item.schemaVersion !== 1 || typeof item.ianaZone !== "string"
+      || typeof item.localIso !== "string") {
+    throw new Error("Unsupported clock contract.");
+  }
+  return item as unknown as ClockNow;
 }
 
 export interface LocalDailySummary {
@@ -512,7 +529,7 @@ export function parseLocalWorklog(value: unknown): LocalWorklog {
       || (item.targetIssueKey !== undefined && item.targetIssueKey !== null && typeof item.targetIssueKey !== "string")
       || (item.approvalHash !== undefined && item.approvalHash !== null && typeof item.approvalHash !== "string")
       || typeof item.revision !== "number" || typeof item.durationSecs !== "number"
-      || typeof item.startUtc !== "string" || typeof item.ianaZone !== "string"
+      || typeof item.startUtc !== "string" || typeof item.ianaZone !== "string" || typeof item.startLocalIso !== "string"
       || typeof item.description !== "string" || item.draftState !== "local_only") {
     throw new Error("Unsupported local worklog contract.");
   }

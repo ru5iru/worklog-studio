@@ -32,6 +32,7 @@ use worklog_core::publication::{
     compute_approval_hash, PendingOperationSummary, PublicationReceiptRecord, ReconciliationMatch,
 };
 use worklog_core::storage::StorageDiagnosticsSnapshot;
+use worklog_core::summary::current_utc_iso;
 use worklog_core::timer::{
     compute_elapsed_work_secs, format_elapsed_for_draft_input, format_safe_tray_status,
     validate_timer_window, ActiveTimerRecord, TimerState, FLOATING_TIMER_WINDOW,
@@ -42,8 +43,8 @@ use worklog_core::window_sync::{
     DIAGNOSTIC_SEQUENCE_EVENT,
 };
 use worklog_core::workspace::{
-    compute_local_daily_summary, ConnectionRecord, LocalProjectRecord, LocalTaskRecord,
-    LocalWorklogRecord, WorkspaceProfileRecord, JIRA_API_TOKEN_DISCLOSURE,
+    compute_local_daily_summary, local_iso_in_zone, ConnectionRecord, LocalProjectRecord,
+    LocalTaskRecord, LocalWorklogRecord, WorkspaceProfileRecord, JIRA_API_TOKEN_DISCLOSURE,
 };
 use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};
 
@@ -755,6 +756,7 @@ struct LocalWorklogDto {
     revision: i64,
     duration_secs: u32,
     start_utc: String,
+    start_local_iso: String,
     iana_zone: String,
     description: String,
     draft_state: &'static str,
@@ -787,6 +789,7 @@ impl From<LocalWorklogRecord> for LocalWorklogDto {
             split_group_id: None,
             revision: r.revision,
             duration_secs: r.duration_secs,
+            start_local_iso: local_iso_in_zone(&r.start_utc, &r.iana_zone).unwrap_or_default(),
             start_utc: r.start_utc,
             iana_zone: r.iana_zone,
             description: r.description,
@@ -1707,6 +1710,39 @@ fn workspace_update_worklog(
     })
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ClockNowRequest {
+    iana_zone: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ClockNowDto {
+    schema_version: u32,
+    iana_zone: String,
+    local_iso: String,
+}
+
+/// Current local date/time in the requested zone, falling back to an explicit UTC (JWD-151).
+fn clock_now_in(iana_zone: &str, now_utc: &str) -> Result<ClockNowDto, String> {
+    let (zone, local_iso) = match local_iso_in_zone(now_utc, iana_zone) {
+        Ok(local) => (iana_zone.trim(), local),
+        Err(_) => ("UTC", local_iso_in_zone(now_utc, "UTC")?),
+    };
+    Ok(ClockNowDto {
+        schema_version: 1,
+        iana_zone: zone.to_owned(),
+        local_iso,
+    })
+}
+
+#[tauri::command]
+fn clock_now(window: tauri::Window, payload: ClockNowRequest) -> Result<ClockNowDto, String> {
+    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
+    clock_now_in(&payload.iana_zone, &current_utc_iso())
+}
+
 /// Computes the bounded local-only daily summary and Rust-calculated total (JWD-088).
 #[tauri::command]
 fn workspace_daily_summary(
@@ -1751,19 +1787,39 @@ fn app_lock_status(
     Ok(AppLockStatusDto::from(guard.snapshot(avail)))
 }
 
-/// Enables optional Windows app lock after genuine OS verification (JWD-061).
-#[tauri::command]
-async fn app_lock_enable(
-    window: tauri::Window,
-    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+/// Lock state to start with. An unreadable preference locks rather than exposing data.
+fn lock_state_at_startup(storage: &AppStorage) -> AppLockState {
+    match storage.get_active_profile() {
+        Ok(profile) => AppLockState::restored(profile.is_some_and(|p| p.lock_enabled)),
+        Err(_) => AppLockState::restored(true),
+    }
+}
+
+fn change_app_lock(
+    enabled: bool,
+    window: &tauri::Window,
+    state: &tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: &tauri::State<'_, Mutex<AppLockState>>,
 ) -> Result<AppLockStatusDto, String> {
     validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
     let mut guard = lock_state
         .lock()
         .map_err(|_| "App lock state poisoned.".to_owned())?;
     guard
-        .enable(&WindowsUserConsentVerifier)
+        .change_enabled(enabled, &WindowsUserConsentVerifier, |value| {
+            with_ready_storage(state, |storage| storage.set_lock_enabled(value))
+        })
         .map(AppLockStatusDto::from)
+}
+
+/// Enables optional Windows app lock after genuine OS verification (JWD-061).
+#[tauri::command]
+async fn app_lock_enable(
+    window: tauri::Window,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
+    lock_state: tauri::State<'_, Mutex<AppLockState>>,
+) -> Result<AppLockStatusDto, String> {
+    change_app_lock(true, &window, &state, &lock_state)
 }
 
 /// Locks the application when optional app lock is enabled and purges transient RAM caches (JWD-061, JWD-066).
@@ -1813,20 +1869,15 @@ async fn app_lock_unlock(
 #[tauri::command]
 async fn app_lock_disable(
     window: tauri::Window,
+    state: tauri::State<'_, Mutex<ManagedStorage>>,
     lock_state: tauri::State<'_, Mutex<AppLockState>>,
     inst_state: tauri::State<'_, Mutex<InstanceOwnershipState>>,
 ) -> Result<AppLockStatusDto, String> {
-    validate_window_label(window.label(), ALLOWED_MAIN_WINDOW).map_err(str::to_owned)?;
-    let snap = {
-        let mut guard = lock_state
-            .lock()
-            .map_err(|_| "App lock state poisoned.".to_owned())?;
-        guard.disable(&WindowsUserConsentVerifier)?
-    };
+    let status = change_app_lock(false, &window, &state, &lock_state)?;
     if let Ok(mut inst) = inst_state.lock() {
         let _ = inst.set_locked(false);
     }
-    Ok(AppLockStatusDto::from(snap))
+    Ok(status)
 }
 
 /// Lists saved Jira connections for a profile without exposing tokens (JWD-009).
@@ -2880,7 +2931,7 @@ fn jira_recreate_from_undo_buffer(
                 Some(&entry.connection_id),
                 Some(&entry.item_key),
                 &dur_input,
-                "2026-12-26T09:00",
+                &entry.started_utc,
                 "UTC",
                 &entry.description,
             )
@@ -4269,6 +4320,16 @@ pub fn run() -> tauri::Result<()> {
             let managed = match AppStorage::initialize(db_path) {
                 Ok((storage, _diag)) => {
                     let _ = storage.reconcile_in_flight_on_startup();
+                    // Restore app lock before the window can read any workspace data.
+                    let restored = lock_state_at_startup(&storage);
+                    if restored.is_locked() {
+                        if let Ok(mut inst) = app.state::<Mutex<InstanceOwnershipState>>().lock() {
+                            let _ = inst.set_locked(true);
+                        }
+                    }
+                    if let Ok(mut lock) = app.state::<Mutex<AppLockState>>().lock() {
+                        *lock = restored;
+                    }
                     ManagedStorage::Ready(storage)
                 }
                 Err(guidance) => ManagedStorage::Failed(guidance),
@@ -4350,7 +4411,13 @@ pub fn run() -> tauri::Result<()> {
                             }
                         })
                         .unwrap_or(false);
-                        if has_timer {
+                        // The quit dialog needs workspace data, so a locked app just exits.
+                        // The timer is stored and is offered again after unlocking.
+                        let locked = app_handle
+                            .state::<Mutex<AppLockState>>()
+                            .lock()
+                            .map_or(true, |lock| lock.is_locked());
+                        if has_timer && !locked {
                             if let Some(w) = app_handle.get_webview_window(ALLOWED_MAIN_WINDOW) {
                                 let _ = w.show();
                                 let _ = w.unminimize();
@@ -4400,6 +4467,7 @@ pub fn run() -> tauri::Result<()> {
             workspace_bind_draft_destination,
             workspace_update_worklog,
             workspace_daily_summary,
+            clock_now,
             app_lock_status,
             app_lock_enable,
             app_lock_lock,
@@ -4459,6 +4527,37 @@ pub fn run() -> tauri::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn app_lock_is_still_on_after_a_restart() {
+        let path = std::env::temp_dir().join(format!("wls-applock-{}.sqlite3", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let Ok((storage, _)) = super::AppStorage::initialize(path.clone()) else {
+            panic!("storage");
+        };
+        assert!(!super::lock_state_at_startup(&storage).is_locked());
+        assert!(storage.set_lock_enabled(true).is_err(), "no profile yet");
+        assert!(storage.create_profile("Synthetic").is_ok());
+        assert_eq!(storage.set_lock_enabled(true), Ok(()));
+        let Ok((reopened, _)) = super::AppStorage::initialize(path.clone()) else {
+            panic!("restart");
+        };
+        assert!(super::lock_state_at_startup(&reopened).is_locked());
+        assert_eq!(reopened.set_lock_enabled(false), Ok(()));
+        assert!(!super::lock_state_at_startup(&reopened).is_locked());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn clock_uses_the_requested_zone_or_an_explicit_utc_fallback() {
+        let local = super::clock_now_in("Asia/Colombo", "2027-01-01T20:00:00Z");
+        assert_eq!(
+            local.map(|c| (c.iana_zone, c.local_iso)),
+            Ok(("Asia/Colombo".to_owned(), "2027-01-02T01:30".to_owned()))
+        );
+        let fallback = super::clock_now_in("Not/AZone", "2027-01-01T20:00:00Z");
+        assert_eq!(fallback.map(|c| c.iana_zone), Ok("UTC".to_owned()));
+    }
+
     use super::DiagnosticProbeRequest;
     use worklog_core::window_sync::{validate_sequence_window, CHILD_DIAGNOSTIC_WINDOW};
     use worklog_core::{validate_probe_id, validate_window_label, ALLOWED_MAIN_WINDOW};

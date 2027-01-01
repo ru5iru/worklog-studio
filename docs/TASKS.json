@@ -3902,6 +3902,136 @@
       "surface": "HTML prototype: prototypes/windows/index.html; complete inventory and explicit owner approval"
     },
     {
+      "id": "JWD-151",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Keep real date, time and zone on every write path",
+      "release": "MVP",
+      "kind": "maintenance",
+      "dependsOn": [
+        "JWD-150"
+      ],
+      "requirements": [
+        "FR-005",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-011",
+        "NFR-001"
+      ],
+      "deliverable": "No write path substitutes a fixture start, zone or duration.",
+      "acceptance": [
+        "A duration-only edit leaves the stored start instant unchanged.",
+        "Timer save records the timer's own start; tray Quit pre-fills the elapsed duration.",
+        "No fixture dates remain in product code."
+      ],
+      "verification": [
+        "Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN."
+      ],
+      "gate": "Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.",
+      "status": "IN_PROGRESS",
+      "surface": "Desktop: entry, timer, Quit, Issues and Pending maintenance"
+    },
+    {
+      "id": "JWD-152",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Treat unknown write outcomes as Needs checking",
+      "release": "MVP",
+      "kind": "maintenance",
+      "dependsOn": [
+        "JWD-150"
+      ],
+      "requirements": [
+        "FR-025",
+        "FR-040",
+        "NFR-003"
+      ],
+      "deliverable": "Ambiguous results never permit a blind resend and failures before send never leave an operation stuck.",
+      "acceptance": [
+        "5xx, 408 and unreadable success responses are Needs checking.",
+        "A failure before sending releases the claim so the entry can be retried."
+      ],
+      "verification": [
+        "Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN."
+      ],
+      "gate": "Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.",
+      "status": "TODO",
+      "surface": "Desktop: exact-entry publication and split send"
+    },
+    {
+      "id": "JWD-153",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Persist split steps and conflicts",
+      "release": "MVP",
+      "kind": "maintenance",
+      "dependsOn": [
+        "JWD-150"
+      ],
+      "requirements": [
+        "FR-008",
+        "FR-030",
+        "FR-040"
+      ],
+      "deliverable": "Split step outcomes and preflight conflicts are stored and storage errors are not discarded silently.",
+      "acceptance": [
+        "Both records survive a restart on a new and on an existing database."
+      ],
+      "verification": [
+        "Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN."
+      ],
+      "gate": "Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.",
+      "status": "TODO",
+      "surface": "Desktop: split publication and conflict detection"
+    },
+    {
+      "id": "JWD-154",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Link split recovery to the correct part",
+      "release": "MVP",
+      "kind": "maintenance",
+      "dependsOn": [
+        "JWD-153"
+      ],
+      "requirements": [
+        "FR-008",
+        "FR-040"
+      ],
+      "deliverable": "Reconciliation links the part that was actually sent and rejects invalid links.",
+      "acceptance": [
+        "Failing either split step never loses or double counts time.",
+        "Linking requires an unresolved operation and a non-empty remote ID."
+      ],
+      "verification": [
+        "Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN."
+      ],
+      "gate": "Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.",
+      "status": "TODO",
+      "surface": "Desktop: Needs checking reconciliation"
+    },
+    {
+      "id": "JWD-155",
+      "phase": "6 - Personal tools, backups and data lifecycle",
+      "title": "Keep app lock enabled across restarts",
+      "release": "MVP",
+      "kind": "maintenance",
+      "dependsOn": [
+        "JWD-150"
+      ],
+      "requirements": [
+        "FR-022"
+      ],
+      "deliverable": "The stored lock preference is written on enable or disable and applied at startup.",
+      "acceptance": [
+        "After enable and restart the app starts locked.",
+        "A failed or cancelled verification changes nothing."
+      ],
+      "verification": [
+        "Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN."
+      ],
+      "gate": "Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.",
+      "status": "TODO",
+      "surface": "Desktop: startup and app lock"
+    },
+    {
       "id": "JWD-132",
       "phase": "6 - Personal tools, backups and data lifecycle",
       "title": "Keep modal editing focus stable across rerenders",

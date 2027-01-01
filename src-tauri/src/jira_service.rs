@@ -4,8 +4,9 @@
 
 use crate::credentials::WindowsCredentialStore;
 use crate::jira_transport::{JiraTransport, JiraTransportConfig};
-use crate::storage::AppStorage;
+use crate::storage::{AppStorage, SplitRecovery};
 use serde_json::{json, Value};
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use worklog_core::conflicts::{
@@ -110,6 +111,49 @@ pub enum SplitExecutionOutcome {
 }
 
 /// Holds Jira transport, session-only issues & worklogs stores, transient delete undo buffer, and optional isolated test credential store.
+/// What a claimed publication becomes if its function returns early.
+#[derive(Clone, Copy)]
+enum OnEarlyExit {
+    /// Nothing was sent: release the claim so the entry can be retried.
+    Release,
+    /// A write may have been applied: hold it as Needs checking.
+    Unknown,
+    /// The outcome is already recorded.
+    Settled,
+}
+
+/// Keeps a claimed operation from staying in `sending` after an error.
+struct Claim<'a> {
+    storage: &'a AppStorage,
+    operation_id: String,
+    on_exit: Cell<OnEarlyExit>,
+}
+
+impl<'a> Claim<'a> {
+    fn new(storage: &'a AppStorage, operation_id: &str) -> Self {
+        Self {
+            storage,
+            operation_id: operation_id.to_owned(),
+            on_exit: Cell::new(OnEarlyExit::Release),
+        }
+    }
+
+    fn set(&self, on_exit: OnEarlyExit) {
+        self.on_exit.set(on_exit);
+    }
+}
+
+impl Drop for Claim<'_> {
+    fn drop(&mut self) {
+        // Best effort: startup recovery still turns a leftover `sending` into Needs checking.
+        let _ = match self.on_exit.get() {
+            OnEarlyExit::Release => self.storage.record_rejected_publication(&self.operation_id),
+            OnEarlyExit::Unknown => self.storage.record_unknown_publication(&self.operation_id),
+            OnEarlyExit::Settled => Ok(()),
+        };
+    }
+}
+
 pub struct JiraServiceState {
     transport: JiraTransport,
     pub issues: Mutex<SessionIssuesStore>,
@@ -497,6 +541,7 @@ impl JiraServiceState {
             &valid_key,
             approval_hash,
         )?;
+        let claim = Claim::new(storage, &op_id);
 
         let auth = WriteAuthorizationToken {
             local_id: draft.local_id.clone(),
@@ -533,6 +578,7 @@ impl JiraServiceState {
         });
 
         let api_path = format!("/rest/api/3/issue/{valid_key}/worklog");
+        claim.set(OnEarlyExit::Unknown);
         let outcome = self
             .transport
             .send_authorized_mutation(
@@ -546,12 +592,16 @@ impl JiraServiceState {
                 Some(&body),
                 &auth,
             )
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| {
+                claim.set(OnEarlyExit::Release);
+                e.to_string()
+            })?;
 
         match outcome {
             ProviderMutationOutcome::Confirmed { remote_worklog_id } => {
                 if remote_worklog_id.trim().is_empty() {
                     storage.record_unknown_publication(&op_id)?;
+                    claim.set(OnEarlyExit::Settled);
                     return Ok(PublishDraftOutcome::NeedsChecking {
                         operation_id: op_id,
                         reason: "Provider returned 2xx without a remote worklog ID; reconcile before retrying."
@@ -560,10 +610,12 @@ impl JiraServiceState {
                 }
                 let receipt =
                     storage.commit_confirmed_publication(profile_id, &op_id, &remote_worklog_id)?;
+                claim.set(OnEarlyExit::Settled);
                 Ok(PublishDraftOutcome::Confirmed { receipt })
             }
             ProviderMutationOutcome::Rejected { error } => {
                 storage.record_rejected_publication(&op_id)?;
+                claim.set(OnEarlyExit::Settled);
                 Ok(PublishDraftOutcome::Rejected {
                     operation_id: op_id,
                     message: error.to_string(),
@@ -571,6 +623,7 @@ impl JiraServiceState {
             }
             ProviderMutationOutcome::NeedsChecking { reason } => {
                 storage.record_unknown_publication(&op_id)?;
+                claim.set(OnEarlyExit::Settled);
                 Ok(PublishDraftOutcome::NeedsChecking {
                     operation_id: op_id,
                     reason,
@@ -608,7 +661,10 @@ impl JiraServiceState {
             &op.connection_id,
             &op.target_issue_key,
         )?;
-        let match_result = evaluate_reconciliation_candidates(&op.operation_id, None, &items);
+        let match_result = match storage.split_recovery(profile_id, operation_id)? {
+            Some(split) => split_evidence(&split, &items),
+            None => evaluate_reconciliation_candidates(&op.operation_id, None, &items),
+        };
         Ok((op, match_result, items))
     }
 
@@ -621,7 +677,61 @@ impl JiraServiceState {
         operation_id: &str,
         remote_worklog_id: &str,
     ) -> Result<PublicationReceiptRecord, String> {
-        storage.commit_confirmed_publication(profile_id, operation_id, remote_worklog_id)
+        let remote_id = remote_worklog_id.trim();
+        if remote_id.is_empty() {
+            return Err("A Jira worklog ID is required to link.".to_owned());
+        }
+        let op = storage
+            .list_pending_operations(profile_id)?
+            .into_iter()
+            .find(|o| o.operation_id == operation_id && o.state == "unknown")
+            .ok_or_else(|| {
+                "No matching Needs checking operation found for this profile.".to_owned()
+            })?;
+        let Some(split) = storage.split_recovery(profile_id, operation_id)? else {
+            return storage.commit_confirmed_publication(profile_id, operation_id, remote_id);
+        };
+
+        // A split link is checked against Jira, so the wrong part can never be closed.
+        let (items, _complete, _uid) = self.fetch_issue_worklogs(
+            storage,
+            profile_id,
+            &op.connection_id,
+            &op.target_issue_key,
+        )?;
+        let found = items
+            .iter()
+            .find(|w| w.remote_worklog_id == remote_id)
+            .ok_or_else(|| "That worklog was not found on this issue.".to_owned())?;
+        match &split.new_part {
+            Some(part) => {
+                let expected = split.known_new_id.as_deref();
+                if remote_id == split.original_remote_id
+                    || expected.is_some_and(|id| id != remote_id)
+                    || found.duration_secs != part.duration_secs
+                {
+                    return Err("That worklog is not the second part of this split.".to_owned());
+                }
+                storage.resolve_split_new_part(profile_id, &split, remote_id)
+            }
+            None => {
+                if remote_id != split.original_remote_id {
+                    return Err("Only the original worklog can complete this split.".to_owned());
+                }
+                if found.duration_secs != split.original_part_secs {
+                    return Err(
+                        "Jira still shows the original at a different length. Mark it not applied, then publish the update."
+                            .to_owned(),
+                    );
+                }
+                storage.commit_confirmed_publication_with_outcome(
+                    profile_id,
+                    &split.original_operation_id,
+                    remote_id,
+                    "split",
+                )
+            }
+        }
     }
 
     /// Lists only the current Jira-offered transitions for `(connection_id, issue_key)` (JWD-027).
@@ -749,6 +859,13 @@ impl JiraServiceState {
         let (change_id, change_kind, base_json_opt) = storage
             .get_pending_change_meta(profile_id, local_id)?
             .ok_or_else(|| "Draft has no staged pending change.".to_owned())?;
+        // An update left over from a split must not move the remaining estimate (JWD-154).
+        let split_remainder = change_kind == "update"
+            && storage
+                .list_pending_change_kinds(profile_id)?
+                .get(local_id)
+                .is_some_and(|(_, group)| group.is_some());
+
         if change_kind != "update" && change_kind != "delete" {
             return self.publish_approved_draft(
                 storage,
@@ -800,6 +917,7 @@ impl JiraServiceState {
             &valid_key,
             approval_hash,
         )?;
+        let claim = Claim::new(storage, &op_id);
 
         // 1. Fresh preflight fetch of remote worklogs & fresh issue remaining estimate
         let (remote_items, _complete, _uid) =
@@ -826,12 +944,13 @@ impl JiraServiceState {
                 })
                 .to_string()
             });
-            let _ = storage.record_preflight_conflict(
+            storage.record_preflight_conflict(
                 &change_id,
                 conflict.kind.as_str(),
                 remote_json.as_deref(),
-            );
+            )?;
             storage.record_rejected_publication(&op_id)?;
+            claim.set(OnEarlyExit::Settled);
             return Ok(PublishDraftOutcome::Conflict {
                 operation_id: op_id,
                 conflict,
@@ -850,6 +969,7 @@ impl JiraServiceState {
                 "/rest/api/3/issue/{valid_key}/worklog/{}",
                 base.remote_worklog_id
             );
+            claim.set(OnEarlyExit::Unknown);
             let outcome = self
                 .transport
                 .send_authorized_mutation(
@@ -863,7 +983,10 @@ impl JiraServiceState {
                     None,
                     &auth,
                 )
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| {
+                    claim.set(OnEarlyExit::Release);
+                    e.to_string()
+                })?;
             return match outcome {
                 ProviderMutationOutcome::Confirmed { .. } => {
                     let now_secs = std::time::SystemTime::now()
@@ -887,10 +1010,12 @@ impl JiraServiceState {
                         &base.remote_worklog_id,
                         "delete",
                     )?;
+                    claim.set(OnEarlyExit::Settled);
                     Ok(PublishDraftOutcome::Confirmed { receipt })
                 }
                 ProviderMutationOutcome::Rejected { error } => {
                     storage.record_rejected_publication(&op_id)?;
+                    claim.set(OnEarlyExit::Settled);
                     Ok(PublishDraftOutcome::Rejected {
                         operation_id: op_id,
                         message: error.to_string(),
@@ -898,6 +1023,7 @@ impl JiraServiceState {
                 }
                 ProviderMutationOutcome::NeedsChecking { reason } => {
                     storage.record_unknown_publication(&op_id)?;
+                    claim.set(OnEarlyExit::Settled);
                     Ok(PublishDraftOutcome::NeedsChecking {
                         operation_id: op_id,
                         reason,
@@ -918,6 +1044,10 @@ impl JiraServiceState {
         );
 
         let api_path = match new_remaining {
+            _ if split_remainder => format!(
+                "/rest/api/3/issue/{valid_key}/worklog/{}?adjustEstimate=leave",
+                base.remote_worklog_id
+            ),
             Some(secs) => format!(
                 "/rest/api/3/issue/{valid_key}/worklog/{}?adjustEstimate=new&newEstimate={secs}s",
                 base.remote_worklog_id
@@ -947,6 +1077,7 @@ impl JiraServiceState {
             }
         });
 
+        claim.set(OnEarlyExit::Unknown);
         let outcome = self
             .transport
             .send_authorized_mutation(
@@ -960,8 +1091,10 @@ impl JiraServiceState {
                 Some(&body),
                 &auth,
             )
-            .map_err(|e| e.to_string())?;
-
+            .map_err(|e| {
+                claim.set(OnEarlyExit::Release);
+                e.to_string()
+            })?;
         match outcome {
             ProviderMutationOutcome::Confirmed { remote_worklog_id } => {
                 let rid = if remote_worklog_id.trim().is_empty() {
@@ -972,10 +1105,12 @@ impl JiraServiceState {
                 let receipt = storage.commit_confirmed_publication_with_outcome(
                     profile_id, &op_id, &rid, "update",
                 )?;
+                claim.set(OnEarlyExit::Settled);
                 Ok(PublishDraftOutcome::Confirmed { receipt })
             }
             ProviderMutationOutcome::Rejected { error } => {
                 storage.record_rejected_publication(&op_id)?;
+                claim.set(OnEarlyExit::Settled);
                 Ok(PublishDraftOutcome::Rejected {
                     operation_id: op_id,
                     message: error.to_string(),
@@ -983,6 +1118,7 @@ impl JiraServiceState {
             }
             ProviderMutationOutcome::NeedsChecking { reason } => {
                 storage.record_unknown_publication(&op_id)?;
+                claim.set(OnEarlyExit::Settled);
                 Ok(PublishDraftOutcome::NeedsChecking {
                     operation_id: op_id,
                     reason,
@@ -1101,9 +1237,16 @@ impl JiraServiceState {
         ) {
             Ok(v) => v,
             Err(e) => {
-                let _ = storage.record_rejected_publication(&op_id);
+                storage.record_rejected_publication(&op_id)?;
                 return Err(e);
             }
+        };
+
+        let claim1 = Claim::new(storage, &op_id);
+        let claim2 = Claim::new(storage, &op2_id);
+        let settle = |on_exit| {
+            claim1.set(on_exit);
+            claim2.set(on_exit);
         };
 
         // 1. Preflight original remote worklog before Step 1
@@ -1120,9 +1263,10 @@ impl JiraServiceState {
             description: part1.description.clone(),
         };
         if let Err(conflict) = preflight_compare_worklog(&base, &desired, latest_remote) {
-            let _ = storage.record_preflight_conflict(&change_id, conflict.kind.as_str(), None);
-            let _ = storage.record_rejected_publication(&op_id);
-            let _ = storage.record_rejected_publication(&op2_id);
+            storage.record_preflight_conflict(&change_id, conflict.kind.as_str(), None)?;
+            storage.record_rejected_publication(&op_id)?;
+            storage.record_rejected_publication(&op2_id)?;
+            settle(OnEarlyExit::Settled);
             return Ok(SplitExecutionOutcome::Conflict {
                 operation_id: op_id,
                 conflict,
@@ -1146,6 +1290,9 @@ impl JiraServiceState {
                 "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": format!("{}\n{}", part2.description.trim(), format_operation_marker(&op_id)) }] }]
             }
         });
+        // Recorded before sending, so a crash leaves evidence of which step ran.
+        storage.record_operation_step(&op_id, 1, "create_second_part", None, "sending")?;
+        settle(OnEarlyExit::Unknown);
         let step1 = self
             .transport
             .send_authorized_mutation(
@@ -1159,41 +1306,45 @@ impl JiraServiceState {
                 Some(&post_body),
                 &auth2,
             )
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| {
+                settle(OnEarlyExit::Release);
+                e.to_string()
+            })?;
 
         let new_part_remote_id = match step1 {
             ProviderMutationOutcome::Confirmed { remote_worklog_id }
                 if !remote_worklog_id.trim().is_empty() =>
             {
-                let _ = storage.record_operation_step(
-                    &op_id,
-                    1,
-                    "create_second_part",
-                    Some(&remote_worklog_id),
-                    "confirmed",
-                );
+                storage
+                    .record_operation_step(
+                        &op_id,
+                        1,
+                        "create_second_part",
+                        Some(&remote_worklog_id),
+                        "confirmed",
+                    )
+                    .map_err(|e| {
+                        format!(
+                            "Jira created the second part as worklog {remote_worklog_id}, but it could not be recorded: {e}"
+                        )
+                    })?;
                 remote_worklog_id
             }
             ProviderMutationOutcome::Rejected { error } => {
-                let _ = storage.record_operation_step(
-                    &op_id,
-                    1,
-                    "create_second_part",
-                    None,
-                    "rejected",
-                );
-                let _ = storage.record_rejected_publication(&op_id);
-                let _ = storage.record_rejected_publication(&op2_id);
+                storage.record_operation_step(&op_id, 1, "create_second_part", None, "rejected")?;
+                storage.record_rejected_publication(&op_id)?;
+                storage.record_rejected_publication(&op2_id)?;
+                settle(OnEarlyExit::Settled);
                 return Ok(SplitExecutionOutcome::Rejected {
                     operation_id: op_id,
                     message: error.to_string(),
                 });
             }
             _ => {
-                let _ =
-                    storage.record_operation_step(&op_id, 1, "create_second_part", None, "unknown");
-                let _ = storage.record_unknown_publication(&op_id);
-                let _ = storage.record_unknown_publication(&op2_id);
+                storage.record_unknown_publication(&op_id)?;
+                storage.record_unknown_publication(&op2_id)?;
+                storage.record_operation_step(&op_id, 1, "create_second_part", None, "unknown")?;
+                settle(OnEarlyExit::Settled);
                 return Ok(SplitExecutionOutcome::PartialNeedsChecking {
                     operation_id: op_id,
                     known_new_part_id: None,
@@ -1225,6 +1376,13 @@ impl JiraServiceState {
                 "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": part1.description.trim() }] }]
             }
         });
+        storage.record_operation_step(
+            &op_id,
+            2,
+            "update_original",
+            Some(&base.remote_worklog_id),
+            "sending",
+        )?;
         let step2 = self
             .transport
             .send_authorized_mutation(
@@ -1238,24 +1396,27 @@ impl JiraServiceState {
                 Some(&put_body),
                 &auth1,
             )
-            .map_err(|e| e.to_string())?;
+            // Part 2 already exists in Jira, so even an unsent step 2 needs reconciliation.
+            .unwrap_or_else(|e| ProviderMutationOutcome::NeedsChecking {
+                reason: e.to_string(),
+            });
 
         match step2 {
             ProviderMutationOutcome::Confirmed { .. } => {
-                let _ = storage.record_operation_step(
+                storage.record_operation_step(
                     &op_id,
                     2,
                     "update_original",
                     Some(&base.remote_worklog_id),
                     "confirmed",
-                );
-                let _ = storage.commit_confirmed_publication_with_outcome(
+                )?;
+                storage.commit_confirmed_publication_with_outcome(
                     profile_id,
                     &op_id,
                     &base.remote_worklog_id,
                     "split",
                 )?;
-                let _ = storage.record_additional_receipt_and_delete_draft(
+                storage.record_additional_receipt_and_delete_draft(
                     profile_id,
                     &op2_id,
                     new_local_id,
@@ -1263,6 +1424,7 @@ impl JiraServiceState {
                     &new_part_remote_id,
                     "split",
                 )?;
+                settle(OnEarlyExit::Settled);
                 Ok(SplitExecutionOutcome::Confirmed {
                     operation_id: op_id,
                     original_remote_id: base.remote_worklog_id,
@@ -1273,22 +1435,23 @@ impl JiraServiceState {
             }
             _ => {
                 // Step 1 succeeded, Step 2 failed/unknown: persist known Step 1 ID, hold in Needs checking, NEVER auto-compensate!
-                let _ = storage.record_operation_step(
+                storage.record_unknown_publication(&op_id)?;
+                storage.record_operation_step(
                     &op_id,
                     2,
                     "update_original",
                     Some(&base.remote_worklog_id),
                     "unknown",
-                );
-                let _ = storage.record_unknown_publication(&op_id);
-                let _ = storage.record_additional_receipt_and_delete_draft(
+                )?;
+                storage.record_additional_receipt_and_delete_draft(
                     profile_id,
                     &op2_id,
                     new_local_id,
                     connection_id,
                     &new_part_remote_id,
                     "split",
-                );
+                )?;
+                settle(OnEarlyExit::Settled);
                 Ok(SplitExecutionOutcome::PartialNeedsChecking {
                     operation_id: op_id,
                     known_new_part_id: Some(new_part_remote_id),
@@ -1753,3 +1916,43 @@ fn parse_jira_issue(connection_id: &str, base_url: &str, v: &Value) -> Option<Ex
         browse_url,
     })
 }
+
+// Test-only: the loopback Jira stand-in lives under tests/, never in a product build.
+/// What Jira shows about an unresolved split: the second part's marker carries the
+/// original operation ID, and a completed step 2 leaves the original at its part length.
+fn split_evidence(split: &SplitRecovery, items: &[RemoteWorklogItem]) -> ReconciliationMatch {
+    let found = match &split.new_part {
+        Some(part) => {
+            let others: Vec<RemoteWorklogItem> = items
+                .iter()
+                .filter(|w| {
+                    w.remote_worklog_id != split.original_remote_id
+                        && w.duration_secs == part.duration_secs
+                })
+                .cloned()
+                .collect();
+            return evaluate_reconciliation_candidates(
+                &split.original_operation_id,
+                split.known_new_id.as_deref(),
+                &others,
+            );
+        }
+        None => items.iter().find(|w| {
+            w.remote_worklog_id == split.original_remote_id
+                && w.duration_secs == split.original_part_secs
+        }),
+    };
+    match found {
+        Some(original) => ReconciliationMatch::StrongEvidence {
+            remote_worklog_id: original.remote_worklog_id.clone(),
+            evidence_reason: "The original worklog already shows its shortened length.",
+        },
+        None => ReconciliationMatch::InsufficientEvidence {
+            candidate_count: items.len(),
+        },
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/support/publication.rs"]
+pub(crate) mod publication_tests;

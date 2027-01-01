@@ -29,6 +29,9 @@ export type SummaryTab = "list" | "week" | "projects" | "heatmap" | "report";
 
 export interface SummaryWorkspaceProps {
   profileId: string;
+  /** Local YYYY-MM-DD and zone from the native clock. */
+  today: string;
+  deviceZone: string;
   onLogForDate: (localDate: string, connectionId: string | null, issueKey: string | null) => void;
 }
 
@@ -42,12 +45,12 @@ export function formatSummaryDuration(secs: number): string {
   return `${sign}${m}m`;
 }
 
-export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspaceProps) {
+export function SummaryWorkspace({ profileId, today, deviceZone, onLogForDate }: SummaryWorkspaceProps) {
   const [tab, setTab] = useState<SummaryTab>("list");
   const [periodKind, setPeriodKind] = useState<"week" | "month" | "custom">("week");
-  const [startDate, setStartDate] = useState("2026-12-28");
-  const [endDate, setEndDate] = useState("2026-12-28");
-  const [ianaZone, setIanaZone] = useState("UTC");
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState(today);
+  const [ianaZone, setIanaZone] = useState(deviceZone);
   const [connectionId, setConnectionId] = useState<string>("");
   const [connections, setConnections] = useState<JiraConnection[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -460,6 +463,7 @@ export function SummaryWorkspace({ profileId, onLogForDate }: SummaryWorkspacePr
         {tab === "heatmap" && (
           <SummaryHeatmapView
             profileId={profileId}
+            today={today}
             ianaZone={ianaZone}
             connectionId={connectionId || null}
           />

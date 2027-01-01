@@ -74,3 +74,7 @@ Events carry schema, safe scope, generation and revision. Ignore stale revisions
 ## Planned interaction diagrams
 
 [DIAGRAM_PLAN.md](DIAGRAM_PLAN.md) G03/G08 map ports and trust; G09-G15 specify state, offline/lock, Jira/publication/recovery, maintenance, timer, reporting and backup interactions. Every sequence labels confirmations, authorization, revision/generation checks, local transactions, uncertain send boundaries and failure recovery. JWD-006/JWD-059 and subsequent implementations reconcile actual DTOs/events/capabilities with the diagrams; rendering alone does not validate interface behavior.
+
+## Start values (JWD-151)
+
+Every `startLocalIso` request field accepts a local `YYYY-MM-DDTHH:MM` or an exact source instant, which is stored unchanged. `LocalWorklog.startLocalIso` is the Rust-rendered local value. `clock_now { ianaZone }` returns `{ schemaVersion, ianaZone, localIso }`, falling back to UTC for an unknown zone.

@@ -2352,6 +2352,96 @@ Verification:
 - Check screen/state links, account context, focus/cancellation and zero network/IPC/persistent storage using synthetic fixtures. Run applicable repository/secret/license checks; no native/provider/crypto/durability claim follows from HTML behavior.
 - Walk S1..S12 end to end and independently reconcile every screen/active functional requirement, explicit owner decision, artifact hash and implementation consumer. No product task is implemented or advanced by prototype acceptance.
 
+### JWD-151 - Keep real date, time and zone on every write path
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150
+- Requirements: FR-005, FR-007, FR-008, FR-009, FR-011, NFR-001
+- Surface: Desktop: entry, timer, Quit, Issues and Pending maintenance
+- Deliverable: No write path substitutes a fixture start, zone or duration.
+- Gate: Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.
+
+Acceptance:
+
+- A duration-only edit leaves the stored start instant unchanged.
+- Timer save records the timer's own start; tray Quit pre-fills the elapsed duration.
+- No fixture dates remain in product code.
+
+Verification:
+
+- Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN.
+
+### JWD-152 - Treat unknown write outcomes as Needs checking
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150
+- Requirements: FR-025, FR-040, NFR-003
+- Surface: Desktop: exact-entry publication and split send
+- Deliverable: Ambiguous results never permit a blind resend and failures before send never leave an operation stuck.
+- Gate: Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.
+
+Acceptance:
+
+- 5xx, 408 and unreadable success responses are Needs checking.
+- A failure before sending releases the claim so the entry can be retried.
+
+Verification:
+
+- Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN.
+
+### JWD-153 - Persist split steps and conflicts
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150
+- Requirements: FR-008, FR-030, FR-040
+- Surface: Desktop: split publication and conflict detection
+- Deliverable: Split step outcomes and preflight conflicts are stored and storage errors are not discarded silently.
+- Gate: Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.
+
+Acceptance:
+
+- Both records survive a restart on a new and on an existing database.
+
+Verification:
+
+- Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN.
+
+### JWD-154 - Link split recovery to the correct part
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-153
+- Requirements: FR-008, FR-040
+- Surface: Desktop: Needs checking reconciliation
+- Deliverable: Reconciliation links the part that was actually sent and rejects invalid links.
+- Gate: Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.
+
+Acceptance:
+
+- Failing either split step never loses or double counts time.
+- Linking requires an unresolved operation and a non-empty remote ID.
+
+Verification:
+
+- Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN.
+
+### JWD-155 - Keep app lock enabled across restarts
+
+- Release / kind: MVP / maintenance
+- Dependencies: JWD-150
+- Requirements: FR-022
+- Surface: Desktop: startup and app lock
+- Deliverable: The stored lock preference is written on enable or disable and applied at startup.
+- Gate: Owner approved stage 1 (JWD-151..155) as one batch on 2027-01-01; stop at the first failure. Windows native acceptance remains required before integration.
+
+Acceptance:
+
+- After enable and restart the app starts locked.
+- A failed or cancelled verification changes nothing.
+
+Verification:
+
+- Add regression tests that fail before the change; run worklog-core, Tauri crate and frontend tests, typecheck and project checks. Record Windows CI and native artifact exercise, or NOT RUN.
+
 ### JWD-132 - Keep modal editing focus stable across rerenders
 
 - Release / kind: MVP / maintenance

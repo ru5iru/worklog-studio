@@ -113,6 +113,34 @@ impl Default for AppLockState {
 }
 
 impl AppLockState {
+    /// State at application start from the stored preference: enabled means locked (JWD-155).
+    pub fn restored(enabled: bool) -> Self {
+        Self {
+            enabled,
+            locked: enabled,
+            ..Self::default()
+        }
+    }
+
+    /// Turns app lock on or off after OS verification and stores the choice. If verification
+    /// or storing fails, neither the running state nor the stored preference changes.
+    pub fn change_enabled(
+        &mut self,
+        enabled: bool,
+        verifier: &dyn OsVerifierPort,
+        persist: impl FnOnce(bool) -> Result<(), String>,
+    ) -> Result<AppLockSnapshot, String> {
+        let mut next = self.clone();
+        let snapshot = if enabled {
+            next.enable(verifier)?
+        } else {
+            next.disable(verifier)?
+        };
+        persist(enabled)?;
+        *self = next;
+        Ok(snapshot)
+    }
+
     pub fn snapshot(&mut self, availability: OsVerifierAvailability) -> AppLockSnapshot {
         self.last_availability = availability;
         AppLockSnapshot {
@@ -316,5 +344,39 @@ mod tests {
         assert!(state.unlock(&ok_verifier).is_ok());
         assert!(!state.is_locked());
         assert!(state.authorize(CommandAuthClass::BusinessData).is_ok());
+    }
+
+    #[test]
+    fn the_preference_is_stored_only_after_verification_and_restores_locked() {
+        let verified = StubVerifier {
+            availability: OsVerifierAvailability::Available,
+            outcome: OsVerificationOutcome::Verified,
+        };
+        let canceled = StubVerifier {
+            availability: OsVerifierAvailability::Available,
+            outcome: OsVerificationOutcome::Canceled,
+        };
+        let mut stored = Vec::new();
+        let mut state = AppLockState::default();
+        let mut change = |state: &mut AppLockState, on, verifier: &StubVerifier| {
+            state.change_enabled(on, verifier, |value| {
+                stored.push(value);
+                Ok(())
+            })
+        };
+        assert!(change(&mut state, true, &canceled).is_err());
+        assert!(change(&mut state, true, &verified).is_ok());
+        assert!(change(&mut state, false, &canceled).is_err());
+        assert!(change(&mut state, false, &verified).is_ok());
+        assert_eq!(stored, [true, false]);
+
+        // A failed write leaves the running state as it was.
+        assert!(state
+            .change_enabled(true, &verified, |_| Err("disk full".to_owned()))
+            .is_err());
+        assert!(!state.snapshot(OsVerifierAvailability::Available).enabled);
+
+        assert!(AppLockState::restored(true).is_locked());
+        assert!(!AppLockState::restored(false).is_locked());
     }
 }

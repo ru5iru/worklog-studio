@@ -256,7 +256,8 @@ impl JiraTransport {
     }
 
     /// Executes an explicitly authorized POST/PUT/DELETE mutation with ZERO automatic retries.
-    /// Timeout or disconnect after send returns `ProviderMutationOutcome::NeedsChecking`.
+    /// Timeout, disconnect, 408, any 5xx or an unreadable success response returns
+    /// `ProviderMutationOutcome::NeedsChecking`. An `Err` means nothing was sent.
     #[allow(clippy::too_many_arguments)]
     pub fn send_authorized_mutation(
         &self,
@@ -318,13 +319,28 @@ impl JiraTransport {
             Ok(resp) => {
                 let status = resp.status().as_u16();
                 if (200..=299).contains(&status) {
-                    let bytes = Self::read_bounded_bytes(resp, self.config.max_response_bytes)?;
+                    // The write already happened: a bad body is an unknown outcome, never an error.
+                    let Ok(bytes) = Self::read_bounded_bytes(resp, self.config.max_response_bytes)
+                    else {
+                        return Ok(ProviderMutationOutcome::NeedsChecking {
+                            reason:
+                                "Jira accepted the write but its response could not be read; reconcile before retrying."
+                                    .to_owned(),
+                        });
+                    };
                     let remote_id = serde_json::from_slice::<Value>(&bytes)
                         .ok()
                         .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_owned))
                         .unwrap_or_default();
                     Ok(ProviderMutationOutcome::Confirmed {
                         remote_worklog_id: remote_id,
+                    })
+                } else if status == 408 || status >= 500 {
+                    // A gateway can fail after Jira has committed the write.
+                    Ok(ProviderMutationOutcome::NeedsChecking {
+                        reason: format!(
+                            "Jira returned HTTP {status}; the write may have been applied. Reconcile before retrying."
+                        ),
                     })
                 } else {
                     Ok(ProviderMutationOutcome::Rejected {

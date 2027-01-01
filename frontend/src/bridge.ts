@@ -12,6 +12,7 @@ import {
   parseIssueWorklogs,
   parseJiraConnection,
   parseJiraConnectionsList,
+  parseClockNow,
   parseLocalDailySummary,
   parseLocalProject,
   parseLocalTask,
@@ -36,6 +37,7 @@ import {
   type IssueTransition,
   type IssueWorklogs,
   type JiraConnectionsList,
+  type ClockNow,
   type LocalDailySummary,
   type LocalProject,
   type LocalTask,
@@ -378,6 +380,15 @@ export async function updateLocalWorklog(input: {
 }): Promise<LocalWorklog> {
   return parseLocalWorklog(
     await invoke<unknown>("workspace_update_worklog", { payload: input }),
+  );
+}
+
+/** Rust owns date/time conversion; the webview only reports which zone the device uses. */
+export async function readClockNow(): Promise<ClockNow> {
+  return parseClockNow(
+    await invoke<unknown>("clock_now", {
+      payload: { ianaZone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC" },
+    }),
   );
 }
 
